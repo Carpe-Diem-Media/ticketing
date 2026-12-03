@@ -57,6 +57,9 @@ defmodule Ticketing.Outbox.CanonicalJSONTest do
     assert {:ok, "1e-7"} = CanonicalJSON.encode(1.0e-7)
     assert {:ok, "100000000000000000000"} = CanonicalJSON.encode(1.0e20)
     assert {:ok, "1e+21"} = CanonicalJSON.encode(1.0e21)
-    assert {:ok, "9007199254740992"} = CanonicalJSON.encode(9_007_199_254_740_993)
+    assert {:error, :unsupported_value} = CanonicalJSON.encode(9_007_199_254_740_993)
+    assert {:ok, "9007199254740992"} = CanonicalJSON.encode(9_007_199_254_740_992)
+    assert {:ok, "-9007199254740992"} = CanonicalJSON.encode(-9_007_199_254_740_992)
+    assert {:ok, _} = CanonicalJSON.encode(1_152_921_504_606_846_976)
   end
 end

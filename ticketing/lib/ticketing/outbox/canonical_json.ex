@@ -92,9 +92,8 @@ defmodule Ticketing.Outbox.CanonicalJSON do
        do: {:ok, Integer.to_string(value)}
 
   defp encode_integer(value) do
-    value
-    |> Kernel.*(1.0)
-    |> encode_float()
+    float = value * 1.0
+    if trunc(float) == value, do: encode_float(float), else: {:error, :unsupported_value}
   rescue
     ArithmeticError -> {:error, :unsupported_value}
   end

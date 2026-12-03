@@ -70,8 +70,14 @@ defmodule Ticketing.Outbox.EventDescriptor do
   @spec digests(t(), map(), map()) ::
           {:ok, %{dedupe_key_sha256: binary(), ordering_key_sha256: binary()}}
           | {:error, :EVT_INVALID_TYPE | :EVT_CONTEXT_MISSING | :ERR_VALIDATION | :ERR_INTERNAL}
-  def digests(%__MODULE__{} = descriptor, context, payload)
-      when is_map(context) and is_map(payload) do
+  # Invalid context takes precedence when both inputs are invalid.
+  def digests(%__MODULE__{}, context, _payload) when not is_map(context) or is_struct(context),
+    do: {:error, :EVT_CONTEXT_MISSING}
+
+  def digests(%__MODULE__{}, _context, payload) when not is_map(payload) or is_struct(payload),
+    do: {:error, :ERR_VALIDATION}
+
+  def digests(%__MODULE__{} = descriptor, context, payload) do
     with :ok <- validate_registered_descriptor(descriptor),
          :ok <- validate_payload(descriptor, payload),
          :ok <- validate_field_aliases(context, payload),
@@ -88,8 +94,6 @@ defmodule Ticketing.Outbox.EventDescriptor do
       {:ok, %{dedupe_key_sha256: dedupe_key_sha256, ordering_key_sha256: ordering_key_sha256}}
     end
   end
-
-  def digests(%__MODULE__{}, _context, _payload), do: {:error, :EVT_CONTEXT_MISSING}
 
   defp installed_evt1 do
     with {:ok, contents} <-

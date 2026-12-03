@@ -178,6 +178,34 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
     end
   end
 
+  test "rejects lossy integers in digest payloads" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+
+    assert {:error, :ERR_VALIDATION} =
+             EventDescriptor.digests(descriptor, @context, %{
+               "event_id" => "event-1",
+               "version" => 9_007_199_254_740_993
+             })
+  end
+
+  test "rejects non-object context before checking payload" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+
+    for context <- [~D[2026-12-03], [], nil],
+        payload <- [%{"event_id" => "event-1", "version" => 1}, nil] do
+      assert {:error, :EVT_CONTEXT_MISSING} =
+               EventDescriptor.digests(descriptor, context, payload)
+    end
+  end
+
+  test "rejects non-object payloads with validation error" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+
+    for payload <- [[], "payload", nil, 1] do
+      assert {:error, :ERR_VALIDATION} = EventDescriptor.digests(descriptor, @context, payload)
+    end
+  end
+
   test "priv registry matches the authoritative artifact" do
     priv = Application.app_dir(:ticketing, "priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json")
 
