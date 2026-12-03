@@ -133,16 +133,18 @@ defmodule Ticketing.MixProject do
       "sobelow --private --exit Medium"
     ]
 
+    bootstrap_steps = [
+      "ticketing.test_database.guard",
+      "ecto.migrate -r Ticketing.MigrationRepo",
+      "ticketing.db.grant_runtime_privileges",
+      "run priv/repo/seeds.exs",
+      "assets.setup",
+      "assets.build"
+    ]
+
     [
-      setup: ["deps.get", "setup.bootstrap"],
-      "setup.bootstrap": [
-        "ticketing.test_database.guard",
-        "ecto.migrate -r Ticketing.MigrationRepo",
-        "ticketing.db.grant_runtime_privileges",
-        "run priv/repo/seeds.exs",
-        "assets.setup",
-        "assets.build"
-      ],
+      setup: ["deps.get" | bootstrap_steps],
+      "setup.bootstrap": bootstrap_steps,
       "ecto.setup": [
         "ticketing.test_database.guard",
         "ecto.create -r Ticketing.MigrationRepo",
