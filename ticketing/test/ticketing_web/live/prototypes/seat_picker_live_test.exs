@@ -3,7 +3,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
 
   import Phoenix.LiveViewTest
 
-  alias TicketingWeb.Prototypes.SeatPicker.MockVenue
+  alias TicketingWeb.Prototypes.SeatPicker.{ArenaVenue, MockVenue}
 
   @path "/dev/prototypes/seat-picker"
 
@@ -30,6 +30,60 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
         assert Enum.max(prices) == section.to
       end
     end
+  end
+
+  test "the arena shows and loads one level at a time", %{conn: conn} do
+    path = @path <> "?venue=arena"
+    {:ok, view, _html} = live(conn, path)
+    assert has_element?(view, ".sp-sub", "8,000 seats across 3 levels")
+    assert has_element?(view, ".sp-blk", "Block A")
+    refute has_element?(view, ".sp-blk", "Block K")
+
+    render_hook(view, "map_ready", %{})
+    assert_reply(view, %{seats: ground, sections: ground_blocks})
+    assert length(ground) == 3_600
+    assert length(ground_blocks) == 10
+
+    view |> element(".sp-levels a", "Balcony 1") |> render_click()
+    assert_patch(view, path <> "&level=balcony-1")
+    assert has_element?(view, ".sp-blk", "Block K")
+    refute has_element?(view, ".sp-blk", "Block A")
+
+    render_hook(view, "map_ready", %{})
+    assert_reply(view, %{seats: balcony, sections: balcony_blocks})
+    assert length(balcony) == 2_400
+    assert length(balcony_blocks) == 7
+  end
+
+  test "arena seats carry their level into a shared selection and review", %{conn: conn} do
+    path = @path <> "?venue=arena"
+    arena = ArenaVenue.get()
+    assert arena.total == 8_000
+    assert map_size(arena.seats_by_key) == 8_000
+    ground = Enum.find(arena.seats, &(&1.section == "A" and not &1.sold))
+    balcony = Enum.find(arena.seats, &(&1.section == "R" and not &1.sold))
+    {:ok, view, _html} = live(conn, path <> "&block=A&step=seats")
+    render_hook(view, "toggle_seat", %{"key" => ground.key})
+    render_hook(view, "toggle_seat", %{"key" => balcony.key})
+    assert has_element?(view, ".sp-total", "1 seat")
+    refute has_element?(view, ".sp-chip", "Balcony 2")
+
+    view |> element(".sp-levels a", "Balcony 2") |> render_click()
+    render_hook(view, "map_ready", %{})
+    assert_reply(view, %{seats: floor_seats, sections: blocks})
+    assert length(floor_seats) == 2_000
+    assert Enum.map(blocks, & &1.id) == ~w(R S T U V W X)
+    assert has_element?(view, ".sp-chip", "Ground")
+
+    render_hook(view, "open_block", %{"id" => "R"})
+    render_hook(view, "toggle_seat", %{"key" => balcony.key})
+    assert has_element?(view, ".sp-total", "2 seats")
+    assert has_element?(view, ".sp-chip", "Balcony 2")
+    view |> element("button", "Continue") |> render_click()
+
+    assert has_element?(view, ".sp-sub", "Your seats are on different levels.")
+    assert has_element?(view, ".sp-lines h3", "Block A · Ground")
+    assert has_element?(view, ".sp-lines h3", "Block R · Balcony 2")
   end
 
   describe "overview" do

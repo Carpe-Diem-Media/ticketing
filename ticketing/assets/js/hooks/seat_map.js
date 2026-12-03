@@ -130,6 +130,7 @@ export const SeatMap = {
   // ---------- data ----------
   load(data) {
     this.geo = data.geometry
+    if (this.geo.arena) this.svg.setAttribute("aria-label", `${this.geo.level_name} seating plan`)
     this.sections = {}
     data.sections.forEach(s => (this.sections[s.id] = {...s, seats: [], rows: {}}))
     this.seats = new Map()
@@ -141,7 +142,8 @@ export const SeatMap = {
       this.seats.set(key, s)
     })
     this.sectionList = Object.values(this.sections)
-    this.drawRoom()
+    if (this.geo.arena) this.drawArenaRoom()
+    else this.drawRoom()
     this.drawSections()
     this.pillOrder = this.orderPills()
     this.drawSeats()
@@ -158,6 +160,17 @@ export const SeatMap = {
   },
 
   // ---------- drawing ----------
+  drawArenaRoom() {
+    const room = el("g", {}, this.world)
+    const radius = this.geo.back_r + 70
+    const edge = radius * Math.sin(1.02)
+    el("path", {d: arcPath(1980, radius, -1.02, 1.02), style: "fill:var(--shell);stroke:var(--wall)", "stroke-width": 8}, room)
+    el("rect", {x: -680, y: 820, width: 1360, height: 250, rx: 24, style: "fill:var(--stage);stroke:var(--wall)", "stroke-width": 8}, room)
+    el("text", {x: 0, y: 975, "text-anchor": "middle", "font-size": 76, style: "fill:var(--sp-text)", "letter-spacing": 18}, room).textContent = "STAGE"
+    this.room = {x: -edge - 32, y: 780, w: 2 * edge + 64, h: radius - 730}
+    this.bounds = this.room
+  },
+
   drawRoom() {
     const g = this.geo
     const room = el("g", {}, this.world)
@@ -297,8 +310,10 @@ export const SeatMap = {
       })
     })
     // projector beam over everything, non interactive
-    const pb = this.booth
-    el("path", {d: `M${pb[0] - 8},${pb[1] - 14}L520,70Q0,30 -520,70Z`, fill: "url(#sp-beam)", "pointer-events": "none"}, this.world)
+    if (this.booth) {
+      const pb = this.booth
+      el("path", {d: `M${pb[0] - 8},${pb[1] - 14}L520,70Q0,30 -520,70Z`, fill: "url(#sp-beam)", "pointer-events": "none"}, this.world)
+    }
     this.badges = el("g", {"pointer-events": "none"}, this.world)
     this.drawPills()
   },
@@ -463,7 +478,8 @@ export const SeatMap = {
     const map = this.mini.querySelector(".sp-mini-map")
     map.replaceChildren()
     const s = el("svg", {viewBox: `${this.room.x} ${this.room.y} ${this.room.w} ${this.room.h}`}, map)
-    el("path", {d: "M-520,70 Q0,30 520,70", style: "stroke:var(--screen-b)", "stroke-width": 30, fill: "none"}, s)
+    const stage = this.geo.arena ? "M-520,945 H520" : "M-520,70 Q0,30 520,70"
+    el("path", {d: stage, style: "stroke:var(--screen-b)", "stroke-width": 30, fill: "none"}, s)
     this.sectionList.forEach(x => el("path", {d: x.d, style: x.id === this.state.section ? `fill:var(--c-${x.category})` : "fill:var(--mini-off)"}, s))
   },
 

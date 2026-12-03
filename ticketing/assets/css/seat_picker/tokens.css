@@ -50,3 +50,12 @@
   --badge: #1f5eff; --badge-ink: #ffffff;
   --c-front: #2050bb; --c-stalls: #12734e; --c-prime: #805800; --c-recl: #a83d19; --c-balc: #7134af;
 }
+.sp[data-seat-theme] {
+  --c-arena-side: #ffa24d; --c-arena-front: #f1c34d; --c-arena-rear: #ff7275;
+  --c-arena-balcony-1: #67caff; --c-arena-balcony-2: #a4a8ff;
+}
+
+.sp[data-seat-theme="daylight"] {
+  --c-arena-side: #9f4d13; --c-arena-front: #805800; --c-arena-rear: #b52935;
+  --c-arena-balcony-1: #176a91; --c-arena-balcony-2: #3b429d;
+}

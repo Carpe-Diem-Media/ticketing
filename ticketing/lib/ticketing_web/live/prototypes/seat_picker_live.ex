@@ -14,7 +14,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   use TicketingWeb, :live_view
 
   alias Phoenix.LiveView.JS
-  alias TicketingWeb.Prototypes.SeatPicker.{MockVenue, Themes}
+  alias TicketingWeb.Prototypes.SeatPicker.{ArenaVenue, MockVenue, Themes}
 
   @base_path "/dev/prototypes/seat-picker"
   @max_seats 10
@@ -22,13 +22,16 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   @demo_hold_ms :timer.minutes(15)
 
   @impl true
-  def mount(_params, _session, socket) do
-    venue = MockVenue.get()
+  def mount(params, _session, socket) do
+    arena? = params["venue"] == "arena"
+    venue = if arena?, do: ArenaVenue.get(), else: MockVenue.get()
 
     {:ok,
      assign(socket,
        page_title: "Seat picker prototype",
-       venue_seats: venue.seats,
+       venue: venue,
+       arena?: arena?,
+       level: nil,
        categories: venue.categories,
        sections: venue.sections,
        total_seats: venue.total,
@@ -47,7 +50,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   @impl true
   def handle_params(params, _uri, socket) do
     previous_step = socket.assigns.step
-    section = find_section(params["block"])
+    section = find_section(socket.assigns.venue.sections, params["block"])
     theme = Themes.normalize(params["theme"])
     socket = assign(socket, theme: theme)
     has_selection? = socket.assigns.selected != []
@@ -61,10 +64,28 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
          |> restore_selection_path()}
 
       {_step, nil} when overview? and previous_step == :overview ->
-        {:noreply, socket}
+        {:noreply, select_level(socket, params["level"], nil)}
 
       {step, section} ->
-        enter_requested_step(socket, step, section, has_selection?)
+        socket
+        |> select_level(params["level"], section)
+        |> enter_requested_step(step, section, has_selection?)
+    end
+  end
+
+  defp select_level(%{assigns: %{arena?: false}} = socket, _requested, _section), do: socket
+
+  defp select_level(socket, requested, section) do
+    level = if section, do: section.level, else: requested
+
+    level =
+      Enum.find(socket.assigns.venue.levels, &(&1.id == level)) || hd(socket.assigns.venue.levels)
+
+    if socket.assigns.level == level do
+      socket
+    else
+      sections = Enum.filter(socket.assigns.venue.sections, &(&1.level == level.id))
+      assign(socket, level: level, sections: sections, section: nil, category: nil)
     end
   end
 
@@ -113,7 +134,8 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   @impl true
   def handle_event("map_ready", _params, socket) do
     payload =
-      MockVenue.get()
+      socket.assigns
+      |> map_venue()
       |> MockVenue.client_payload()
       |> Map.put(:state, state_payload(socket, "instant"))
 
@@ -144,7 +166,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   def handle_event("select_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
     selected = socket.assigns.section
 
-    case find_section(id) do
+    case find_section(socket.assigns.sections, id) do
       nil ->
         {:noreply, socket}
 
@@ -161,7 +183,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   def handle_event("open_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
-    case find_section(id) do
+    case find_section(socket.assigns.sections, id) do
       %{available: available} = section when available > 0 ->
         {:noreply, open_section(socket, section.id)}
 
@@ -190,8 +212,8 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   def handle_event("toggle_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
-    seat = MockVenue.get().seats_by_key[key]
-    {:noreply, socket |> toggle_seat(seat) |> sync(nil)}
+    seat = socket.assigns.venue.seats_by_key[key]
+    {:noreply, socket |> toggle_seat(seat_on_level(seat, socket.assigns.level)) |> sync(nil)}
   end
 
   def handle_event("clear_selection", _params, %{assigns: %{step: step}} = socket)
@@ -222,7 +244,12 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         _params,
         %{assigns: %{step: :seats, section: %{} = section}} = socket
       ) do
-    case best_available(section.id, socket.assigns.qty, socket.assigns.selected) do
+    case best_available(
+           socket.assigns.venue,
+           section.id,
+           socket.assigns.qty,
+           socket.assigns.selected
+         ) do
       nil ->
         {:noreply,
          toast(socket, "No #{socket.assigns.qty} seats together here. Try another block.")}
@@ -238,7 +265,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         %{assigns: %{step: step, selected_seats: [first | _]}} = socket
       )
       when step in [:seats, :overview] do
-    section = socket.assigns.section || find_section(first.section)
+    section = socket.assigns.section || find_section(socket.assigns.venue.sections, first.section)
     socket = start_demo_hold(socket)
     {:noreply, push_patch(socket, to: flow_path(socket, step: :review, block: section.id))}
   end
@@ -261,6 +288,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   # ---- seat rules ----
+
+  defp seat_on_level(seat, nil), do: seat
+  defp seat_on_level(%{tier: level} = seat, %{id: level}), do: seat
+  defp seat_on_level(_seat, _level), do: nil
 
   defp toggle_seat(socket, nil), do: socket
 
@@ -312,9 +343,9 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   # Adjacent free seats in one row, nearest the middle of the block and a little past halfway back.
-  defp best_available(section_id, n, selected) do
+  defp best_available(venue, section_id, n, selected) do
     rows =
-      MockVenue.get().seats
+      venue.seats
       |> Enum.filter(&(&1.section == section_id))
       |> Enum.chunk_by(& &1.row_key)
 
@@ -350,12 +381,12 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   # ---- helpers ----
 
   defp assign_selection(socket, keys) do
-    seats_by_key = MockVenue.get().seats_by_key
+    seats_by_key = socket.assigns.venue.seats_by_key
 
     seats =
       keys
       |> Enum.map(&seats_by_key[&1])
-      |> Enum.sort_by(&{&1.tier == "B", &1.radius, &1.num})
+      |> Enum.sort_by(&{&1.tier == "B", &1.tier, &1.radius, &1.num})
 
     subtotal = Enum.sum_by(seats, & &1.price)
 
@@ -364,6 +395,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       last_added: nil,
       hold_expires_at: if(keys == [], do: nil, else: socket.assigns.hold_expires_at),
       selected_seats: seats,
+      across_levels?: socket.assigns.arena? and length(Enum.uniq_by(seats, & &1.tier)) > 1,
       subtotal: subtotal,
       fee: div(subtotal * @mock_fee_percent + 50, 100)
     )
@@ -390,8 +422,17 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp toast(socket, message), do: push_event(socket, "seatmap:toast", %{message: message})
 
-  defp find_section(nil), do: nil
-  defp find_section(id), do: Enum.find(MockVenue.get().sections, &(&1.id == id))
+  defp find_section(sections, id), do: Enum.find(sections, &(&1.id == id))
+
+  defp map_venue(%{arena?: true, venue: venue, level: level}),
+    do: ArenaVenue.level_payload(venue, level.id)
+
+  defp map_venue(%{venue: venue}), do: venue
+
+  defp visible_categories(assigns) do
+    categories = MapSet.new(assigns.sections, & &1.category)
+    Enum.filter(assigns.categories, &MapSet.member?(categories, &1.id))
+  end
 
   defp section_for_category(socket, id) do
     current = socket.assigns.section
@@ -409,12 +450,25 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp flow_path(%Phoenix.LiveView.Socket{assigns: assigns}, opts), do: flow_path(assigns, opts)
 
-  defp flow_path(%{theme: theme}, opts) do
+  defp flow_path(%{theme: theme} = assigns, opts) do
+    venue = if assigns.arena?, do: "arena"
+    level = overview_level(assigns, opts)
+
     query =
-      [theme: theme, block: opts[:block], step: opts[:step]]
+      [venue: venue, level: level, theme: theme, block: opts[:block], step: opts[:step]]
       |> Enum.reject(fn {k, v} -> is_nil(v) or (k == :theme and v == Themes.default()) end)
 
     if query == [], do: @base_path, else: @base_path <> "?" <> URI.encode_query(query)
+  end
+
+  defp venue_switch_path(true), do: @base_path
+  defp venue_switch_path(false), do: @base_path <> "?venue=arena"
+
+  defp overview_level(%{level: nil}, _opts), do: nil
+
+  defp overview_level(assigns, opts) do
+    level = opts[:level] || assigns.level.id
+    if is_nil(opts[:block]) and level != "ground", do: level
   end
 
   defp back_path(%{step: :review, section: section} = assigns),
@@ -482,8 +536,29 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         </div>
       </header>
 
+      <div class="sp-venue-bar">
+        <nav :if={@arena?} class="sp-levels" aria-label="Auditorium level">
+          <.link
+            :for={level <- @venue.levels}
+            patch={flow_path(assigns, level: level.id)}
+            aria-current={if level == @level, do: "location"}
+          >
+            {level.name}
+          </.link>
+        </nav>
+        <.link href={venue_switch_path(@arena?)}>
+          {if @arena?, do: "Cinema venue", else: "8,000-seat arena"}
+        </.link>
+      </div>
+
       <div class="sp-main">
-        <div id="seat-map" class="sp-stage" phx-hook="SeatMap" phx-update="ignore"></div>
+        <div
+          id={if @level, do: "seat-map-#{@level.id}", else: "seat-map"}
+          class="sp-stage"
+          phx-hook="SeatMap"
+          phx-update="ignore"
+        >
+        </div>
 
         <aside class="sp-sheet" id="sp-sheet">
           <button
@@ -529,11 +604,15 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   defp overview_panel(assigns) do
     ~H"""
     <h2 id="sp-step-heading" tabindex="-1">Choose your seats</h2>
-    <p class="sp-sub">{@total_seats} seats · prices per person</p>
+    <p class="sp-sub">
+      {if @arena?,
+        do: "8,000 seats across 3 levels",
+        else: "#{@total_seats} seats · prices per person"}
+    </p>
     <.selection_summary :if={@selected != []} {assigns} />
     <div class="sp-cats">
       <button
-        :for={c <- @categories}
+        :for={c <- visible_categories(assigns)}
         class={["sp-cat", @category == c.id && "on"]}
         style={"--c: var(--c-#{c.id})"}
         phx-click="pick_category"
@@ -603,7 +682,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     </div>
     <details class="sp-seat-list">
       <summary>Choose individual seats</summary>
-      <details :for={{row, seats} <- seat_rows(@venue_seats, @section.id)}>
+      <details :for={{row, seats} <- seat_rows(@venue.seats, @section.id)}>
         <summary>Row {row}</summary>
         <div class="sp-row-options">
           <button
@@ -636,6 +715,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       <span role="status">Added {@last_added.label} · {money(@last_added.price)}</span>
       <button type="button" class="sp-clear sp-undo" phx-click="undo_seat">Undo</button>
     </div>
+    <p :if={@across_levels?} class="sp-sub">Your seats are on different levels.</p>
     <div class="sp-chips">
       <button
         :for={seat <- @selected_seats}
@@ -644,7 +724,8 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         phx-value-key={seat.key}
         aria-label={"Remove #{seat.label}"}
       >
-        {seat.section_name} · {seat_chip(seat)} <em>✕</em>
+        {Map.get(seat, :level_name) && "#{seat.level_name} · "}{seat.section_name} · {seat_chip(seat)}
+        <em>✕</em>
       </button>
     </div>
     <button
@@ -671,13 +752,24 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
     ~H"""
     <h2 id="sp-step-heading" tabindex="-1">Review your seats</h2>
-    <p :if={length(@groups) > 1} class="sp-sub">Your seats are in different blocks.</p>
+    <p :if={@across_levels?} class="sp-sub">Your seats are on different levels.</p>
+    <p :if={length(@groups) > 1 && !@across_levels?} class="sp-sub">
+      Your seats are in different blocks.
+    </p>
     <p :if={@hold_expires_at} class="sp-hold">
       Simulated hold <strong id="sp-hold-remaining" role="timer" phx-update="ignore">15:00</strong>
     </p>
     <div class="sp-lines">
       <section :for={{block, seats} <- @groups} aria-label={block}>
-        <h3>{block} · {category(assigns, hd(seats).category).name}</h3>
+        <h3>
+          {block} · {Map.get(hd(seats), :level_name) || category(assigns, hd(seats).category).name}
+        </h3>
+        <p
+          :if={@arena? && hd(seats).tier == "ground"}
+          class="sp-sub"
+        >
+          {category(assigns, hd(seats).category).name}
+        </p>
         <div :for={seat <- seats}>
           <span>{seat.label}</span><span>{money(seat.price)}</span>
         </div>
