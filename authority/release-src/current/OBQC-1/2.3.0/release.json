@@ -1,10 +1,10 @@
 {
   "doc_id": "OBQC-1",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "suite_schema": "CS-0@3.0.1",
-  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
   "release_status": "candidate",
-  "release_intent": "TICK-88: Define internal queue DML, pre-tenant claims, persisted job data restrictions, and the tenant handoff for governed worker access.",
+  "release_intent": "TICK-88: Define internal queue DML, pre-tenant claims, tenant-partitioned job uniqueness, persisted job data restrictions, applicable replication limits, and the tenant handoff for governed worker access.",
   "source_provenance": {
     "kind": "installed-canonical-successor",
     "path": "provenance.json",

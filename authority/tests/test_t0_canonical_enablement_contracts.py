@@ -973,3 +973,11 @@ def test_installed_tax_rounding_modes_drive_arithmetic_and_keep_t0_lock() -> Non
         "mode": "automated",
         "type": "property_tests",
     } in p0_gate["assertions"]
+
+
+def test_queue_infrastructure_contracts_require_both_successors() -> None:
+    tenancy_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("TEN-1")["dependencies"]}
+    queue_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("OBQC-1")["dependencies"]}
+
+    assert tenancy_floors.get("OBQC-1") == "2.3.0"
+    assert queue_floors.get("TEN-1") == "2.0.2"

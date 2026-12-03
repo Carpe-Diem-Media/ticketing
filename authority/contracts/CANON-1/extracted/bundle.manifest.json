@@ -9,15 +9,15 @@
     {
       "bytes": 57850,
       "path": "CANON-1_Contract_v2.0.21.json",
-      "sha256": "f496d0673c4edde24b589a4440cf112dbf46a8b8c4d8d2fce0920d253c5b8df4"
+      "sha256": "ad32935e18c01301b4c8f99d506b742e8791585b5b47405048f687431f3441fb"
     },
     {
       "bytes": 90470,
       "path": "CANON-1_Test_Gates_v2.0.21.json",
-      "sha256": "444bc8cdb05d3f76caac0b4d3f226bc70dfeb9a4e2aefaaca24b0c0964a7d68d"
+      "sha256": "bb6160f74d8d1b565d5c98056a69257c82081d595924051f11f1bf88ecc224b8"
     }
   ],
-  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.21"

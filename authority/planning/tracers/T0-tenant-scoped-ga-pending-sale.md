@@ -39,7 +39,7 @@ Versions come from `contracts/manifest.json`. CANON-1 2.0.21 pins 56 CANON membe
 | ERR-1 | 2.0.1 | CANON_MEMBER | Registered error codes and subcodes, including EVT admission-policy failures |
 | OBS-1 | 2.9.1 | CANON_MEMBER | Required logs, spans, metrics, and alerts; stable policy-management operation ID |
 | EVT-1 | 3.0.0 | CANON_MEMBER | Registered event vocabulary |
-| OBQC-1 | 2.2.1 | CANON_MEMBER | AshOban job-envelope compatibility for the durable outbox prerequisite (TICK-65) |
+| OBQC-1 | 2.3.0 | CANON_MEMBER | AshOban job-envelope compatibility (TICK-65) and durable outbox queue storage (TICK-88) |
 | LOCKS-1 | 3.0.0 | CANON_MEMBER | Durable idempotency identity, request hash, replay, and concurrency |
 | EXT-1 | 2.1.7 | DEPENDENCY_ONLY | Accepted dependency only |
 

@@ -1181,10 +1181,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.1.zip",
+            "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.3.0.zip",
             "doc_id": "OBQC-1",
-            "expected_sha256": "b59350d78b5b54991fbf88184c0ff472b45cd29d742d413d9411d5ed61f1b103",
-            "version": "2.2.1"
+            "expected_sha256": "b3a86e5c9f98de4db94fa102ee1df91fa9fd770cc39968933e5ccfcf329dd504",
+            "version": "2.3.0"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -1192,10 +1192,10 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 49271,
-            "expected_sha256": "239a040cc9478ad9c4063accccbaac25c3cdcce7666b63b14c5da8bc940b2132",
-            "path": "OBQC-1_bundle_v2.2.1/OBQC-1_Contract_v2.2.1.json",
-            "version": "2.2.1"
+            "expected_bytes": 50317,
+            "expected_sha256": "2f4cae1f6e2bcfd3ea1a27aa75977fcbd8b1495a24b4516a9ba636280a45ffde",
+            "path": "OBQC-1_bundle_v2.3.0/OBQC-1_Contract_v2.3.0.json",
+            "version": "2.3.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1203,10 +1203,10 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 12205,
-            "expected_sha256": "ae8f36d745237870f8991ad1d800a10a974b34b1a494530dacf8379ecb5231c6",
-            "path": "OBQC-1_bundle_v2.2.1/OBQC-1_Test_Gates_v2.2.1.json",
-            "version": "2.2.1"
+            "expected_bytes": 13310,
+            "expected_sha256": "3ff2da0ec70b0d19de7fd98e6c0330046d8184c7c8dbde1417cb380f4f8cf2d7",
+            "path": "OBQC-1_bundle_v2.3.0/OBQC-1_Test_Gates_v2.3.0.json",
+            "version": "2.3.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1215,9 +1215,9 @@
           "details": {
             "doc_id": "OBQC-1",
             "expected_bytes": 627,
-            "expected_sha256": "1d809453bb78db5755b5280a34e0c5457edda486757882b88b0ffc9e07fd9d4b",
-            "path": "OBQC-1_bundle_v2.2.1/bundle.manifest.json",
-            "version": "2.2.1"
+            "expected_sha256": "9815b5286e0cc68e3a8eca59af4df09b50f3e6f036e4076551634b81b23a6d01",
+            "path": "OBQC-1_bundle_v2.3.0/bundle.manifest.json",
+            "version": "2.3.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2258,7 +2258,7 @@
           "details": {
             "accepted_path": "contracts/TEN-1/TEN-1_bundle_v2.0.2.zip",
             "doc_id": "TEN-1",
-            "expected_sha256": "40a30f988e618edd1588f5708646b92bf767a1c6c2e8cf609680a4d9d2a26c1e",
+            "expected_sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
             "version": "2.0.2"
           },
           "mode": "automated",
@@ -2267,8 +2267,8 @@
         {
           "details": {
             "doc_id": "TEN-1",
-            "expected_bytes": 48437,
-            "expected_sha256": "9a4a7c86b0a0d17e3f5822ca8138878d561dfad5b4cbb183d60dde56a499044c",
+            "expected_bytes": 48701,
+            "expected_sha256": "d1ab080fd02272e60d259eb944975e29418e730136358d83cf28c1f55a79f61a",
             "path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
             "version": "2.0.2"
           },
@@ -2279,7 +2279,7 @@
           "details": {
             "doc_id": "TEN-1",
             "expected_bytes": 42756,
-            "expected_sha256": "19f645117fe8d15c0a35a30094982313be47e4bac396d6e5b9e40d90cbf677d3",
+            "expected_sha256": "17669337eb1992766a376bf2ce2474b24f1ab1b775821db25cf552d8d25d8f4e",
             "path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
             "version": "2.0.2"
           },
@@ -2290,7 +2290,7 @@
           "details": {
             "doc_id": "TEN-1",
             "expected_bytes": 623,
-            "expected_sha256": "92348c6c32071c49b36b2d654eaf2eafa980c8944bb62e1b4f433c4066a3cb26",
+            "expected_sha256": "044f728dcf1dd1681947e8009d5d66402fa9e1ffb9d9abc265a1d708cdc93eaa",
             "path": "TEN-1_bundle_v2.0.2/bundle.manifest.json",
             "version": "2.0.2"
           },
@@ -2472,7 +2472,7 @@
         {
           "details": {
             "below_minimum_edges": 0,
-            "dependency_edge_count": 729,
+            "dependency_edge_count": 731,
             "invalid_dependency_records": 0,
             "scope": "resolved canonical suite",
             "unresolved_required_edges": 0
@@ -2489,7 +2489,7 @@
       "title": "Every current member has one accepted exact-hash pin."
     }
   ],
-  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",

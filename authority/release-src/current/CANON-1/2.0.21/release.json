@@ -1,6 +1,6 @@
 {
   "doc_id": "CANON-1",
-  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
   "release_intent": "Generated exact-hash suite pinset from current CANON, manifest, and validated candidates.",
   "release_status": "candidate",
   "source_provenance": {
@@ -11,16 +11,16 @@
       "candidate_releases": [
         {
           "doc_id": "OBQC-1",
-          "sha256": "b59350d78b5b54991fbf88184c0ff472b45cd29d742d413d9411d5ed61f1b103",
-          "version": "2.2.1"
+          "sha256": "b3a86e5c9f98de4db94fa102ee1df91fa9fd770cc39968933e5ccfcf329dd504",
+          "version": "2.3.0"
         },
         {
           "doc_id": "TEN-1",
-          "sha256": "40a30f988e618edd1588f5708646b92bf767a1c6c2e8cf609680a4d9d2a26c1e",
+          "sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
           "version": "2.0.2"
         }
       ],
-      "dependency_closure_sha256": "dfc8575f02b523036e750bd0d07e82a1a2d8a521bd4531f70082ae13d1989b00",
+      "dependency_closure_sha256": "43f5134479c8eb7cb5934e63f883725d9d01397dcfcf58e981054fe6d0776c74",
       "generator_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
       "generator_version": "2.0.0",
       "manifest_validation_status": "VALID",
@@ -31,7 +31,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "112d1119a29942c92af3fd9674dbc6ac8c848e6e9c556213cf14df6ad9735fb8"
+    "selection_sha256": "20320b77a23bde423f383ff25964a4d8cbc1cedcfaa0da8b99197d66e2bf340c"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.21"

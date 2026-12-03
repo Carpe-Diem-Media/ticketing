@@ -187,7 +187,8 @@
       "version": "2.0.2",
       "date_utc": "2026-12-03T10:58:22Z",
       "changes": [
-        "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules."
+        "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules.",
+        "Require OBQC-1 2.3.0 for the safeguards that govern the queue storage exception."
       ]
     }
   ],
@@ -267,6 +268,12 @@
       "edge_type": "requires",
       "min_version": "2.7.16",
       "reason": "(auto-added) alignment"
+    },
+    {
+      "doc_id": "OBQC-1",
+      "edge_type": "requires",
+      "min_version": "2.3.0",
+      "reason": "Queue storage safeguards required by TEN-1-QUEUE-001."
     }
   ],
   "dependency_floors": {},
@@ -279,8 +286,8 @@
     "TEN_TENANT_CONTEXT_MISSING",
     "TEN_TENANT_MISMATCH"
   ],
-  "generated_at_utc": "2026-12-03T11:07:54Z",
-  "last_updated_utc": "2026-12-03T11:07:54Z",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
+  "last_updated_utc": "2026-12-03T13:18:14Z",
   "normative_source": "json",
   "outbox_events": [],
   "references": [
@@ -1008,7 +1015,7 @@
   "tier": "enterprise",
   "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v1.7.7)",
   "updated_at": "2026-10-22T11:30:00Z",
-  "updated_at_utc": "2026-12-03T11:07:54Z",
+  "updated_at_utc": "2026-12-03T13:18:14Z",
   "version": "2.0.2",
   "approved_authority_corrections": {
     "external_errors": {

@@ -1,7 +1,7 @@
 {
   "dependency_closure": {
     "below_minimum_edges": 0,
-    "edge_count": 729,
+    "edge_count": 731,
     "invalid_dependency_records": 0,
     "unresolved_required_edges": 0
   },
@@ -31,16 +31,16 @@
     "candidate_releases": [
       {
         "doc_id": "OBQC-1",
-        "sha256": "b59350d78b5b54991fbf88184c0ff472b45cd29d742d413d9411d5ed61f1b103",
-        "version": "2.2.1"
+        "sha256": "b3a86e5c9f98de4db94fa102ee1df91fa9fd770cc39968933e5ccfcf329dd504",
+        "version": "2.3.0"
       },
       {
         "doc_id": "TEN-1",
-        "sha256": "40a30f988e618edd1588f5708646b92bf767a1c6c2e8cf609680a4d9d2a26c1e",
+        "sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
         "version": "2.0.2"
       }
     ],
-    "dependency_closure_sha256": "dfc8575f02b523036e750bd0d07e82a1a2d8a521bd4531f70082ae13d1989b00",
+    "dependency_closure_sha256": "43f5134479c8eb7cb5934e63f883725d9d01397dcfcf58e981054fe6d0776c74",
     "generator_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
     "generator_version": "2.0.0",
     "manifest_validation_status": "VALID",
@@ -282,13 +282,13 @@
       "version": "1.0.5"
     },
     {
-      "accepted_artifact_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.1.zip",
+      "accepted_artifact_path": "contracts/OBQC-1/OBQC-1_bundle_v2.3.0.zip",
       "doc_id": "OBQC-1",
       "selection_basis": [
         "explicit validated successor candidate for OBQC-1"
       ],
-      "sha256": "b59350d78b5b54991fbf88184c0ff472b45cd29d742d413d9411d5ed61f1b103",
-      "version": "2.2.1"
+      "sha256": "b3a86e5c9f98de4db94fa102ee1df91fa9fd770cc39968933e5ccfcf329dd504",
+      "version": "2.3.0"
     },
     {
       "accepted_artifact_path": "contracts/OBS-1/OBS-1_bundle_v2.9.1.zip",
@@ -512,7 +512,7 @@
       "selection_basis": [
         "explicit validated successor candidate for TEN-1"
       ],
-      "sha256": "40a30f988e618edd1588f5708646b92bf767a1c6c2e8cf609680a4d9d2a26c1e",
+      "sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
       "version": "2.0.2"
     },
     {
