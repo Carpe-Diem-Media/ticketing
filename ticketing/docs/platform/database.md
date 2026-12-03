@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged infrastructure and database state; it does not define product semantics.
 >
-> Last verified main SHA: `25a6a0956d7bb81214e348c7511132f5297d0fc5`
+> Last verified main SHA: `f439ec286df52cf436aa576c3f6bd06125f2a707`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged Identity persistence, tenant isolation, and draft Event persistence posture.
 >
@@ -16,7 +16,9 @@
 | --- | --- | --- | --- | --- |
 | DEV | `SHARED_LOCAL` | `127.0.0.1:55432` | `ticketing_dev` / `ticketing_dev` | PostgreSQL 18.6 |
 | TEST | `SHARED_LOCAL` | `127.0.0.1:55433` | `ticketing_test` / base database `ticketing_test` | PostgreSQL 18.6; Repo pool size is 10 |
-| CI bootstrap | `TOOL_OWNED` | Job-local service | Ephemeral PostgreSQL service | `postgres:18.6-alpine`; no dependency on workstation `dev-core` |
+| CI bootstrap | `TOOL_OWNED` | Job-local service | Ephemeral PostgreSQL service | `postgres:18.7-alpine`; no dependency on workstation `dev-core` |
+
+The approved T0-00 baseline is PostgreSQL 18.7. The owner approved the workstation DEV and TEST 18.6 skew through 2026-12-17 under [JIP-T0-MAINT-02 §11](../../../planning/jips/JIP-T0-MAINT-02_v0.1.0.md#11-owner-decision-record-2026-12-03). The interim tenant-context test accepts 18.6 or 18.7. See the [MAINT-02 handoff](../handoffs/JIP-T0-MAINT-02.md) for evidence and follow-up.
 
 DEV and TEST use separate physical PostgreSQL clusters. The TEST role has `CREATEDB` only to create deterministic `MIX_TEST_PARTITION` databases. The TEST configuration appends the partition suffix to the `ticketing_test` base database and rejects the DEV port and database name.
 
