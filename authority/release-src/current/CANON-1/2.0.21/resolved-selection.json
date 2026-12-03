@@ -31,12 +31,12 @@
     "candidate_releases": [
       {
         "doc_id": "OBQC-1",
-        "sha256": "ff634f5d1db263877767b396a63820b4abb0fb2b498d158b3cfbad9b300ac116",
+        "sha256": "15f886ac51aaf223412ca9a861fb83fac32638696ee553d790fb5e0b0ed6e489",
         "version": "2.2.1"
       },
       {
         "doc_id": "TEN-1",
-        "sha256": "527b422725b7f10f9f025ad572e34307cbb7cfb3513d6d5ea5b0d3e6bfcdd72e",
+        "sha256": "655faa73e73ba3a292ef5c48a28d041d03fbb641fffa4435248880dd5fb5810b",
         "version": "2.0.2"
       }
     ],
@@ -287,7 +287,7 @@
       "selection_basis": [
         "explicit validated successor candidate for OBQC-1"
       ],
-      "sha256": "ff634f5d1db263877767b396a63820b4abb0fb2b498d158b3cfbad9b300ac116",
+      "sha256": "15f886ac51aaf223412ca9a861fb83fac32638696ee553d790fb5e0b0ed6e489",
       "version": "2.2.1"
     },
     {
@@ -512,7 +512,7 @@
       "selection_basis": [
         "explicit validated successor candidate for TEN-1"
       ],
-      "sha256": "527b422725b7f10f9f025ad572e34307cbb7cfb3513d6d5ea5b0d3e6bfcdd72e",
+      "sha256": "655faa73e73ba3a292ef5c48a28d041d03fbb641fffa4435248880dd5fb5810b",
       "version": "2.0.2"
     },
     {

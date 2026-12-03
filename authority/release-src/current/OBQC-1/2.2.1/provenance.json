@@ -10,14 +10,14 @@
     {
       "tracked_source_path": "contract.json",
       "source_member_path": "OBQC-1_bundle_v2.2.1/OBQC-1_Contract_v2.2.1.json",
-      "sha256": "ab61218812a776d5ba472710e8f0e2c572df41839a8980ba155a0a50c6226827",
-      "bytes": 48556
+      "sha256": "c2aed84d4c1f185dc32e6e2d84347d16c32061f0705b5620321bfb9e3e060632",
+      "bytes": 48572
     },
     {
       "tracked_source_path": "test-gates.json",
       "source_member_path": "OBQC-1_bundle_v2.2.1/OBQC-1_Test_Gates_v2.2.1.json",
-      "sha256": "edad64f36502b46ad8d4df1b899244c99c197a67c4db2ac273b979ff6b715ce0",
-      "bytes": 10395
+      "sha256": "6ac1f6394902709695e36bc90b1c65f444ecd6684e829da8b8f40e563eab7e60",
+      "bytes": 10411
     }
   ],
   "origin_members": [

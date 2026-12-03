@@ -287,7 +287,7 @@
       ]
     },
     {
-      "id": "OBQC1-QUEUE-001",
+      "id": "OBQC1-QUEUE-STORAGE-001",
       "level": "P0",
       "must": true,
       "description": "Verify internal queue claims and the tenant boundary at worker execution.",
@@ -295,7 +295,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "OBQC-1-QUEUE-001",
+            "equals": "OBQC-1-QUEUE-STORAGE-001",
             "json_pointer": "/rules/23/rule_id"
           },
           "mode": "automated",
@@ -315,8 +315,8 @@
       ]
     }
   ],
-  "generated_at_utc": "2026-12-03T10:55:40Z",
-  "last_updated_utc": "2026-12-03T10:55:40Z",
+  "generated_at_utc": "2026-12-03T10:58:22Z",
+  "last_updated_utc": "2026-12-03T10:58:22Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",

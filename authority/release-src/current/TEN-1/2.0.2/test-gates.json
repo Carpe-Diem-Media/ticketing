@@ -1253,13 +1253,13 @@
       ]
     }
   ],
-  "generated_at_utc": "2026-12-03T10:55:40Z",
-  "last_updated_utc": "2026-12-03T10:55:40Z",
+  "generated_at_utc": "2026-12-03T10:58:22Z",
+  "last_updated_utc": "2026-12-03T10:58:22Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "TEN-1 Test Gates (Self-Validation) (v1.7.7)",
-  "updated_at_utc": "2026-12-03T10:55:40Z",
+  "updated_at_utc": "2026-12-03T10:58:22Z",
   "version": "2.0.2",
   "authority_review_gates": [
     {
