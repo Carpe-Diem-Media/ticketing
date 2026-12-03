@@ -2,13 +2,13 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged implementation state and does not define product semantics.
 >
-> Last verified implementation main SHA: `a1e3c663ca50e0bf7a92e8860a3d40c452d1368f`
+> Last verified implementation main SHA: `736dae4843810c9b95b728d5d267e7a4e1e92ecb`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the current Bandit + Tidewave security baseline.
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency baseline.
 >
-> Plane work includes TICK-2, TICK-3, TICK-4, TICK-5, TICK-9, TICK-13, TICK-25, TICK-26, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, and TICK-62.
+> Plane work includes TICK-2, TICK-3, TICK-4, TICK-5, TICK-9, TICK-13, TICK-25, TICK-26, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
-> Relevant merged PRs include [#40 (TICK-25)](https://github.com/JCSchoeman96/ticketing/pull/40), [#42 (TICK-54)](https://github.com/JCSchoeman96/ticketing/pull/42), [#45 (TICK-26)](https://github.com/JCSchoeman96/ticketing/pull/45), [#47 (SEC-01)](https://github.com/JCSchoeman96/ticketing/pull/47), and [#51 (SEC-03)](https://github.com/JCSchoeman96/ticketing/pull/51).
+> Relevant merged PRs include [#40 (TICK-25)](https://github.com/JCSchoeman96/ticketing/pull/40), [#42 (TICK-54)](https://github.com/JCSchoeman96/ticketing/pull/42), [#45 (TICK-26)](https://github.com/JCSchoeman96/ticketing/pull/45), [#47 (SEC-01)](https://github.com/JCSchoeman96/ticketing/pull/47), [#51 (SEC-03)](https://github.com/JCSchoeman96/ticketing/pull/51), and [#70 (SEC-04)](https://github.com/Carpe-Diem-Media/ticketing/pull/70).
 
 ## Runtime and application identity
 
@@ -16,12 +16,12 @@
 | --- | --- |
 | Elixir | 1.20.4 |
 | Erlang/OTP | 29.1.2 |
-| Phoenix | 1.8.16 |
-| Phoenix LiveView | 1.2.13 |
-| Ash | 3.37.2 |
-| AshPhoenix | 2.3.25 |
-| AshPostgres | 2.15.2 |
-| ash_sql | 0.8.4 (transitive) |
+| Phoenix | 1.8.17 |
+| Phoenix LiveView | 1.2.15 |
+| Ash | 3.39.0 |
+| AshPhoenix | 2.3.26 |
+| AshPostgres | 2.16.0 |
+| ash_sql | 0.8.9 (transitive) |
 | SimpleSat | 0.1.4 |
 | Postgrex | 0.22.4 |
 | Bandit | 1.14.1 |
@@ -46,7 +46,7 @@ The merged TICK-26 slice ends at creation of one tenant-owned draft Event. Occur
 
 ## Ash capability posture
 
-JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-01 v0.1.5 updated the merged implementation baseline to Ash 3.37.2 and AshPostgres 2.15.2 as a security prerequisite; `ash_sql` 0.8.4 is the required transitive resolution. JIP-T0-01 v0.1.6 changes only the TICK-26 action boundary and does not adopt new dependencies or Ash extensions.
+JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 sets Ash 3.39.0 with requirement `~> 3.39`. AshPostgres 2.16.0 and transitive `ash_sql` 0.8.9 remain locked. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for the complete dependency change.
 
 SimpleSat 0.1.4 is a direct runtime dependency used as the approved Ash policy SAT backend. PicoSAT remains unselected. The merged dependency baseline must continue to satisfy the repository security gate; known-vulnerable Ash 3.36.1 / AshPostgres 2.15.1 are not an accepted rollback target.
 
@@ -76,16 +76,16 @@ Tidewave 0.9.2 is a DEV-only dependency with the direct requirement:
 
 The development endpoint binds to `127.0.0.1` and uses `TICKETING_DEV_HTTP_PORT`, which defaults to `4200`. Tidewave is mounted at `/tidewave/mcp` on that endpoint. SEC-03 verification confirmed normal local development access still works after Tidewave's Host-validation change, a foreign Host without Origin is rejected without exposing local path/configuration metadata, and the production dependency listing excludes Tidewave.
 
-UsageRules is available in DEV and TEST. It supplies version-matched package guidance and generates framework skills under the repository-root `.agents/skills/` directory. The repository `AGENTS.md` files remain the source of implementation governance. The Ash UsageRules material was mechanically resynced for the merged Ash 3.37.2 baseline in TICK-54.
+UsageRules is available in DEV and TEST. It supplies version-matched package guidance and generates framework skills under the repository-root `.agents/skills/` directory. The repository `AGENTS.md` files remain the source of implementation governance. The Ash actions UsageRules reference was mechanically resynced for Ash 3.39.0 under the SEC-04 owner amendment.
 
 ## Frontend tooling
 
 | Tool | Baseline |
 | --- | --- |
-| Phoenix LiveView | 1.2.13 |
-| Phoenix HTML | 4.3.0 |
+| Phoenix LiveView | 1.2.15 |
+| Phoenix HTML | 4.4.0 |
 | Tailwind Elixir wrapper | 0.5.1 |
-| Tailwind CSS binary | 4.3.3 |
+| Tailwind CSS binary | 4.3.5 |
 | esbuild Elixir wrapper | 0.10.0 |
 | esbuild binary | 0.28.2 |
 | Heroicons | v2.2.0 |

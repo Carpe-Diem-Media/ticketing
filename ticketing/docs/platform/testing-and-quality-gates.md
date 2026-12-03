@@ -2,13 +2,13 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `25a6a0956d7bb81214e348c7511132f5297d0fc5`
+> Last verified implementation main SHA: `736dae4843810c9b95b728d5d267e7a4e1e92ecb`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the current dependency-security restoration.
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency-security restoration.
 >
-> Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, and TICK-62.
+> Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
-> Relevant merged PRs include [#40 (TICK-25)](https://github.com/JCSchoeman96/ticketing/pull/40), [#42 (TICK-54)](https://github.com/JCSchoeman96/ticketing/pull/42), [#45 (TICK-26)](https://github.com/JCSchoeman96/ticketing/pull/45), [#47 (SEC-01)](https://github.com/JCSchoeman96/ticketing/pull/47), [#51 (SEC-03)](https://github.com/JCSchoeman96/ticketing/pull/51), and [#55 (TICK-28)](https://github.com/JCSchoeman96/ticketing/pull/55).
+> Relevant merged PRs include [#40 (TICK-25)](https://github.com/JCSchoeman96/ticketing/pull/40), [#42 (TICK-54)](https://github.com/JCSchoeman96/ticketing/pull/42), [#45 (TICK-26)](https://github.com/JCSchoeman96/ticketing/pull/45), [#47 (SEC-01)](https://github.com/JCSchoeman96/ticketing/pull/47), [#51 (SEC-03)](https://github.com/JCSchoeman96/ticketing/pull/51), [#55 (TICK-28)](https://github.com/JCSchoeman96/ticketing/pull/55), and [#70 (SEC-04)](https://github.com/Carpe-Diem-Media/ticketing/pull/70).
 
 ## Mix aliases
 
@@ -30,14 +30,16 @@ The path-filtered [authority workflow](../../../.github/workflows/authority.yml)
 
 `mix hex.audit` is part of the ordinary `mix check` gate and therefore part of application CI. A dependency baseline subject to a known Hex security advisory is not an acceptable green baseline. Security-driven dependency movement still follows the repository's JIT/JIP prerequisite discipline; the audit gate does not authorize unrelated upgrades or feature adoption.
 
-JIP-T0-01 v0.1.5 established Ash 3.37.2, AshPostgres 2.15.2, and required transitive `ash_sql` 0.8.4 as the merged secure Ash baseline. JIP-T0-01 v0.1.6 did not change dependencies. Downgrading to the advisory-affected Ash 3.36.1 / AshPostgres 2.15.1 combination is not an accepted rollback path.
+JIP-T0-01 v0.1.5 historically established Ash 3.37.2, AshPostgres 2.15.2, and transitive `ash_sql` 0.8.4. SEC-04 and subsequent prerequisite work superseded those versions. JIP-T0-01 v0.1.6 did not change dependencies. Downgrading to the advisory-affected Ash 3.36.1 / AshPostgres 2.15.1 combination is not an accepted rollback path.
 
 JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26 advisory set. JIP-T0-SEC-03 v0.1.0 supersedes that version as current runtime state after the October 28 Bandit advisory and the Tidewave advisory. The current requirements/resolutions are:
 
 - Bandit requirement `>= 1.14.1 and < 2.0.0-0`, locked 1.14.1;
 - Tidewave requirement `>= 0.9.2 and < 1.0.0`, locked 0.9.2 and `only: :dev`.
 
-The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved and the global audit is clean. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
+The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved in SEC-03. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
+
+SEC-04 updated seven packages to address the eleven advisories listed in [JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md). Post-merge [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including `mix hex.audit`, and `check_types` on `736dae4843810c9b95b728d5d267e7a4e1e92ecb`. This is historical audit evidence, not a claim about future advisory feeds. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for runtime evidence and accepted dashboard limitation.
 
 ## Security runtime evidence
 
