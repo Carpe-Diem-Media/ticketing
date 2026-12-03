@@ -1,6 +1,6 @@
 # JIP-T0-02A v0.2.2 — Durable Domain Outbox and Tenant-Bound Delivery Substrate
 
-**Status:** DRAFT, awaiting explicit owner approval after independent review and the orchestrator gate. All implementation remains non-READY under this packet.
+**Status:** DRAFT, awaiting explicit owner approval after independent review and the orchestrator gate. TICK-72 and its dependents remain non-READY pending §24.
 **Roadmap:** T0, Tenant-scoped GA pending sale
 **Increment:** T0-02A platform prerequisite only
 **Plane discovery:** TICK-65
@@ -384,7 +384,7 @@ Persisted states:
 | claimed | pending | delivery orchestration | matching generation; retryable failure | clear active claim; record safe failure; Oban retry remains authoritative |
 | claimed | pending | delivery orchestration | lease expired | recover abandoned claim; clear lease; next claim receives new generation |
 | claimed | recovery_required | delivery orchestration / final error path | matching generation; permanent failure or attempts exhausted | record recovery timestamp and safe failure |
-| recovery_required | pending | trusted internal replay | same tenant; immutable event identity/payload; no active claim | clear recovery state and enqueue new tenant-bound delivery job |
+| recovery_required | pending | trusted internal replay | same tenant, immutable event identity/payload, no active claim, verified insertion of a new matching job | Commit the state transition and new tenant-bound delivery job in one transaction. Roll back both if the matching job cannot be established. |
 | delivered | any other state | none | always forbidden | none |
 
 Claim generation is a monotonically increasing integer fence.
@@ -492,6 +492,14 @@ Stable generated names:
 `Ticketing.Outbox.Jobs.DeliverEventScheduler`
 
 The scheduler module identity is reserved/stable even though scheduler execution is disabled.
+
+### Generated worker entry owned by TICK-76
+
+Use the generated trigger's private generic delivery entry action on `OutboxEvent`. Its minimum behavior is to validate the trusted AshOban context and the actual job's tenant, versioned payload and referenced identity before any governed resource read or write. Require a well-formed framework tenant equal to the payload `org_id`, and reject malformed or inconsistent references. For valid input, enter the governed Ash transaction, establish one organization with transaction-local `app.current_org_id` under the constrained role, and prove a same-tenant primary read with FORCE RLS in effect. Execute the actual generated worker for this proof. Use isolated fixtures and keep claim, dispatch and recovery in TICK-77 and TICK-78. Passing this probe does not establish delivery or authorize a no-op production handler. AshOban 0.10.3 invokes the generic action without the ordinary worker pre-read and passes the job through its action context. [Generated generic worker](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/transformers/define_schedulers.ex#L1056-L1125), [job context](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/ash_oban.ex#L829-L860)
+
+### Final-error entry owned by TICK-78
+
+TICK-78 must exercise the actual generated worker at exhaustion. Reject missing, invalid or mismatched identity before any governed Ash read or write, then verify authorized recovery and discard for a valid job. The stock non-atomic `on_error` branch builds a governed read from the framework tenant and calls `Ash.read_one/1` before the recovery action. A guard inside that action runs too late. `on_error_fails_job?` controls the worker result after the read and recovery action. Leaving `on_error` unset removes that generated read, but that branch returns a recognized job-control result or re-raises. It does not enter `recovery_required`. Keep the unguarded handler out of the proposed path and apply the §24 blocker until an approved path proves both pre-access rejection and valid final recovery, including errors that escape normal action execution. [Generated final-error branches](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/transformers/define_schedulers.ex#L865-L1037)
 
 Primary queue:
 
@@ -613,6 +621,8 @@ Replay:
 - same ordering sequence;
 - new tenant-bound AshOban job;
 - no new event emission record and no new dedupe reservation.
+
+Replay MUST commit the transition from `recovery_required` to `pending` and a new delivery job for the same `org_id` and `outbox_event_id` in one governed transaction. Apply the persist-or-rollback rule of [OBQC-1-QUEUE-STORAGE-001](../../authority/contracts/OBQC-1/extracted/OBQC-1_Contract_v2.3.0.json#L959) to the replay enqueue. An existing job or a success-marked Basic conflict without a newly persisted matching job cannot satisfy replay. On failure, leave the event in `recovery_required` with its prior identity, dedupe reservation and stream cursor intact. TICK-78 must force and prove this path.
 
 ## 17. Canonical errors
 
@@ -748,13 +758,13 @@ TICK-72 owns the queue prerequisite and stock Basic fixture evidence. Verify mig
 
 | Item | Native prerequisites in the Plane handoff | Scope and acceptance evidence |
 |---|---|---|
-| TICK-72 | TICK-88 and TICK-81, both Done | Oban dependencies, migration, partial index, runtime configuration and isolated Basic fixtures. |
+| TICK-72 | TICK-88 and TICK-81, both Done | Oban dependencies, migration, partial index, runtime configuration and isolated Basic fixtures. Keep non-READY pending an approved resolution of both §24 blockers. Before dependents proceed, prove loaded-code compatibility and compliant persisted retry/discard records. |
 | TICK-73 | TICK-72 | Three Ash resources, generated schema migration and constrained-role FORCE RLS. MAINT-02 remains an acceptance prerequisite. |
 | TICK-74 | TICK-71, Done, and TICK-73 | Finite dedupe and stream cursor CAS, including both 18.7 Ash upsert proofs. |
 | TICK-75 | TICK-72 and TICK-74 | Governed four-way enqueue and initial durable job insertion. Prove persistence and rollback with an isolated generated trigger fixture where the locked delivery trigger has yet to land. Keep producer entry points inactive. |
-| TICK-76 | TICK-75 | Wire the bounded tenant-bound generated trigger and prove the deployed job contract. With TICK-73 resources and TICK-75 enqueue in place, own the persisted-row forced-contention proof through the governed enqueue and actual trigger. |
+| TICK-76 | TICK-75 | Wire the bounded tenant-bound generated trigger and private generic entry. Prove its tenant guard and transaction-local RLS handoff by executing the actual worker. With TICK-73 resources and TICK-75 enqueue in place, own the persisted-row forced-contention proof through the governed enqueue and actual trigger. |
 | TICK-77 | TICK-76 | Ordered claim lifecycle, generation fencing and static test dispatcher. |
-| TICK-78 | TICK-77 | Exhaustion, safe replay and idempotent test handler. Own the inspection of actual generated-worker retry and discard records. |
+| TICK-78 | TICK-77 | Exhaustion, safe replay and idempotent test handler. Prove final-error pre-access tenant rejection, persisted retry/discard records and replay under forced no-insert contention. |
 | TICK-79 | TICK-78 | Final cross-resource regression, verified merged-state docs and handoff. Collect the TICK-76 and TICK-78 proofs before closeout. |
 
 The proposal retains all native edges. TICK-76 can run the governing-path proof after TICK-75 merges because it owns the final trigger. A TICK-72 prerequisite fixture or TICK-75 isolated proof does not close TICK-76's gate. Review each implementation candidate under the exact-head gates.
@@ -818,7 +828,8 @@ The derivative spec and implementation tickets MUST cover at least the following
 ### Tenancy/security
 
 - missing, invalid and mismatched framework tenant/payload identity fail before any governed Ash access;
-- valid identity establishes a single organization and transaction-local `app.current_org_id` before governed access;
+- TICK-76 executes the actual generated worker with missing, invalid and mismatched identity and proves no governed read or write occurs. With valid identity, prove single-organization context and transaction-local `app.current_org_id` before the minimum same-tenant read. Prove context clears after the transaction;
+- TICK-78 repeats the invalid-identity matrix at the real final-error entry and proves no governed read or write occurs. A valid terminal attempt must still enter governed recovery and persist the compliant discard record;
 - confirm queue storage is outside tenant RLS and absent from the global-resource allowlist. Verify constrained-role Basic claims by queue and state across two organizations before tenant context;
 - review runtime call sites for direct application reads or writes of the queue, including same-role internal callers. Verify tenant-facing paths expose no jobs or queue activity and queue access grants no governed-resource access;
 - under the constrained role on PostgreSQL 18.7, verify FORCE RLS for all three tables and prove both Ash upsert paths preserve same-tenant operation and deny cross-tenant reads or mutations and missing-tenant requests;
@@ -835,16 +846,19 @@ The derivative spec and implementation tickets MUST cover at least the following
 - retryable failure returns to pending and retries;
 - permanent failure enters recovery-required;
 - retry exhaustion enters recovery-required;
-- TICK-78 runs the real generated worker through Basic and inspects stored retry and discard state separately after TICK-77. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into fixture inputs and failure diagnostics, including the exception, meta and tags. Inspect persisted args, meta, tags, errors and attempt records for both paths. Verify that none of the injected data persists, that the full §14 ERR-1 shape and values match each classified failure, and that formatted errors contain no raw exception or stack trace. Check the persisted retry or discard state against the ERR-1 classification and configured attempt policy;
+- TICK-78 runs the real generated worker through the approved, TICK-72-proven engine path and inspects stored retry and discard state separately after TICK-77. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into fixture inputs and failure diagnostics, including the exception, meta and tags. Inspect persisted args, meta, tags, errors and attempt records for both paths. Verify that none of the injected data persists, that the full §14 ERR-1 shape and values match each classified failure, and that formatted errors contain no raw exception or stack trace. Check the persisted retry or discard state against the ERR-1 classification and configured attempt policy;
 - missing handler enters recovery-required;
 - recovery-required does not advance cursor;
-- replay queues a new job without changing event identity;
+- successful replay commits a new matching job and the `pending` transition together without changing event identity;
+- TICK-78 forces the Basic no-insert conflict under uniqueness locking during replay and inspects the persisted state. Verify that the event stays `recovery_required` with the original identity, dedupe reservation and cursor intact and with no additional job. If the approved architecture changes Basic behavior, retain the stock fixture and force the equivalent no-insert case through the actual approved replay path;
 - crash after handler side effect but before acknowledgement causes duplicate handler invocation rather than event loss;
 - idempotent test handler proves duplicate delivery is safe.
 
 ### AshOban/Oban compatibility
 
-- exact AshOban 0.10.3 capability profile;
+- TICK-72 CI verifies the contract's module/function/arity requirements against loaded code, including `AshOban.build_trigger/3` and the trigger and scheduled-action DSL capabilities described by the contract as `trigger/2` and `scheduled_action/2`. Confirm the DSL with the loaded Spark extension and compiled fixtures, including the upstream `trigger` and `schedule` entities. The profiled source declares them as DSL entities. If a required signature cannot be evidenced as specified, fail the gate and return the discrepancy for authority reconciliation. [OBQC-1 capability signatures](../../authority/contracts/OBQC-1/extracted/OBQC-1_Contract_v2.3.0.json#L12), [trigger DSL](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/ash_oban.ex#L184-L192), [scheduled-action DSL](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/ash_oban.ex#L554-L560)
+- Check generated worker behavior for the exact loaded package version against the certified AshOban 0.10.3 profile. Exercise the generated job path, the stable module names, the tenant-bound argument envelope and rejection of reserved-key replacement. Demonstrate fail-closed rejection of an unprofiled loaded version. Lockfile metadata or static source checks alone are insufficient;
+- Once the §24 persistence blocker has an approved resolution, TICK-72 exercises actual retry and discard with isolated fixtures before TICK-73 can proceed. Inspect what the engine writes, including the complete ERR-1 record, timestamps, propagated correlation, sanitized attempts and terminal/retry state;
 - stable generated module names;
 - `scheduler_cron false`;
 - TICK-76 covers first deployment with no previous worker or queued legacy jobs. Test and record the initial version and a sanitized fixture of the exact persisted payload shape as the compatibility baseline;
@@ -894,7 +908,11 @@ The platform database and tenancy docs must record the queue exception and const
 
 ## 24. Risks and implementation stop conditions
 
-**AUTHORITY_GAP:** None identified in the refreshed queue authority. TICK-88 resolved the queue classification. The exact supported means of proving persisted insertion and sanitized Basic retry/discard are technical proof obligations. A failed proof requires a Plane blocker and targeted re-Grill. If canonical meaning becomes unclear, record an AUTHORITY_GAP and stop the affected work.
+**TECHNICAL BLOCKER (TICK-72) — persisted retry and discard format.** Oban 2.24.2 Basic calls `Job.format_attempt/1` for both retry and discard. It appends an `attempt`, `at` and text `error` map. For raised failures the executor records the exception and captured stack trace. Error and discard return tuples are wrapped in `Oban.PerformError`. Sanitizing an exception's message or returning a sanitized map may reduce exposed content, but Basic still writes that fixed envelope rather than the required ERR-1 fields. Returning success or snooze changes the required retry/discard outcome. Job telemetry is emitted after acknowledgement. The documented plugin option starts maintenance services and provides no override for these persistence functions. No supported formatter override was found in the selected packages. The supported `engine:` and `Oban.Engine.error_job/3` and `discard_job/2` callbacks are an extension point for an alternative engine, which requires a separate architecture decision. [Executor returns and exceptions](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban/queues/executor.ex#L143-L188), [acknowledgement and telemetry](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban/queues/executor.ex#L220-L257), [Basic retry and discard](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban/engines/basic.ex#L237-L270), [stored format](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban/job.ex#L577-L590), [engine callbacks](https://hexdocs.pm/oban/2.24.2/Oban.Engine.html), [Oban engine and plugin configuration](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban.ex#L396-L439), [ERR-1 record](../../authority/contracts/ERR-1/extracted/ERR-1_Contract_v2.0.1.json#L434)
+
+**TECHNICAL BLOCKER (TICK-78, resolve before TICK-72 proceeds) — final-error tenant guard.** The generated generic entry supports the pre-read guard in §14. The non-atomic `on_error` re-read runs before its recovery action. No supported pre-read hook for that handler was found in the profiled generator. Disabling `on_error` avoids the unsafe read but does not prove valid final recovery. Require a separately reviewed guarded generated-worker route covering escapes and exhaustion, a supported framework change with a refreshed profile, or an authority-approved resolution. Do not select a non-generated worker or weaken the tenant requirement in this draft. [Generated final-error source](https://github.com/ash-project/ash_oban/blob/419b2c6cc0a0f7f5e6851af5cabba98a2a3ad09f/lib/transformers/define_schedulers.ex#L865-L1037), [AshOban trigger options](https://hexdocs.pm/ash_oban/0.10.3/dsl-ashoban.html#oban-triggers-trigger-on_error)
+
+**AUTHORITY_GAP:** The persisted error and pre-access tenant requirements are explicit. The two blockers are compatibility gaps in the selected stack. If resolution requires changing canonical semantics or clarifying a capability signature, use the authority workflow before authorizing affected work.
 
 The following are technical proof obligations, not permission to improvise:
 
@@ -904,7 +922,7 @@ The following are technical proof obligations, not permission to improvise:
 
 **Cursor atomicity:** implementation must prove sequence allocation and delivered-cursor CAS under concurrent requests.
 
-**AshOban generic orchestration/final error path:** exact 0.10.3 behavior must be tested for retry exhaustion and recovery transition. Verify the ERR-1 record and sanitization on actual Basic retry and discard persistence. A sanitized application log does not satisfy a persisted-record gate.
+**AshOban worker proof:** TICK-76 verifies the actual generated entry before TICK-77. TICK-78 verifies the guarded final-error path, compliant stored records and replay rollback. A fixture, source inspection or sanitized application log cannot substitute for the persisted generated-worker evidence.
 
 If any proof fails, stop the affected implementation and return to JIT. Do not replace it with direct Repo/raw SQL/ad-hoc workers without reviewed JIP amendment.
 
@@ -952,6 +970,8 @@ Stock Basic 2.24.2 can return a conflict-marked job when it cannot acquire a uni
 - Explicitly approve JIP-T0-02A v0.2.2 after independent review and the orchestrator gate.
 - Accept the derivative SPEC-T0-02A v0.1.1 after approving the JIP and after its fidelity review.
 - Confirm the live per-child file allowlists before authorizing implementation. The predecessor [JIP](JIP-T0-02A_v0.2.1.md) §§5–6, 21–23 and [SPEC](../specs/SPEC-T0-02A_v0.1.0.md) §§8–10 establish the scope and documentation paths. They contain no exact Plane allowlists. The proposal places the index in TICK-72's existing Oban migration and confines tests and fixtures to their owning child's existing file allowance. No additional file is proposed. If the live allowance excludes the index DDL or any required fixture or proof file, identify the exact scope delta and return it for explicit approval before work starts.
+- Decide how to resolve the Basic persistence blocker. Evaluate an approved custom `Oban.Engine` implementation or an upstream-supported engine/formatter change, with scoped architecture, queue safety and profile review. Alternatively, request canonical clarification through the authority workflow if representation is meant to differ. Keep current ERR-1 and TEN-1 requirements in force. Do not add an engine, plugin, dependency or direct queue DML through this draft.
+- Resolve the generated final-error guard blocker. Review a guarded generated-action recovery design with proof at exhaustion, or approve a supported framework change and update the capability profile. A non-generated worker requires explicit authority and architecture review where the contract currently requires AshOban. Keep TICK-72 and dependents non-READY until the selected path and its scope are approved.
 - Authorize the production topology work separately if the required deployment controls are absent. Keep deployed queue activation blocked until the §21 evidence is available.
 
 ### Changelog from v0.2.1
@@ -960,4 +980,5 @@ Stock Basic 2.24.2 can return a conflict-marked job when it cannot acquire a uni
 - Specify the shared queue exception and app-code access ban in §13. Record the uniqueness, replication, index, concurrency and ERR-1 storage requirements in §14.
 - Define persisted-row proof under forced contention in §§10 and 22. Require stored retry and discard inspection in §22.
 - Carry the queue and tenant-schema separation into migration, docs, stop conditions and completion in §§21–27.
+- Record the selected-stack compatibility blockers, the TICK-76 generated entry and TICK-78 final-error and replay proofs, and the loaded-code capability gate.
 - Leave the predecessor byte-for-byte intact. This successor and its derivative await review and owner acceptance.
