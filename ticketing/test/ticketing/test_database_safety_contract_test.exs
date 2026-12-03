@@ -6,6 +6,10 @@ defmodule Ticketing.TestDatabaseSafetyContractTest do
       "ecto.migrate -r Ticketing.MigrationRepo",
       "ticketing.db.grant_runtime_privileges"
     ],
+    "setup.bootstrap": [
+      "ecto.migrate -r Ticketing.MigrationRepo",
+      "ticketing.db.grant_runtime_privileges"
+    ],
     "ecto.setup": [
       "ecto.create -r Ticketing.MigrationRepo",
       "ecto.migrate -r Ticketing.MigrationRepo",
@@ -47,10 +51,11 @@ defmodule Ticketing.TestDatabaseSafetyContractTest do
     end
   end
 
-  test "precommit and check still enter the guarded TEST alias" do
+  test "verification aliases enter the guarded TEST alias" do
     aliases = Mix.Project.config() |> Keyword.fetch!(:aliases)
 
     assert "test" in Keyword.fetch!(aliases, :precommit)
     assert "test" in Keyword.fetch!(aliases, :check)
+    assert "test" in Keyword.fetch!(aliases, :"check.ci")
   end
 end

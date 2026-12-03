@@ -23,9 +23,9 @@ fi
 
 test_line="$(grep -nF 'test-tailwind-acquisition.sh' "$workflow" | head -n 1 | cut -d: -f1 || true)"
 helper_line="$(grep -nF 'ensure-tailwind-binary.sh' "$workflow" | head -n 1 | cut -d: -f1 || true)"
-setup_line="$(grep -nE 'run: mix setup$' "$workflow" | head -n 1 | cut -d: -f1 || true)"
-[[ -n "$test_line" && -n "$helper_line" && -n "$setup_line" ]] || fail "CI must test and acquire Tailwind before mix setup"
-((test_line < helper_line && helper_line < setup_line)) || fail "Tailwind checks and acquisition must precede mix setup"
+setup_line="$(grep -nE 'run: mix setup(\.bootstrap)?$' "$workflow" | head -n 1 | cut -d: -f1 || true)"
+[[ -n "$test_line" && -n "$helper_line" && -n "$setup_line" ]] || fail "CI must test and acquire Tailwind before the asset-building setup step"
+((test_line < helper_line && helper_line < setup_line)) || fail "Tailwind checks and acquisition must precede the asset-building setup step"
 grep -Fq "readonly tailwind_relative_path='ticketing/_build/tailwind-linux-x64-4.3.5'" "$installer" ||
   fail "Tailwind destination path is not pinned to the wrapper's expected path"
 
