@@ -18,7 +18,9 @@ T0-02A must be merged and verified before T0-02B may implement OccurrenceAdmissi
 
 ## 2. Fresh baseline and governing evidence
 
-The installed authority and implementation snapshot is [main@ad5a7fd](https://github.com/Carpe-Diem-Media/ticketing/commit/ad5a7fdf44bc8185be2b0af9d182d8c4bf2b256c), verified on 2026-12-03. [PR #76](https://github.com/Carpe-Diem-Media/ticketing/pull/76) merged at this SHA and resolved TICK-88. CANON generation provenance is `9edfd3f43af61c6c476263552a1488fcf6cb2224`. The active tracer's historical implementation baseline is `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`. The [ROADMAP](../../authority/planning/ROADMAP.md) and [active T0 tracer](../../authority/planning/tracers/T0-tenant-scoped-ga-pending-sale.md) still place T0 next.
+The installed authority snapshot is [main@ad5a7fd](https://github.com/Carpe-Diem-Media/ticketing/commit/ad5a7fdf44bc8185be2b0af9d182d8c4bf2b256c), verified on 2026-12-03. [PR #76](https://github.com/Carpe-Diem-Media/ticketing/pull/76) merged at this SHA and resolved TICK-88. CANON generation provenance is `9edfd3f43af61c6c476263552a1488fcf6cb2224`. The active tracer's historical implementation baseline is `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`. The [ROADMAP](../../authority/planning/ROADMAP.md) and [active T0 tracer](../../authority/planning/tracers/T0-tenant-scoped-ga-pending-sale.md) still place T0 next.
+
+The implementation baseline is [main@2e50ccc](https://github.com/Carpe-Diem-Media/ticketing/commit/2e50ccc30d519ed28979e89752d3d7366b0aa616). [PR #64](https://github.com/Carpe-Diem-Media/ticketing/pull/64) merged TICK-71, which is Done per the orchestrator's Plane handoff. It added `Ticketing.Outbox.EventDescriptor`, `Ticketing.Outbox.CanonicalJSON` and the pinned runtime EVT-1 3.0.0 registry, with focused tests. Its prerequisite edge to TICK-74 is satisfied. The authority tree is identical to the authority snapshot above.
 
 | Authority | Installed version | Relevance |
 |---|---:|---|
@@ -281,7 +283,7 @@ Payload, envelope, dedupe and ordering identity are immutable after enqueue. Lif
 
 ## 9. Event descriptor and canonical hashing
 
-02A defines an internal static descriptor behavior but ships zero production descriptors.
+TICK-71 is merged and Done at the §2 implementation baseline. Reuse [`Ticketing.Outbox.EventDescriptor`](../../ticketing/lib/ticketing/outbox/event_descriptor.ex), [`Ticketing.Outbox.CanonicalJSON`](../../ticketing/lib/ticketing/outbox/canonical_json.ex) for RFC 8785 JCS hashing, and [the runtime EVT-1 3.0.0 registry](../../ticketing/priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json). The registry SHA-256 is `8c49bdee785f70cd26cece299f7251a854eaa7c2de4ca34fe2904a48024db0bf`. T0-02A ships zero production descriptors.
 
 A future production descriptor must provide the exact canonical registry facts for its event type, including:
 
@@ -536,11 +538,11 @@ Oban uniqueness must include tenant identity. A conflict must never suppress or 
 
 Under `OBQC-1-REPL-001`, fresh-write durable outbox delivery reads the primary and uses only the reference inputs above. A lag-aware delay can supplement the strategy. Other fresh-write jobs may use the primary or a minimal argument subset when OBQC-1 and the applicable job contract permit it. DATA-1 export jobs require IDs-only arguments within 2,048 bytes regardless of the generic OBQC-1 limit. The export and other non-outbox cases are compatibility checks using isolated fixtures only.
 
-Sanitize persisted `args`, `meta`, `tags`, `errors` and attempt records. Exclude secrets, raw PII, event bodies, business records and permission snapshots. Each stored ERR-1 record has `code`, `category`, `retryable`, `request_id` and `occurred_at`. ERR-1 allows `subcode`, `trace_id`, `debug_ref` and `retry_after_seconds` where applicable. Verify the classified values and exclude raw exceptions and stack traces, including from Basic's formatted error text. Retry or discard follows ERR-1 retryability and any stricter applicable job configuration.
+Sanitize persisted `args`, `meta`, `tags`, `errors` and attempt records. Exclude secrets, raw PII, event bodies, business records and permission snapshots. Each stored ERR-1 record has `code`, `category`, `retryable`, `request_id` and `occurred_at`. The `request_id` must be propagated end to end. For a valid outbox job, verify it matches the request correlation on the same-tenant event. Keep the Ticketing job payload reference-only and reject invalid tenant identity before any governed access. Format `occurred_at` as RFC 3339/ISO 8601 UTC with exactly six fractional digits under ERR-INV-TIME-USEC. ERR-1 allows `subcode`, `trace_id`, `debug_ref` and `retry_after_seconds` where applicable. Verify the classified values and exclude raw exceptions and stack traces, including from Basic's formatted error text. Retry or discard follows ERR-1 retryability and any stricter applicable job configuration.
 
-Verify `public.oban_jobs_available_priority_index` through `pg_catalog`, including ordered columns `(queue, state, priority, scheduled_at, id)` and partial predicate `state = 'available'`.
+TICK-72 must create `public.oban_jobs_available_priority_index` after the stock Oban migration creates `public.oban_jobs`. Use the existing TICK-72 migration to add ordered columns `(queue, state, priority, scheduled_at, id)` and partial predicate `state = 'available'`. The Oban 2.24.2 stock state-first index lacks this predicate. Keep the stock index and verify the separate required index through `pg_catalog`. Rollback must drop the Ticketing-owned index before rolling back Oban. [Oban 2.24.2 PostgreSQL migration](https://github.com/oban-bg/oban/blob/v2.24.2/lib/oban/migrations/postgres/v09.ex)
 
-Cap `integrations` at 20 concurrent workers per node. Use actual runtime pool and topology inputs to bound total worker concurrency per node by `floor(pool_size * 0.6 - 1)` and total worker concurrency across nodes by `db_max_connections * 0.7`. Use maximum node count when calculating the global bound and account for all configured queues. Record the inputs, selected queue limit and both calculations. Recheck before horizontal scaling under OBQC-1-CONCUR-002.
+Cap `integrations` at 20 concurrent workers per node. Use actual runtime pool and topology inputs to bound total worker concurrency per node by `floor(pool_size * 0.6 - 1)` and total worker concurrency across nodes by `db_max_connections * 0.7`. Use maximum node count when calculating the global bound and account for all configured queues. Record the inputs, selected queue limit and both calculations. Apply the production rollout prerequisite in §21 before enabling the queue in a deployment or scaling its workers under OBQC-1-CONCUR-002.
 
 ## 15. Delivery dispatcher boundary
 
@@ -738,21 +740,28 @@ Required migrations include:
 - outbox event table;
 - RLS;
 - constraints/indexes;
-- canonical Oban partial index and constrained-role queue verification.
+- TICK-72 creation and rollback of the canonical partial index in the approved Oban migration, with constrained-role queue verification.
 
-TICK-72 owns the queue prerequisite and stock Basic fixture evidence. Verify migration up, the exact §14 index definition, the runtime role and an isolated safe rollback. Keep the queue outside tenant RLS under §13. TICK-73 owns the tenant tables, generated migrations and FORCE RLS proof under the existing constrained role on PostgreSQL 18.7. TICK-74 owns the dedupe and cursor upsert proof on PostgreSQL 18.7. Through the approved Ash interfaces and under FORCE RLS, both upserts must preserve same-tenant behavior and deny cross-tenant reads or mutations and missing-tenant requests. Workstation PostgreSQL 18.6 evidence is supplemental only. Record the exact server version and role posture with the evidence.
+TICK-72 owns the queue prerequisite and stock Basic fixture evidence. Verify migration up, the exact §14 index definition, the runtime role and removal of the custom index in isolated safe rollback. Keep the queue outside tenant RLS under §13. TICK-73 waits until TICK-72 is complete. Retain the completed TICK-84 PostgreSQL 18.7 prerequisite and its [MAINT-02 handoff](../../ticketing/docs/handoffs/JIP-T0-MAINT-02.md). TICK-73 owns the tenant tables, generated migrations and FORCE RLS proof under the existing constrained role on PostgreSQL 18.7. TICK-74 owns the dedupe and cursor upsert proof on PostgreSQL 18.7. Through the approved Ash interfaces and under FORCE RLS, both upserts must preserve same-tenant behavior and deny cross-tenant reads or mutations and missing-tenant requests. Workstation PostgreSQL 18.6 evidence is supplemental only. Record the exact server version and role posture with the evidence.
 
-Rollout sequence:
+### Implementation sequence and proof owners
 
-1. Add dependencies and Oban database support.
-2. Add outbox schema/RLS.
-3. Add Ash resources/domain.
-4. Add enqueue transaction.
-5. Add generated tenant-bound delivery trigger.
-6. Add dispatcher with test-only mapping.
-7. Run migration, RLS, transaction, race and job-version tests.
-8. Enable configured queue with no production event descriptors.
-9. Merge only after independent exact-diff review and fresh CI.
+| Item | Native prerequisites in the Plane handoff | Scope and acceptance evidence |
+|---|---|---|
+| TICK-72 | TICK-88 and TICK-81, both Done | Oban dependencies, migration, partial index, runtime configuration and isolated Basic fixtures. |
+| TICK-73 | TICK-72 | Three Ash resources, generated schema migration and constrained-role FORCE RLS. MAINT-02 remains an acceptance prerequisite. |
+| TICK-74 | TICK-71, Done, and TICK-73 | Finite dedupe and stream cursor CAS, including both 18.7 Ash upsert proofs. |
+| TICK-75 | TICK-72 and TICK-74 | Governed four-way enqueue and initial durable job insertion. Prove persistence and rollback with an isolated generated trigger fixture where the locked delivery trigger has yet to land. Keep producer entry points inactive. |
+| TICK-76 | TICK-75 | Wire the bounded tenant-bound generated trigger and prove the deployed job contract. With TICK-73 resources and TICK-75 enqueue in place, own the persisted-row forced-contention proof through the governed enqueue and actual trigger. |
+| TICK-77 | TICK-76 | Ordered claim lifecycle, generation fencing and static test dispatcher. |
+| TICK-78 | TICK-77 | Exhaustion, safe replay and idempotent test handler. Own the inspection of actual generated-worker retry and discard records. |
+| TICK-79 | TICK-78 | Final cross-resource regression, verified merged-state docs and handoff. Collect the TICK-76 and TICK-78 proofs before closeout. |
+
+The proposal retains all native edges. TICK-76 can run the governing-path proof after TICK-75 merges because it owns the final trigger. A TICK-72 prerequisite fixture or TICK-75 isolated proof does not close TICK-76's gate. Review each implementation candidate under the exact-head gates.
+
+### Production rollout prerequisite
+
+TICK-72 records the inputs and checks the local queue bounds. Before any deployed queue activation or horizontal scaling, the deployment owner must provide OBQC-1-CONCUR-002 evidence and TICK-79 must record it or track it as an open production rollout prerequisite. The deployment manifest must enforce `max_nodes`, including the HPA `maxReplicas` ceiling. Runtime admission for manual scaling must enforce the same cap and global connection budget. Run both `obqc1.verify_topology_consistency` and `obqc1.verify_runtime_policies` in CI against the manifests actually deployed and the policies from the same source. Demonstrate rejection of over-limit scaling and the approved `v42.io/obqc1-break-glass` path for SEV1/SEV0 only. It requires a valid incident ID, production namespace RBAC, audit logging and post-incident review. This prerequisite requires separate deployment scope and authorization if that infrastructure does not exist. T0-02A only verifies its bounded local and CI configuration and provides no production activation.
 
 Because 02A ships no production producer/mapping, initial rollback may remove the dependency/config/schema only after confirming no live outbox rows/jobs exist.
 
@@ -788,7 +797,7 @@ The derivative spec and implementation tickets MUST cover at least the following
 
 - dedupe + cursor + outbox + Oban job commit together;
 - forced rollback removes all four;
-- with stock Basic uniqueness locking enabled, overlap distinct unique predicates in two organizations and force them to contend for the same advisory lock key. Drive the approved enqueue path and exercise Basic's successful conflict with no inserted row. Inspect persisted rows after transaction completion. Each accepted enqueue must persist its matching tenant and event job. Otherwise assert the transaction rolled back the event, dedupe reservation and cursor change, with no orphan job. Capture proof on the governed outbox path before increment closeout. A stock Basic prerequisite fixture alone cannot prove outbox atomicity.
+- TICK-76 owns this integration proof after TICK-75. With stock Basic uniqueness locking enabled, overlap distinct unique predicates in two organizations and force them to contend for the same advisory lock key. Drive the approved enqueue path and exercise Basic's successful conflict with no inserted row. Inspect persisted rows after transaction completion. Each accepted enqueue must persist its matching tenant and event job. Otherwise assert the transaction rolled back the event, dedupe reservation and cursor change, with no orphan job. Capture proof on the governed outbox path before increment closeout. A stock Basic prerequisite fixture alone cannot prove outbox atomicity.
 - no durable outbox row may exist without its initial job after a committed enqueue;
 - no initial job may exist without its committed event row;
 - later producer integration must prove producer mutation joins this same transaction.
@@ -826,7 +835,7 @@ The derivative spec and implementation tickets MUST cover at least the following
 - retryable failure returns to pending and retries;
 - permanent failure enters recovery-required;
 - retry exhaustion enters recovery-required;
-- run real Basic execution and inspect stored state for retry and discard separately. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into fixture inputs and failure diagnostics, including the exception, meta and tags. Inspect persisted args, meta, tags, errors and attempt records for both paths. Verify that none of the injected data persists, that the full §14 ERR-1 shape and values match each classified failure, and that formatted errors contain no raw exception or stack trace. Check the persisted retry or discard state against the ERR-1 classification and configured attempt policy;
+- TICK-78 runs the real generated worker through Basic and inspects stored retry and discard state separately after TICK-77. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into fixture inputs and failure diagnostics, including the exception, meta and tags. Inspect persisted args, meta, tags, errors and attempt records for both paths. Verify that none of the injected data persists, that the full §14 ERR-1 shape and values match each classified failure, and that formatted errors contain no raw exception or stack trace. Check the persisted retry or discard state against the ERR-1 classification and configured attempt policy;
 - missing handler enters recovery-required;
 - recovery-required does not advance cursor;
 - replay queues a new job without changing event identity;
@@ -838,8 +847,8 @@ The derivative spec and implementation tickets MUST cover at least the following
 - exact AshOban 0.10.3 capability profile;
 - stable generated module names;
 - `scheduler_cron false`;
-- current payload version accepted;
-- immediately previous payload version accepted once one exists;
+- TICK-76 covers first deployment with no previous worker or queued legacy jobs. Test and record the initial version and a sanitized fixture of the exact persisted payload shape as the compatibility baseline;
+- for every later deployment, use `obqc1.verify_job_versioning` in CI to replay the current fixture and a sanitized fixture from the actual immediately previous deployment against the current worker. Record the prior deployed source commit SHA and fixture digest in CI evidence and preserve the fixture for the next check. If shapes are incompatible, resolve the canonical drain, transform or versioned-worker prerequisite before activation;
 - unknown payload version rejected;
 - framework reserved keys cannot be replaced;
 - complete args remain under absolute size cap;
@@ -881,7 +890,7 @@ Required documentation impact:
 
 Do not create Occurrence or admission-policy implementation dossiers in 02A.
 
-The platform database and tenancy docs must record the queue exception and constrained role alongside the FORCE RLS boundary for the three outbox tables. The runtime and outbox docs must describe approved framework access, tenant-partitioned uniqueness, the worker tenant handoff, pool and topology limits, primary-read and export limits, and safe persisted job fields. The testing docs and handoff must reference the exact contention, retry and discard evidence, index inspection, and PostgreSQL 18.7 FORCE RLS and upsert results. The handoff also records the exact merged main SHA, JIP, dependency versions, migrations and remaining producer prerequisites.
+The platform database and tenancy docs must record the queue exception and constrained role alongside the FORCE RLS boundary for the three outbox tables. The runtime and outbox docs must describe approved framework access, tenant-partitioned uniqueness, the worker tenant handoff, pool and topology limits, primary-read and export limits, and safe persisted job fields. The testing docs and handoff must reference the exact contention, retry and discard evidence, index inspection, PostgreSQL 18.7 FORCE RLS and upsert results, the provenance of worker compatibility fixtures, and any open production rollout prerequisite. The handoff also records the exact merged main SHA, JIP, dependency versions, migrations and remaining producer prerequisites.
 
 ## 24. Risks and implementation stop conditions
 
@@ -942,7 +951,8 @@ Stock Basic 2.24.2 can return a conflict-marked job when it cannot acquire a uni
 
 - Explicitly approve JIP-T0-02A v0.2.2 after independent review and the orchestrator gate.
 - Accept the derivative SPEC-T0-02A v0.1.1 after approving the JIP and after its fidelity review.
-- No implementation file-boundary widening is proposed. If the proofs require files or mechanisms outside the approved scope, stop and obtain explicit approval of the exact delta before making it.
+- Confirm the live per-child file allowlists before authorizing implementation. The predecessor [JIP](JIP-T0-02A_v0.2.1.md) §§5–6, 21–23 and [SPEC](../specs/SPEC-T0-02A_v0.1.0.md) §§8–10 establish the scope and documentation paths. They contain no exact Plane allowlists. The proposal places the index in TICK-72's existing Oban migration and confines tests and fixtures to their owning child's existing file allowance. No additional file is proposed. If the live allowance excludes the index DDL or any required fixture or proof file, identify the exact scope delta and return it for explicit approval before work starts.
+- Authorize the production topology work separately if the required deployment controls are absent. Keep deployed queue activation blocked until the §21 evidence is available.
 
 ### Changelog from v0.2.1
 
