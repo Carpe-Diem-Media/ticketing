@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "OBQC-1",
-    "version": "2.2.0"
+    "version": "2.2.1"
   },
   "doc_id": "OBQC-1-GATE",
   "gates": [
@@ -44,7 +44,7 @@
       "assertions": [
         {
           "details": {
-            "bundle_id": "OBQC-1_bundle_v2.2.0"
+            "bundle_id": "OBQC-1_bundle_v2.2.1"
           },
           "mode": "automated",
           "type": "require_bundle_files_match_manifest"
@@ -71,7 +71,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "2.2.0",
+            "equals": "2.2.1",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -117,7 +117,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.2.0",
+            "equals": "2.2.1",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -135,7 +135,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.2.0",
+            "equals": "2.2.1",
             "json_pointer": "/contract_ref/version"
           },
           "mode": "automated",
@@ -285,13 +285,41 @@
           }
         }
       ]
+    },
+    {
+      "id": "OBQC1-QUEUE-001",
+      "level": "P0",
+      "must": true,
+      "description": "Verify internal queue claims and the tenant boundary at worker execution.",
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "OBQC-1-QUEUE-001",
+            "json_pointer": "/rules/23/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Under the constrained runtime role, prove the stock Basic engine can claim jobs by queue and state across two organizations before a worker sets tenant context. Verify role ownership and DDL, superuser, and BYPASSRLS restrictions.",
+              "Inspect persisted arguments, errors, metadata, and attempt records. Verify the durable outbox input allowlist and confirm tenant-facing paths cannot query the table or expose job rows, job IDs, or queue activity.",
+              "Prove missing, invalid, and mismatched tenant identity fail before governed Ash access. For valid identity, verify transaction-local app.current_org_id and single-organization access."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-10-30T11:03:05Z",
-  "last_updated_utc": "2026-10-30T10:19:32Z",
+  "generated_at_utc": "2026-12-03T10:55:40Z",
+  "last_updated_utc": "2026-12-03T10:55:40Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "OBQC-1 Test Gates v2.2.0",
-  "version": "2.2.0"
+  "title": "OBQC-1 Test Gates v2.2.1",
+  "version": "2.2.1"
 }

@@ -1,0 +1,2498 @@
+{
+  "artifact_kind": "test_gates",
+  "contract_ref": {
+    "doc_id": "CANON-1",
+    "version": "2.0.21"
+  },
+  "doc_id": "CANON-1-GATE",
+  "gates": [
+    {
+      "acceptance_criteria": [
+        "Each canonical doc_id appears exactly once.",
+        "Each pin matches one accepted artifact path, version, and ZIP SHA-256.",
+        "Every declared artifact path, byte size, and SHA-256 matches the accepted ZIP payload.",
+        "FR-1 and accepted dependency-only EXT-1 are not pinned.",
+        "The resolved suite has no unresolved required edges, below-minimum edges, or invalid dependency records."
+      ],
+      "assertions": [
+        {
+          "details": {
+            "check": "unique_canonical_member_pins",
+            "expected_member_count": 56
+          },
+          "mode": "automated",
+          "type": "acceptance_criteria"
+        },
+        {
+          "details": {
+            "check": "deferred_and_dependency_only_contracts_are_not_pinned",
+            "doc_ids": [
+              "EXT-1",
+              "FR-1"
+            ]
+          },
+          "mode": "automated",
+          "type": "acceptance_criteria"
+        },
+        {
+          "details": {
+            "check": "no_canonical_member_depends_on_pinset",
+            "doc_id": "CANON-1"
+          },
+          "mode": "automated",
+          "type": "acceptance_criteria"
+        },
+        {
+          "details": {
+            "expected": "CS-0@3.0.1"
+          },
+          "mode": "automated",
+          "type": "suite_schema_matches"
+        },
+        {
+          "details": {
+            "expected": "bundle.manifest.json"
+          },
+          "mode": "automated",
+          "type": "require_bundle_manifest_filename"
+        },
+        {
+          "details": {},
+          "mode": "automated",
+          "type": "require_bundle_files_match_manifest"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/API-0/API-0_bundle_v1.2.0.zip",
+            "doc_id": "API-0",
+            "expected_sha256": "72daa231aa64358318050bcaf0bb82c0d36d6e8e38a9638e911e9464201a3113",
+            "version": "1.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "API-0",
+            "expected_bytes": 14966,
+            "expected_sha256": "88259f036b9da4dc64354dedde1275a3cdd09f2a854a21a6576798f6688ad99e",
+            "path": "API-0_bundle_v1.2.0/API-0_Contract_v1.2.0.json",
+            "version": "1.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "API-0",
+            "expected_bytes": 5807,
+            "expected_sha256": "d5fa3978b60079c16b95b58751eb0250cf565285c40b7dcd9f5ccd5fdc9bf83b",
+            "path": "API-0_bundle_v1.2.0/API-0_Test_Gates_v1.2.0.json",
+            "version": "1.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "API-0",
+            "expected_bytes": 622,
+            "expected_sha256": "856c3b2387d2f9080521069711c796663c8d6758fcd56b0cc8603d0fbbc42153",
+            "path": "API-0_bundle_v1.2.0/bundle.manifest.json",
+            "version": "1.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/ARCH-1/ARCH-1_bundle_v3.0.4.zip",
+            "doc_id": "ARCH-1",
+            "expected_sha256": "28cc399b7bd42a7283e5d9420136f0c3fc62bf6b0af2a76132c3823565765621",
+            "version": "3.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ARCH-1",
+            "expected_bytes": 26014,
+            "expected_sha256": "c289d2c86151e448ee6acf99c0979cc35a80dea626b331cf956a387b645a3b0a",
+            "path": "ARCH-1_bundle_v3.0.4/ARCH-1_Contract_v3.0.4.json",
+            "version": "3.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ARCH-1",
+            "expected_bytes": 15984,
+            "expected_sha256": "081b8b8be50d4969bdbb035696f4867080ff46ce1f7abf59355bae9089e0fb2d",
+            "path": "ARCH-1_bundle_v3.0.4/ARCH-1_Test_Gates_v3.0.4.json",
+            "version": "3.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ARCH-1",
+            "expected_bytes": 626,
+            "expected_sha256": "1fa76713985174c6e3d0ee047c7985a4f03c8dbbe27a55c73ceb469ee9f9da95",
+            "path": "ARCH-1_bundle_v3.0.4/bundle.manifest.json",
+            "version": "3.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/ATP-1/ATP-1_bundle_v2.0.2.zip",
+            "doc_id": "ATP-1",
+            "expected_sha256": "8f40d2e2c99b9c473c55e5906696e4fd210e2c5c460a46a11171c4380672f2b0",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ATP-1",
+            "expected_bytes": 6388,
+            "expected_sha256": "8841c1ae69ec8383cb5de8683ccd76e7a027db47c91ff6fe7456227eaf5a1c84",
+            "path": "ATP-1_bundle_v2.0.2/ATP-1_Contract_v2.0.2.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ATP-1",
+            "expected_bytes": 8629,
+            "expected_sha256": "7e92dc34fcfc2a481a9cd49bf228ddc86fcef306f98ebfcd35240dacc0da2d30",
+            "path": "ATP-1_bundle_v2.0.2/ATP-1_Test_Gates_v2.0.2.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ATP-1",
+            "expected_bytes": 621,
+            "expected_sha256": "114c1e8808667a0c412eb7ce71dc0795739848c2e206d72b47aa83fc56677ea9",
+            "path": "ATP-1_bundle_v2.0.2/bundle.manifest.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/BI-1/BI-1_bundle_v1.0.2.zip",
+            "doc_id": "BI-1",
+            "expected_sha256": "15ffc4865fe4d7179541100b41024446d39447bd4c70b91f021aad1dbaa2e1f5",
+            "version": "1.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BI-1",
+            "expected_bytes": 30240,
+            "expected_sha256": "4dc933dfbaf0e2edad0308d6272968ee53fe45a674f515c0b8c6c382908d758b",
+            "path": "BI-1_bundle_v1.0.2/BI-1_Contract_v1.0.2.json",
+            "version": "1.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BI-1",
+            "expected_bytes": 14370,
+            "expected_sha256": "1ef297662966a7d1f547ce4428ec709ba0c26bd990b25a561cf987c9beacecf5",
+            "path": "BI-1_bundle_v1.0.2/BI-1_Test_Gates_v1.0.2.json",
+            "version": "1.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BI-1",
+            "expected_bytes": 619,
+            "expected_sha256": "4498378a2868497a3d20ea285ebc6662f8494ead548acdbd4ff16cb7db3552bd",
+            "path": "BI-1_bundle_v1.0.2/bundle.manifest.json",
+            "version": "1.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/BP-0/BP-0_bundle_v3.0.1.zip",
+            "doc_id": "BP-0",
+            "expected_sha256": "dfd12e89e6e38cf63b281247934028e0533023c6ce670d84d3b7178920270964",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BP-0",
+            "expected_bytes": 8810,
+            "expected_sha256": "4518698864d7d5ae6010d5b882f19d473e06449057e5ef954c3e02f7ef3f4fa5",
+            "path": "BP-0_bundle_v3.0.1/BP-0_Contract_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BP-0",
+            "expected_bytes": 9896,
+            "expected_sha256": "72e87962acd32ecf11e08ee0205608e2908aec82e30cd8e68c43e72c905e9447",
+            "path": "BP-0_bundle_v3.0.1/BP-0_Test_Gates_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "BP-0",
+            "expected_bytes": 617,
+            "expected_sha256": "c4389610dacaa2966811f130acf10c3f55a73912fedd160e8441ac59f8a68398",
+            "path": "BP-0_bundle_v3.0.1/bundle.manifest.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/CG-0/CG-0_bundle_v2.2.2.zip",
+            "doc_id": "CG-0",
+            "expected_sha256": "95d41a8578518e38d9b6a54572ee60145b0895281d5f9f80a469b0fe0784e017",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CG-0",
+            "expected_bytes": 7601,
+            "expected_sha256": "13fd550c3fdec8d51ed03d59ebccdf30195a87d9cbc3f378e1a16f7d2d2b9a80",
+            "path": "CG-0_bundle_v2.2.2/CG-0_Contract_v2.2.2.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CG-0",
+            "expected_bytes": 3435,
+            "expected_sha256": "3e3cc00a32b35e872df6bce4679a1b312a1b46f613f909f0bfbdc9e36d636d8f",
+            "path": "CG-0_bundle_v2.2.2/CG-0_Test_Gates_v2.2.2.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CG-0",
+            "expected_bytes": 617,
+            "expected_sha256": "d30ff25fd913e6efdc3ac2323b32f9c51f3a08a7e98253aa29e4287fc9140f69",
+            "path": "CG-0_bundle_v2.2.2/bundle.manifest.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/COMM-1/COMM-1_bundle_v1.1.6.zip",
+            "doc_id": "COMM-1",
+            "expected_sha256": "5d4fe258d032ea8b1c0fa934e3b37f7b77e6850a5aa0f25bafe3f5d1df6f5b59",
+            "version": "1.1.6"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "COMM-1",
+            "expected_bytes": 63649,
+            "expected_sha256": "a1845966025fa06c07a1476a1d4009cba6ec740668da3c18cf1a98378b3ccdc4",
+            "path": "COMM-1_bundle_v1.1.6/COMM-1_Contract_v1.1.6.json",
+            "version": "1.1.6"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "COMM-1",
+            "expected_bytes": 44022,
+            "expected_sha256": "6f8f86f32cc0d0709cfd6174cd8cab3b1d282667b11a07556801f5503addf98c",
+            "path": "COMM-1_bundle_v1.1.6/COMM-1_Test_Gates_v1.1.6.json",
+            "version": "1.1.6"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "COMM-1",
+            "expected_bytes": 627,
+            "expected_sha256": "ded006f46884b41a50c44ec3c8d8c34f077d61d8fa35aa3f29c0eed3d9a01e10",
+            "path": "COMM-1_bundle_v1.1.6/bundle.manifest.json",
+            "version": "1.1.6"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/CONSENT-1/CONSENT-1_bundle_v1.1.3.zip",
+            "doc_id": "CONSENT-1",
+            "expected_sha256": "51c25cbd5ef0d13d4e8adb9c59333d173cc2c9570bce955b5ac977e670c30750",
+            "version": "1.1.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CONSENT-1",
+            "expected_bytes": 16879,
+            "expected_sha256": "ec7382b6a595cd2c78547e496217960127d6b61269261d85875164d4590b71cf",
+            "path": "CONSENT-1_bundle_v1.1.3/CONSENT-1_Contract_v1.1.3.json",
+            "version": "1.1.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CONSENT-1",
+            "expected_bytes": 19618,
+            "expected_sha256": "af5b3e203faa90290cbc8782f082085a4e70718b54ca39c7888a90272367c585",
+            "path": "CONSENT-1_bundle_v1.1.3/CONSENT-1_Test_Gates_v1.1.3.json",
+            "version": "1.1.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CONSENT-1",
+            "expected_bytes": 639,
+            "expected_sha256": "c016bf049d495f2d5392539366ddeb51ad7b95d7befdba8746d72585882c9de5",
+            "path": "CONSENT-1_bundle_v1.1.3/bundle.manifest.json",
+            "version": "1.1.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/CS-0/CS-0_bundle_v3.0.1.zip",
+            "doc_id": "CS-0",
+            "expected_sha256": "23bdfa2b2ca4f298518f715e34cff697f2263bb29b0f6915ffdbede63cecb6bf",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CS-0",
+            "expected_bytes": 19857,
+            "expected_sha256": "3edb84b4cc27084735098c07205420a923abaa0e3040aab1ef74788aa2fa5c72",
+            "path": "CS-0_bundle_v3.0.1/CS-0_Contract_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CS-0",
+            "expected_bytes": 10923,
+            "expected_sha256": "9331cdc0fa94dbaf2a66c7d4f30a5d105f985d571e44903cb86ae7d9e4515545",
+            "path": "CS-0_bundle_v3.0.1/CS-0_Test_Gates_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "CS-0",
+            "expected_bytes": 619,
+            "expected_sha256": "e11da2ed4fcf3a7de0b59bb8afb91e7124a66458c37c607b8f6c33a355ad336b",
+            "path": "CS-0_bundle_v3.0.1/bundle.manifest.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/DATA-1/DATA-1_bundle_v2.0.3.zip",
+            "doc_id": "DATA-1",
+            "expected_sha256": "b1da2c34cbae81d8ab69d80cb8e222e6c90bb7048bcc0ee7f658fe040b159de5",
+            "version": "2.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DATA-1",
+            "expected_bytes": 26717,
+            "expected_sha256": "1ceb6658e9eb1c8bcf36675ba4e5fb8fbe0aac6c93b76ca4d313800e4fa8c8af",
+            "path": "DATA-1_bundle_v2.0.3/DATA-1_Contract_v2.0.3.json",
+            "version": "2.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DATA-1",
+            "expected_bytes": 22458,
+            "expected_sha256": "7ff45e41d4967ef4a5a105d28a6fb04706efd3c0c7f4415f5333638be42ae965",
+            "path": "DATA-1_bundle_v2.0.3/DATA-1_Test_Gates_v2.0.3.json",
+            "version": "2.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DATA-1",
+            "expected_bytes": 627,
+            "expected_sha256": "13334e254d80a953716aca369e89459316191117f332b6118519d6ccf01e056a",
+            "path": "DATA-1_bundle_v2.0.3/bundle.manifest.json",
+            "version": "2.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/DMSC-1/DMSC-1_bundle_v2.2.2.zip",
+            "doc_id": "DMSC-1",
+            "expected_sha256": "09f179d93a759673be2aa39f50fe231e282a671f010cd2af204107e119305f7b",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DMSC-1",
+            "expected_bytes": 16951,
+            "expected_sha256": "333bb9431822029b5dc127cb7de6799ac63fb8f7951c521b917991b181fd12c7",
+            "path": "DMSC-1_bundle_v2.2.2/DMSC-1-GATE_TestGates_v2.2.2.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DMSC-1",
+            "expected_bytes": 23835,
+            "expected_sha256": "fa2d87f774814c7a1cf424360857685ade77b07c8005886c6a02a5749f27e22d",
+            "path": "DMSC-1_bundle_v2.2.2/DMSC-1_Contract_v2.2.2.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DMSC-1",
+            "expected_bytes": 718,
+            "expected_sha256": "2220de14ccd62bed3668fece39fd07490180f4103ff26f1f97a341c240ad30f2",
+            "path": "DMSC-1_bundle_v2.2.2/bundle.manifest.json",
+            "version": "2.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/DP-1/DP-1_bundle_v3.0.0.zip",
+            "doc_id": "DP-1",
+            "expected_sha256": "da9f704013786f1931659659d5a59f6d3986600e56ec584a1e43ac93d8c41c5b",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DP-1",
+            "expected_bytes": 19151,
+            "expected_sha256": "b1f2e09a929b70ad37bc84ad7ca9ce96590170eebfc40200e9762d102dca5a09",
+            "path": "DP-1_bundle_v3.0.0/DP-1_Contract_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DP-1",
+            "expected_bytes": 14857,
+            "expected_sha256": "0f282303ddabf7bd9a457667a54422a9777ff15c9b3449dad4ff4bca0859712a",
+            "path": "DP-1_bundle_v3.0.0/DP-1_Test_Gates_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DP-1",
+            "expected_bytes": 619,
+            "expected_sha256": "93f5e92a8649cf7d3ee3636025c7dabe3b39384e4248e9d8f4cad07ac1fe5740",
+            "path": "DP-1_bundle_v3.0.0/bundle.manifest.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/DSAR-1/DSAR-1_bundle_v1.2.3.zip",
+            "doc_id": "DSAR-1",
+            "expected_sha256": "832448d21c79648497f36b2b5f872e5db1ef8ae460dfb0fc82a44b6e4135ea37",
+            "version": "1.2.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DSAR-1",
+            "expected_bytes": 24033,
+            "expected_sha256": "feb2cf9076e31a21c27c595bc9495dfcbeac9f64a771ba3ca05f28e2777b90d7",
+            "path": "DSAR-1_bundle_v1.2.3/DSAR-1_Contract_v1.2.3.json",
+            "version": "1.2.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DSAR-1",
+            "expected_bytes": 25499,
+            "expected_sha256": "37da4975b31df20c9c39ea55f5fb84eb13c4ce65123a6e8caf4b233f22a7fdb6",
+            "path": "DSAR-1_bundle_v1.2.3/DSAR-1_Test_Gates_v1.2.3.json",
+            "version": "1.2.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "DSAR-1",
+            "expected_bytes": 627,
+            "expected_sha256": "bc08e9b4e42d37177e69523a92df6198861ecf1ca4ee42b5d91f22713357420c",
+            "path": "DSAR-1_bundle_v1.2.3/bundle.manifest.json",
+            "version": "1.2.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/ERR-1/ERR-1_bundle_v2.0.1.zip",
+            "doc_id": "ERR-1",
+            "expected_sha256": "5166b5ee4a7fdacff8b113400d065d9176cddcf7f53686196dee204da6702dc5",
+            "version": "2.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ERR-1",
+            "expected_bytes": 61616,
+            "expected_sha256": "20354a92f5bb46cf94a0c12adb115614e01d922a5cbc288cd1b72ceaf9f971a5",
+            "path": "ERR-1_bundle_v2.0.1/ERR-1_Contract_v2.0.1.json",
+            "version": "2.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ERR-1",
+            "expected_bytes": 27165,
+            "expected_sha256": "804524959fe1334996f850d4bacb0afbe9f63c224aeae8f50d59a704560baaf3",
+            "path": "ERR-1_bundle_v2.0.1/ERR-1_Test_Gates_v2.0.1.json",
+            "version": "2.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ERR-1",
+            "expected_bytes": 623,
+            "expected_sha256": "d4908d9b2683c105f43670955c262ad33e419efcfee3044e90f70637c77b2811",
+            "path": "ERR-1_bundle_v2.0.1/bundle.manifest.json",
+            "version": "2.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/EVT-1/EVT-1_bundle_v3.0.0.zip",
+            "doc_id": "EVT-1",
+            "expected_sha256": "8bb2eb3eb506fdfcd15efce4c0e09420e17d51b19fb98c9bc20d5f4d9f41ecd3",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-1",
+            "expected_bytes": 135680,
+            "expected_sha256": "8c49bdee785f70cd26cece299f7251a854eaa7c2de4ca34fe2904a48024db0bf",
+            "path": "EVT-1_bundle_v3.0.0/EVT-1_Contract_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-1",
+            "expected_bytes": 149424,
+            "expected_sha256": "7d2d83bdf44fc2ae296b3470e79f28b8e11a97ae2d9f575c6b3b150151a906d3",
+            "path": "EVT-1_bundle_v3.0.0/EVT-1_Test_Gates_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-1",
+            "expected_bytes": 625,
+            "expected_sha256": "cd16aeefdf6e15cf56bd921a4a61f681d852b872678eed027f50d3a2dd6b70ae",
+            "path": "EVT-1_bundle_v3.0.0/bundle.manifest.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.1.0.zip",
+            "doc_id": "EVT-2",
+            "expected_sha256": "76ebe85a62f3cc065f5e964a48fe4f01087119b73a51edf0ec685cc46e053bd9",
+            "version": "3.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-2",
+            "expected_bytes": 74546,
+            "expected_sha256": "414baee7ddf33e00ef478aa1f8a518bab457bd4950c50b773d890fa23f9e7b0f",
+            "path": "EVT-2_bundle_v3.1.0/EVT-2_Contract_v3.1.0.json",
+            "version": "3.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-2",
+            "expected_bytes": 25888,
+            "expected_sha256": "69c4b1cd3bb3a8b3e9d18c91cff633e314943d8b49fa0d31dfb1f710d9f1d833",
+            "path": "EVT-2_bundle_v3.1.0/EVT-2_Test_Gates_v3.1.0.json",
+            "version": "3.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "EVT-2",
+            "expected_bytes": 623,
+            "expected_sha256": "299bb16e848781d215d8c0aeaed62ab0136206d7d0ac56adfd491ce3086dfd12",
+            "path": "EVT-2_bundle_v3.1.0/bundle.manifest.json",
+            "version": "3.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/GOV-0/GOV-0_bundle_v2.1.2.zip",
+            "doc_id": "GOV-0",
+            "expected_sha256": "a3dd382469eea7f74b1c11b215c0f027f5e357aaceb6a60e5945f5d021c7b01a",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "GOV-0",
+            "expected_bytes": 20546,
+            "expected_sha256": "626e68ec65550a9008c1653fc5110ead00607ce13f293e6dfee6dd37e3e1c207",
+            "path": "GOV-0_bundle_v2.1.2/GOV-0_Contract_v2.1.2.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "GOV-0",
+            "expected_bytes": 9145,
+            "expected_sha256": "a9cf4f7f856f69fd810bcbda166ba2ae2d58c82dc59b470a5d84f911ca26ccbe",
+            "path": "GOV-0_bundle_v2.1.2/GOV-0_Test_Gates_v2.1.2.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "GOV-0",
+            "expected_bytes": 622,
+            "expected_sha256": "07540389b76609eedae9b20efdf196f0d1c7b8475289927b09b70d84ebbf50e0",
+            "path": "GOV-0_bundle_v2.1.2/bundle.manifest.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/IAM-1/IAM-1_bundle_v4.2.0.zip",
+            "doc_id": "IAM-1",
+            "expected_sha256": "512e54c94486eccfa8225477f14defe39206dd7e32a611450ffed08366adb202",
+            "version": "4.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-1",
+            "expected_bytes": 59500,
+            "expected_sha256": "3984e926b1a417de19f2dc9b52209e9d0794d674c226b65296f215b21e830418",
+            "path": "IAM-1_bundle_v4.2.0/IAM-1_Contract_v4.2.0.json",
+            "version": "4.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-1",
+            "expected_bytes": 39015,
+            "expected_sha256": "a86ee5cb5345b58c757c848ed163c746b76b64cf90c40e139c1844b88098a19d",
+            "path": "IAM-1_bundle_v4.2.0/IAM-1_Test_Gates_v4.2.0.json",
+            "version": "4.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-1",
+            "expected_bytes": 623,
+            "expected_sha256": "a9a559742e894a41176ae1be0e6208559ae48a14a933f1fe11c0307490f74908",
+            "path": "IAM-1_bundle_v4.2.0/bundle.manifest.json",
+            "version": "4.2.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/IAM-2/IAM-2_bundle_v1.5.0.zip",
+            "doc_id": "IAM-2",
+            "expected_sha256": "1c2f13612b80ace8a4276ed389524c521ee5c023c840d9550371daf62655400e",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-2",
+            "expected_bytes": 40644,
+            "expected_sha256": "6d27b56a5cf3e5575a4d31e09b013c9ef76a025510970facd9c36c56abb9b6f1",
+            "path": "IAM-2_bundle_v1.5.0/IAM-2_Contract_v1.5.0.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-2",
+            "expected_bytes": 23678,
+            "expected_sha256": "6958886d1c61dae0291496dfb9ee4482cb815d752d53967f7ef086dc5d29f5ff",
+            "path": "IAM-2_bundle_v1.5.0/IAM-2_Test_Gates_v1.5.0.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-2",
+            "expected_bytes": 623,
+            "expected_sha256": "f64bd2525cbcb7d3109dec8bebeadbb6b6724bd1c7e265ec1388092de38c3355",
+            "path": "IAM-2_bundle_v1.5.0/bundle.manifest.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/IAM-3/IAM-3_bundle_v1.1.2.zip",
+            "doc_id": "IAM-3",
+            "expected_sha256": "453a57d85efbff63a2e887376cf67ff80c1f3300015b9837790ee15a5928791d",
+            "version": "1.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-3",
+            "expected_bytes": 4690,
+            "expected_sha256": "f924feadeab2e197d3fac5f6f7eb607963dbf8bf5345fe663eb53177feb9f1a7",
+            "path": "IAM-3_bundle_v1.1.2/IAM-3-GATE_TestGates_v1.1.2.json",
+            "version": "1.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-3",
+            "expected_bytes": 5521,
+            "expected_sha256": "cd42c8ef6b9da651b438795217cb74bec0e6af0594bab4a48e0631d5b7ddfc2c",
+            "path": "IAM-3_bundle_v1.1.2/IAM-3_Contract_v1.1.2.json",
+            "version": "1.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IAM-3",
+            "expected_bytes": 625,
+            "expected_sha256": "e0227c1a360e0942cda74fc77e10e69e4d0b3708152582c38bfd95394e7d1fb0",
+            "path": "IAM-3_bundle_v1.1.2/bundle.manifest.json",
+            "version": "1.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/INT-1/INT-1_bundle_v1.0.4.zip",
+            "doc_id": "INT-1",
+            "expected_sha256": "bfd7e5328c4334bcbfb93dce81602bee226e9a4003e09048d0e1a141df0046ef",
+            "version": "1.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "INT-1",
+            "expected_bytes": 30823,
+            "expected_sha256": "f89aafd4a03a4be3fe70ed0a3bdda50331f3f91480e3b2bc3ec46917fa4e8afa",
+            "path": "INT-1_bundle_v1.0.4/INT-1_Contract_v1.0.4.json",
+            "version": "1.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "INT-1",
+            "expected_bytes": 17019,
+            "expected_sha256": "3e66582966d27275164e69bbebcf414874c31f2e2580dbc890f540febf5047ee",
+            "path": "INT-1_bundle_v1.0.4/INT-1_Test_Gates_v1.0.4.json",
+            "version": "1.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "INT-1",
+            "expected_bytes": 622,
+            "expected_sha256": "93ad11eeed54f5d265288406039a2e6d6e853a90bbdf0db22f7dcc280b4a4a66",
+            "path": "INT-1_bundle_v1.0.4/bundle.manifest.json",
+            "version": "1.0.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/IR-1/IR-1_bundle_v1.5.0.zip",
+            "doc_id": "IR-1",
+            "expected_sha256": "17ae23b64eca50fc5e11e921042a62968698d243b2ae7b251653db90263d5597",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IR-1",
+            "expected_bytes": 88192,
+            "expected_sha256": "5443debb2d09f29ce95e6e61212e708741fa8466ec0033a9c87521d17e07a697",
+            "path": "IR-1_bundle_v1.5.0/IR-1_Contract_v1.5.0.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IR-1",
+            "expected_bytes": 25619,
+            "expected_sha256": "0b6b26ef9ba9568e4821e385382aa2f5fdc4e29e8569a083a467c0a3d986ff2b",
+            "path": "IR-1_bundle_v1.5.0/IR-1_Test_Gates_v1.5.0.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "IR-1",
+            "expected_bytes": 618,
+            "expected_sha256": "e3c2d63c724786e2af91c99d369f566db2134c92eb0a396fcd17346170bbd389",
+            "path": "IR-1_bundle_v1.5.0/bundle.manifest.json",
+            "version": "1.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/LED-1/LED-1_bundle_v4.4.7.zip",
+            "doc_id": "LED-1",
+            "expected_sha256": "983cdc88d02c4563481164305511a286c71a306de72017153d829888f5c6fae3",
+            "version": "4.4.7"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LED-1",
+            "expected_bytes": 75400,
+            "expected_sha256": "a97f88c5c847a085433bc86a96db8a2771b0ceca930b7281acd390ef9d94e380",
+            "path": "LED-1_bundle_v4.4.7/LED-1_Contract_v4.4.7.json",
+            "version": "4.4.7"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LED-1",
+            "expected_bytes": 12747,
+            "expected_sha256": "d6287ace82c777e1a7629ab7f89e3141bdd414a7fe108e256eed24db0bfeed1b",
+            "path": "LED-1_bundle_v4.4.7/LED-1_Test_Gates_v4.4.7.json",
+            "version": "4.4.7"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LED-1",
+            "expected_bytes": 623,
+            "expected_sha256": "e5b8f24f9aa6bb3aeb8aa063c23f579ba34268f01cd3d89dade398b87a11789b",
+            "path": "LED-1_bundle_v4.4.7/bundle.manifest.json",
+            "version": "4.4.7"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/LINT-0/LINT-0_bundle_v2.1.2.zip",
+            "doc_id": "LINT-0",
+            "expected_sha256": "b2f6a5229bb1bca01176cc0bfe500fc1bedd25ac0d20188b7bcae044748aba97",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LINT-0",
+            "expected_bytes": 10075,
+            "expected_sha256": "c620fc7a997daeb8ba12df4205a27e366c33a1364e0f61727e5277f8b638f1b9",
+            "path": "LINT-0_bundle_v2.1.2/LINT-0_Contract_v2.1.2.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LINT-0",
+            "expected_bytes": 6746,
+            "expected_sha256": "4cd80b070ac6fad8824cf7bcd1b0e744957a522371a16238ca450cf15798d34c",
+            "path": "LINT-0_bundle_v2.1.2/LINT-0_Test_Gates_v2.1.2.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LINT-0",
+            "expected_bytes": 626,
+            "expected_sha256": "e0275fadece3c49bcea2fd2300d1e846db7ad609e9101e5532d62857248f43bd",
+            "path": "LINT-0_bundle_v2.1.2/bundle.manifest.json",
+            "version": "2.1.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.0.zip",
+            "doc_id": "LOCKS-1",
+            "expected_sha256": "af9f4be1af16a9818634553f49d510f8d1c59af009213ba06214dc87991949a8",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LOCKS-1",
+            "expected_bytes": 22388,
+            "expected_sha256": "a3d4274f20931d2f11b7bea80937e7c2fd4ff96fb413344a7db1a4235e31ecb2",
+            "path": "LOCKS-1_bundle_v3.0.0/LOCKS-1_Contract_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LOCKS-1",
+            "expected_bytes": 8425,
+            "expected_sha256": "483dedd29db7870e0bd96e5e1298a33865b6fffef1a2606ac739b7cc33378061",
+            "path": "LOCKS-1_bundle_v3.0.0/LOCKS-1_Test_Gates_v3.0.0.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "LOCKS-1",
+            "expected_bytes": 630,
+            "expected_sha256": "bffabb15ebac18a31644496e61916280ed050c7562f0d43b478769c551da6452",
+            "path": "LOCKS-1_bundle_v3.0.0/bundle.manifest.json",
+            "version": "3.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/NOTIF-1/NOTIF-1_bundle_v1.0.5.zip",
+            "doc_id": "NOTIF-1",
+            "expected_sha256": "2ba23b56b39a89e6df4b3acbc303a996442c1db7b3b8313614a624edf26dee54",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "NOTIF-1",
+            "expected_bytes": 32115,
+            "expected_sha256": "8e005915ce0cf78473f87f1cd0d96d0fdd33492c6442e981748aebe3bdca686d",
+            "path": "NOTIF-1_bundle_v1.0.5/NOTIF-1_Contract_v1.0.5.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "NOTIF-1",
+            "expected_bytes": 25740,
+            "expected_sha256": "90e95b1c844c5308162451d567092bdfa7ff4389633831aa46d09598f4561dd1",
+            "path": "NOTIF-1_bundle_v1.0.5/NOTIF-1_Test_Gates_v1.0.5.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "NOTIF-1",
+            "expected_bytes": 631,
+            "expected_sha256": "a260fbcf62111af346ad5f54bdba2594512dba99294224e26551b87c780af83c",
+            "path": "NOTIF-1_bundle_v1.0.5/bundle.manifest.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.1.zip",
+            "doc_id": "OBQC-1",
+            "expected_sha256": "ff634f5d1db263877767b396a63820b4abb0fb2b498d158b3cfbad9b300ac116",
+            "version": "2.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBQC-1",
+            "expected_bytes": 48556,
+            "expected_sha256": "ab61218812a776d5ba472710e8f0e2c572df41839a8980ba155a0a50c6226827",
+            "path": "OBQC-1_bundle_v2.2.1/OBQC-1_Contract_v2.2.1.json",
+            "version": "2.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBQC-1",
+            "expected_bytes": 10395,
+            "expected_sha256": "edad64f36502b46ad8d4df1b899244c99c197a67c4db2ac273b979ff6b715ce0",
+            "path": "OBQC-1_bundle_v2.2.1/OBQC-1_Test_Gates_v2.2.1.json",
+            "version": "2.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBQC-1",
+            "expected_bytes": 627,
+            "expected_sha256": "5cc37c832a4bbe40a007fa1ecade4f2a8c6f70631297829b4753d72d602616e9",
+            "path": "OBQC-1_bundle_v2.2.1/bundle.manifest.json",
+            "version": "2.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/OBS-1/OBS-1_bundle_v2.9.1.zip",
+            "doc_id": "OBS-1",
+            "expected_sha256": "a18a1d6443f34485685d98ba31779d3ebbc8b1d20ed9717d75753737eba1c335",
+            "version": "2.9.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBS-1",
+            "expected_bytes": 71469,
+            "expected_sha256": "ec09efb287b84f5742d493885a5d30b9c5448cbd67a39becbf315f19075d3f3f",
+            "path": "OBS-1_bundle_v2.9.1/OBS-1_Contract_v2.9.1.json",
+            "version": "2.9.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBS-1",
+            "expected_bytes": 32912,
+            "expected_sha256": "d8a6a68d9bb99aa385c2bcce58c7f95541cd2f3b4948cf5c7a00ee111b946654",
+            "path": "OBS-1_bundle_v2.9.1/OBS-1_Test_Gates_v2.9.1.json",
+            "version": "2.9.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OBS-1",
+            "expected_bytes": 623,
+            "expected_sha256": "32ea7c672486593f7d4b0b541d2ecf9b2223c4ffc45198d86f0619b6b34105cd",
+            "path": "OBS-1_bundle_v2.9.1/bundle.manifest.json",
+            "version": "2.9.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/OFFER-1/OFFER-1_bundle_v2.0.0.zip",
+            "doc_id": "OFFER-1",
+            "expected_sha256": "6cda1ebf017fbd412d3ab6a542d068b428e8074cf94d4de2653ecfa5d614cfd8",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OFFER-1",
+            "expected_bytes": 58459,
+            "expected_sha256": "d175a7ebc3438c37553e511c4a427e34218adc77f085a893f3b3d44101d7a94c",
+            "path": "OFFER-1_bundle_v2.0.0/OFFER-1_Contract_v2.0.0.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OFFER-1",
+            "expected_bytes": 27866,
+            "expected_sha256": "2b25eb0e536863a9f715e262b3dde8bb911006c23e8961cab9227c5d22f8100f",
+            "path": "OFFER-1_bundle_v2.0.0/OFFER-1_Test_Gates_v2.0.0.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "OFFER-1",
+            "expected_bytes": 631,
+            "expected_sha256": "4b839c3f0337853184a9ae0333848ab6ff0c6bc0b1349b7925260cbb39ecc436",
+            "path": "OFFER-1_bundle_v2.0.0/bundle.manifest.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/ORD-1/ORD-1_bundle_v4.0.1.zip",
+            "doc_id": "ORD-1",
+            "expected_sha256": "febd63000956a8e1c11b1485c44571c6e376f2061da8423d3f7b2eda03798e92",
+            "version": "4.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ORD-1",
+            "expected_bytes": 124095,
+            "expected_sha256": "7f8f256ebdae1eb6912d853fe867b36a0381dabfdc4e2c8d0890ec278cf2146d",
+            "path": "ORD-1_bundle_v4.0.1/ORD-1_Contract_v4.0.1.json",
+            "version": "4.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ORD-1",
+            "expected_bytes": 54826,
+            "expected_sha256": "d02d6730a9ab29bbcbce5045bcf0ef5bcb9298e54386189368320b53e4fc3472",
+            "path": "ORD-1_bundle_v4.0.1/ORD-1_Test_Gates_v4.0.1.json",
+            "version": "4.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "ORD-1",
+            "expected_bytes": 624,
+            "expected_sha256": "b135ee423379252d431675165c5693196e00eb99153b891c2b4cb3a90d36b573",
+            "path": "ORD-1_bundle_v4.0.1/bundle.manifest.json",
+            "version": "4.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PAY-1/PAY-1_bundle_v2.10.3.zip",
+            "doc_id": "PAY-1",
+            "expected_sha256": "b77d6d6187a675a683e0bf97fc0e1121499b63e6d3d101af6fba4343967b6d94",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-1",
+            "expected_bytes": 53376,
+            "expected_sha256": "2e487d52cb974b9c07f91867730bd19149e279f6ca7202996e530e4b39ba6797",
+            "path": "PAY-1_bundle_v2.10.3/PAY-1_Contract_v2.10.3.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-1",
+            "expected_bytes": 32502,
+            "expected_sha256": "89d3ef3948ccfa57568508cabaa2431e44ab8fd50417c8f3ba097e2866c84958",
+            "path": "PAY-1_bundle_v2.10.3/PAY-1_Test_Gates_v2.10.3.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-1",
+            "expected_bytes": 627,
+            "expected_sha256": "e5b51278563720134608c382f92d68b3fb5cacea824d26873df05711a8b7d1f8",
+            "path": "PAY-1_bundle_v2.10.3/bundle.manifest.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PAY-2/PAY-2_bundle_v2.10.3.zip",
+            "doc_id": "PAY-2",
+            "expected_sha256": "baa91ead9beae3b6b2efc932884ef582e8569943789b907671ac38b4f911570f",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-2",
+            "expected_bytes": 51063,
+            "expected_sha256": "b0b15c12506efbd2e9ffc09155f18c72bfc61bdac5d70d68cafd8fce915892e2",
+            "path": "PAY-2_bundle_v2.10.3/PAY-2_Contract_v2.10.3.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-2",
+            "expected_bytes": 26816,
+            "expected_sha256": "acd022f471cc56ba5704cdec7346a77fdd8500f1ef1ccf21349f8b00fbc1ec83",
+            "path": "PAY-2_bundle_v2.10.3/PAY-2_Test_Gates_v2.10.3.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-2",
+            "expected_bytes": 627,
+            "expected_sha256": "45c9e4fe0f8c78daa61f3c926fe409d3f02b85f177fb4b4881e8f228e5cd85f1",
+            "path": "PAY-2_bundle_v2.10.3/bundle.manifest.json",
+            "version": "2.10.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PAY-3/PAY-3_bundle_v2.10.8.zip",
+            "doc_id": "PAY-3",
+            "expected_sha256": "bab4c2499c59191b71cb1950c14e70e59974a2db5ab797d341edd43847b5ae6a",
+            "version": "2.10.8"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-3",
+            "expected_bytes": 75102,
+            "expected_sha256": "53366545a46191d1e1c020b65a6b963592ac24463ecaae4cf46985d72c0ea4ac",
+            "path": "PAY-3_bundle_v2.10.8/PAY-3_Contract_v2.10.8.json",
+            "version": "2.10.8"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-3",
+            "expected_bytes": 32659,
+            "expected_sha256": "32eb1d5838bc4473b14cb4d539449038183859a9ab0d504d2880c54eda0e7e3a",
+            "path": "PAY-3_bundle_v2.10.8/PAY-3_Test_Gates_v2.10.8.json",
+            "version": "2.10.8"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-3",
+            "expected_bytes": 627,
+            "expected_sha256": "f43098c41d932bd22157256391c6e489feda7d5fd023b2dafc78520c2c533831",
+            "path": "PAY-3_bundle_v2.10.8/bundle.manifest.json",
+            "version": "2.10.8"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PAY-4/PAY-4_bundle_v2.5.2.zip",
+            "doc_id": "PAY-4",
+            "expected_sha256": "5a74cdf165493d48c5500c948aa982f5d8d8eccf1bc8fa270f715a8cdcb23bcf",
+            "version": "2.5.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-4",
+            "expected_bytes": 53299,
+            "expected_sha256": "0b44988049369e3e0e565bd5b8de47cbbf4b137c49b7ee216938b39c3f1abebd",
+            "path": "PAY-4_bundle_v2.5.2/PAY-4_Contract_v2.5.2.json",
+            "version": "2.5.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-4",
+            "expected_bytes": 36999,
+            "expected_sha256": "7ad97164ffb98066bc53a8527c15c0e226fc33211a5357789d0bb986de11cd31",
+            "path": "PAY-4_bundle_v2.5.2/PAY-4_Test_Gates_v2.5.2.json",
+            "version": "2.5.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PAY-4",
+            "expected_bytes": 590,
+            "expected_sha256": "c175685f220920bcee3904de9026c969c1b9ccb145629141d4caebcf1c52a836",
+            "path": "PAY-4_bundle_v2.5.2/bundle.manifest.json",
+            "version": "2.5.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PII-1/PII-1_bundle_v2.0.0.zip",
+            "doc_id": "PII-1",
+            "expected_sha256": "d665e5a95bf42f8070a446d15f8ec4941b9929a980f04e786cf6a3499672d193",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PII-1",
+            "expected_bytes": 55026,
+            "expected_sha256": "e0ae459508cf8e0f67469495baf4b34c08bf82cd2ebaaeb18994180a49329912",
+            "path": "PII-1_bundle_v2.0.0/PII-1_Contract_v2.0.0.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PII-1",
+            "expected_bytes": 28805,
+            "expected_sha256": "097bb50ebb1b841c2c66f74357d6dee8f8352d8fb6654a98ea2cd6f4d43d03d0",
+            "path": "PII-1_bundle_v2.0.0/PII-1_Test_Gates_v2.0.0.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PII-1",
+            "expected_bytes": 623,
+            "expected_sha256": "559af9dce9913ddf693a51113671cf764b31fd24477ab146c6c2b523d2caf832",
+            "path": "PII-1_bundle_v2.0.0/bundle.manifest.json",
+            "version": "2.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PRICE-1/PRICE-1_bundle_v4.0.0.zip",
+            "doc_id": "PRICE-1",
+            "expected_sha256": "f5363937b2c1e514a190bfdea72e54757df0894aee18a7170d0acf47fa1d39e4",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PRICE-1",
+            "expected_bytes": 78708,
+            "expected_sha256": "587e6c6fbee726446354921d5a9db354ab6bf0ab1ded9b54d23ad185014714c4",
+            "path": "PRICE-1_bundle_v4.0.0/PRICE-1_Contract_v4.0.0.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PRICE-1",
+            "expected_bytes": 29243,
+            "expected_sha256": "397bc49e04bea98f171bb55b34ee8aeb0def81ad89d92d91ac830ee7e910d92c",
+            "path": "PRICE-1_bundle_v4.0.0/PRICE-1_Test_Gates_v4.0.0.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PRICE-1",
+            "expected_bytes": 631,
+            "expected_sha256": "e0864fa35260d3536bce060f5a68f74e05c2a70389289a68d62aaab076e61feb",
+            "path": "PRICE-1_bundle_v4.0.0/bundle.manifest.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PROD-1/PROD-1_bundle_v1.2.2.zip",
+            "doc_id": "PROD-1",
+            "expected_sha256": "eaa3f06faa44cd49917dedf53e8f8859755b4f9d52a4ed9ff72008ea48d8a3fa",
+            "version": "1.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PROD-1",
+            "expected_bytes": 23251,
+            "expected_sha256": "ce1b0b0eb7cc8ce403456446d92a6b4adedf7fbb33cbe45abe8ecf393d304480",
+            "path": "PROD-1_bundle_v1.2.2/PROD-1-GATE_TestGates_v1.2.2.json",
+            "version": "1.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PROD-1",
+            "expected_bytes": 23381,
+            "expected_sha256": "6b52122176d03ef81626af82f00a616e0894e433f1a309acc6365dbef11d82a4",
+            "path": "PROD-1_bundle_v1.2.2/PROD-1_Contract_v1.2.2.json",
+            "version": "1.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PROD-1",
+            "expected_bytes": 586,
+            "expected_sha256": "6feb98b7cc1c979cc9f38be3ab5a34546dacb735d66d30cdb2b09479f860d8a1",
+            "path": "PROD-1_bundle_v1.2.2/bundle.manifest.json",
+            "version": "1.2.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/PSC-1/PSC-1_bundle_v1.8.3.zip",
+            "doc_id": "PSC-1",
+            "expected_sha256": "3fd0e937199d6eb4cd74b453d723fe0c73011f6352339d3dc1164ee708789289",
+            "version": "1.8.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PSC-1",
+            "expected_bytes": 33420,
+            "expected_sha256": "bf5a91a4781b47002dffef0374b1445992b6cbd5efd599ae2b2d2cb003d96240",
+            "path": "PSC-1_bundle_v1.8.3/PSC-1_Contract_v1.8.3.json",
+            "version": "1.8.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PSC-1",
+            "expected_bytes": 21168,
+            "expected_sha256": "8ae63953347e04392aea6bf0d4e6c1dba8d8f0b136361feeada729ab9c81b802",
+            "path": "PSC-1_bundle_v1.8.3/PSC-1_Test_Gates_v1.8.3.json",
+            "version": "1.8.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "PSC-1",
+            "expected_bytes": 623,
+            "expected_sha256": "e23f87ba62f6247174d14f5fe98884e1343e4e4039065dc7f7da1f797827bb42",
+            "path": "PSC-1_bundle_v1.8.3/bundle.manifest.json",
+            "version": "1.8.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/QA-0/QA-0_bundle_v1.1.1.zip",
+            "doc_id": "QA-0",
+            "expected_sha256": "d8a6fbe9e7e0f569bfa509d3982d661e40f4865b74d13e79ec50aa58698e580b",
+            "version": "1.1.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QA-0",
+            "expected_bytes": 30784,
+            "expected_sha256": "93e00961bb5de07ece36f675ed52e7a696ca349a2748ef3e173121405f785cc6",
+            "path": "QA-0_bundle_v1.1.1/QA-0_Contract_v1.1.1.json",
+            "version": "1.1.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QA-0",
+            "expected_bytes": 19101,
+            "expected_sha256": "a254ee0b23826565802974c72b3af387c55f46ffc868ce1c64a1586ca0b4325a",
+            "path": "QA-0_bundle_v1.1.1/QA-0_Test_Gates_v1.1.1.json",
+            "version": "1.1.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QA-0",
+            "expected_bytes": 619,
+            "expected_sha256": "e554b9aa527244e5dedc53912188fcaa6c588b56289b709beb34bbb53a993801",
+            "path": "QA-0_bundle_v1.1.1/bundle.manifest.json",
+            "version": "1.1.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/QUORUM-1/QUORUM-1_bundle_v1.0.1.zip",
+            "doc_id": "QUORUM-1",
+            "expected_sha256": "3081d0b51a1e3c9c3bde55698ec27c26459e8e173cbbdbf91c5c4b2dd24861b8",
+            "version": "1.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QUORUM-1",
+            "expected_bytes": 7070,
+            "expected_sha256": "41adf271e02483e4cdbfae0e6cb969033f35c4f407fb6b8e128daf274326e489",
+            "path": "QUORUM-1_bundle_v1.0.1/QUORUM-1_Contract_v1.0.1.json",
+            "version": "1.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QUORUM-1",
+            "expected_bytes": 5426,
+            "expected_sha256": "ec972b43306a11b7bf909744170d1beb02702669ea0d07fd1435b02563167705",
+            "path": "QUORUM-1_bundle_v1.0.1/QUORUM-1_Test_Gates_v1.0.1.json",
+            "version": "1.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "QUORUM-1",
+            "expected_bytes": 633,
+            "expected_sha256": "5f3974cded0993a2cc451a3b6bab7daf69a586f867908bef0cc14ae30fee8e0e",
+            "path": "QUORUM-1_bundle_v1.0.1/bundle.manifest.json",
+            "version": "1.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/RECON-1/RECON-1_bundle_v1.0.3.zip",
+            "doc_id": "RECON-1",
+            "expected_sha256": "3515434a76568794c6f7510b86d56f7443e6d5d5348b0a7293781df2e511a875",
+            "version": "1.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RECON-1",
+            "expected_bytes": 24496,
+            "expected_sha256": "b12c98cbc5219aca421fd8c7bd347ef1270378aabba457ee20887f2eb5ec6051",
+            "path": "RECON-1_bundle_v1.0.3/RECON-1_Contract_v1.0.3.json",
+            "version": "1.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RECON-1",
+            "expected_bytes": 7659,
+            "expected_sha256": "24c19f35222031943a186d571c3c6f3a3dcfb6950b3fb44ef205f1bde5eacaa9",
+            "path": "RECON-1_bundle_v1.0.3/RECON-1_Test_Gates_v1.0.3.json",
+            "version": "1.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RECON-1",
+            "expected_bytes": 630,
+            "expected_sha256": "40b62450ea9fe268fe652b3117d5edb6d60a30f8b891a4d378cf6fd8378818ed",
+            "path": "RECON-1_bundle_v1.0.3/bundle.manifest.json",
+            "version": "1.0.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/REFUND-1/REFUND-1_bundle_v1.7.3.zip",
+            "doc_id": "REFUND-1",
+            "expected_sha256": "7fff0df53bcc364546c4db0f37e14ec6f06eaa646b4a0cadf94b3d0d5c89d7b0",
+            "version": "1.7.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "REFUND-1",
+            "expected_bytes": 55023,
+            "expected_sha256": "e06d76e071754c412f803b6bdfd6c3ed614070a62edf5db91a233e3cd8753c8b",
+            "path": "REFUND-1_bundle_v1.7.3/REFUND-1_Contract_v1.7.3.json",
+            "version": "1.7.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "REFUND-1",
+            "expected_bytes": 17725,
+            "expected_sha256": "5367685e2bc2a9f187b1bb329dc4cf2ce579eabada72c3772cc435e5adfe075c",
+            "path": "REFUND-1_bundle_v1.7.3/REFUND-1_Test_Gates_v1.7.3.json",
+            "version": "1.7.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "REFUND-1",
+            "expected_bytes": 635,
+            "expected_sha256": "33dc4f8f8d927b9610762b59bd12f4cf2c2f69bb5ecec4fff3bec57970e38d7a",
+            "path": "REFUND-1_bundle_v1.7.3/bundle.manifest.json",
+            "version": "1.7.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/RP-0/RP-0_bundle_v4.0.0.zip",
+            "doc_id": "RP-0",
+            "expected_sha256": "c54779b88cb6068485ba3ecf78bd162a4c1eb2b62408a95cb5363246b91303d5",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RP-0",
+            "expected_bytes": 16475,
+            "expected_sha256": "17449a9d05bb768e37452564bd08e947c89d7bd34df16a6bb9a481a3a3dcd649",
+            "path": "RP-0_bundle_v4.0.0/RP-0_Contract_v4.0.0.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RP-0",
+            "expected_bytes": 21107,
+            "expected_sha256": "120026bfe73de6a4f0dcd8ac509da7407f5504d5ff6eae0ea2b6b24db91c9559",
+            "path": "RP-0_bundle_v4.0.0/RP-0_Test_Gates_v4.0.0.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RP-0",
+            "expected_bytes": 619,
+            "expected_sha256": "1788a166c425b6268a140263e0fb1a4f819d4ec22d9a96914a00ed2c178636da",
+            "path": "RP-0_bundle_v4.0.0/bundle.manifest.json",
+            "version": "4.0.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/RUST-1/RUST-1_bundle_v1.4.0.zip",
+            "doc_id": "RUST-1",
+            "expected_sha256": "65e4fb0b8fad66f27ed3ce9f4980109dd881beef4306229fd83a876509e35267",
+            "version": "1.4.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RUST-1",
+            "expected_bytes": 51551,
+            "expected_sha256": "55342780555e8a9bf7e1b4c2f3f9eac977017a1e72b399b298255b2d939aca57",
+            "path": "RUST-1_bundle_v1.4.0/RUST-1_Contract_v1.4.0.json",
+            "version": "1.4.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RUST-1",
+            "expected_bytes": 50270,
+            "expected_sha256": "4460f4be444e9d2e972842f44fc7ed739bc22dd9fb9c20595eb79482ee27c7e3",
+            "path": "RUST-1_bundle_v1.4.0/RUST-1_Test_Gates_v1.4.0.json",
+            "version": "1.4.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "RUST-1",
+            "expected_bytes": 626,
+            "expected_sha256": "ed09f21ba885e4328c513b644a315d14c09938c31abd323fb6c3bfb188a82efd",
+            "path": "RUST-1_bundle_v1.4.0/bundle.manifest.json",
+            "version": "1.4.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SCA-1/SCA-1_bundle_v1.0.5.zip",
+            "doc_id": "SCA-1",
+            "expected_sha256": "0a3570c31646d312df7c680c2023348222445639e3b80143c71465631b487279",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCA-1",
+            "expected_bytes": 18195,
+            "expected_sha256": "9a651aa33b06394e2f65f9dfdb8bbef50c337521f54230517a853a2451b17191",
+            "path": "SCA-1_bundle_v1.0.5/SCA-1_Contract_v1.0.5.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCA-1",
+            "expected_bytes": 8075,
+            "expected_sha256": "f0c3090969bb59913d2a1558bb1af3219105684f50b3c9587284f3867e84e28f",
+            "path": "SCA-1_bundle_v1.0.5/SCA-1_Test_Gates_v1.0.5.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCA-1",
+            "expected_bytes": 622,
+            "expected_sha256": "8b2ffa61ba70b4db4695623f5a91c3819710521f0155d8d16a8712050a9ca628",
+            "path": "SCA-1_bundle_v1.0.5/bundle.manifest.json",
+            "version": "1.0.5"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SCAN-1/SCAN-1_bundle_v1.6.4.zip",
+            "doc_id": "SCAN-1",
+            "expected_sha256": "edbcf29ad6f0630aa968351cf2d2409af589d73d5ed5217737c92909d5bdddac",
+            "version": "1.6.4"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCAN-1",
+            "expected_bytes": 62122,
+            "expected_sha256": "a7978b25b2f7cd86002bdfb4b10303ba27f2dcd0a517168c16e8001b6b557b84",
+            "path": "SCAN-1_bundle_v1.6.4/SCAN-1_Contract_v1.6.4.json",
+            "version": "1.6.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCAN-1",
+            "expected_bytes": 9586,
+            "expected_sha256": "66665488efc603d4aae0e5d3a960c5e2db3af71773325fd62a865e1401534ef1",
+            "path": "SCAN-1_bundle_v1.6.4/SCAN-1_Test_Gates_v1.6.4.json",
+            "version": "1.6.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SCAN-1",
+            "expected_bytes": 626,
+            "expected_sha256": "2c679273fdd405f6e9a0ea4f73d520dfae500500acb1f418df8c40618bbc3f49",
+            "path": "SCAN-1_bundle_v1.6.4/bundle.manifest.json",
+            "version": "1.6.4"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SEAT-1/SEAT-1_bundle_v4.1.0.zip",
+            "doc_id": "SEAT-1",
+            "expected_sha256": "7c91d4ab15f89797891903ab2cff9c0ec7431ad37d2962618d550c6179be51ed",
+            "version": "4.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEAT-1",
+            "expected_bytes": 135178,
+            "expected_sha256": "3f285d66ea31cc95aa3621241988b887562c0b575ee2f2ae37bf71d3b457d1dc",
+            "path": "SEAT-1_bundle_v4.1.0/SEAT-1_Contract_v4.1.0.json",
+            "version": "4.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEAT-1",
+            "expected_bytes": 35149,
+            "expected_sha256": "45c0365c0819f7f1b018718b803122c2faca1405a19d8f48bc6cdfb7b22a7928",
+            "path": "SEAT-1_bundle_v4.1.0/SEAT-1_Test_Gates_v4.1.0.json",
+            "version": "4.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEAT-1",
+            "expected_bytes": 628,
+            "expected_sha256": "9a037f3c07c39be649fde8ec47523c4f9fcb5aa0d350d7bcb0a5f35cc8ed58f6",
+            "path": "SEAT-1_bundle_v4.1.0/bundle.manifest.json",
+            "version": "4.1.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SEC-1/SEC-1_bundle_v3.5.0.zip",
+            "doc_id": "SEC-1",
+            "expected_sha256": "58bea9f2f27e41e763a4fe48063565ca69d8d8ed5300f5a3ef5c872e18d3a556",
+            "version": "3.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEC-1",
+            "expected_bytes": 90673,
+            "expected_sha256": "bfb318f7983a0aa9e2da12627aafa6b6e15cdf1e5df2ff84a066242630d84989",
+            "path": "SEC-1_bundle_v3.5.0/SEC-1_Contract_v3.5.0.json",
+            "version": "3.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEC-1",
+            "expected_bytes": 25384,
+            "expected_sha256": "c133319383807b41d7492b6fe2830f11c756b9dc32c0901ca3868086563f8edf",
+            "path": "SEC-1_bundle_v3.5.0/SEC-1_Test_Gates_v3.5.0.json",
+            "version": "3.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SEC-1",
+            "expected_bytes": 623,
+            "expected_sha256": "647ac97c154c7c5773b9b0313f182e0660c7731f47303c9ddb8732aeced89591",
+            "path": "SEC-1_bundle_v3.5.0/bundle.manifest.json",
+            "version": "3.5.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SM-0/SM-0_bundle_v1.3.0.zip",
+            "doc_id": "SM-0",
+            "expected_sha256": "3e03291058d1b83c61531c2f1b40d1f556cf2c2a6d9d6049fc6e1bdd58fabd60",
+            "version": "1.3.0"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SM-0",
+            "expected_bytes": 19215,
+            "expected_sha256": "1ce32c7f6b24b454489562909f174b7554a3d82cfe1283fa3f7e169db0fbb04e",
+            "path": "SM-0_bundle_v1.3.0/SM-0_Contract_v1.3.0.json",
+            "version": "1.3.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SM-0",
+            "expected_bytes": 9072,
+            "expected_sha256": "71a41cb4f1a943b4b79253a9417c0499fb3e5e24970f46892b134eb6e6b239c7",
+            "path": "SM-0_bundle_v1.3.0/SM-0_Test_Gates_v1.3.0.json",
+            "version": "1.3.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SM-0",
+            "expected_bytes": 618,
+            "expected_sha256": "d4b1a9aa26da9fc16cf9b7368ceb482ec24fe7830a181f0806ba8bd1e3d5b94f",
+            "path": "SM-0_bundle_v1.3.0/bundle.manifest.json",
+            "version": "1.3.0"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/SUB-1/SUB-1_bundle_v1.2.1.zip",
+            "doc_id": "SUB-1",
+            "expected_sha256": "8f2952a910f07fa67d9d3058fc8df5e27d2ccabd16302509ae8958c3b6dcdd6b",
+            "version": "1.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SUB-1",
+            "expected_bytes": 28342,
+            "expected_sha256": "eea43f0981bcc1446e283ef85ac9dfd2fa6f3607d2b740954e04052c8316de5d",
+            "path": "SUB-1_bundle_v1.2.1/SUB-1_Contract_v1.2.1.json",
+            "version": "1.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SUB-1",
+            "expected_bytes": 24555,
+            "expected_sha256": "3f1fd3412312e7186f2f7acfcbe04321afbdc4771b9629e65a4858b2befe1bc8",
+            "path": "SUB-1_bundle_v1.2.1/SUB-1_Test_Gates_v1.2.1.json",
+            "version": "1.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "SUB-1",
+            "expected_bytes": 622,
+            "expected_sha256": "f948070e6f82d40f26c9e72fe808505b4f9bc37ea6eda9f67097aca13c31d92f",
+            "path": "SUB-1_bundle_v1.2.1/bundle.manifest.json",
+            "version": "1.2.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/TAX-1/TAX-1_bundle_v3.0.1.zip",
+            "doc_id": "TAX-1",
+            "expected_sha256": "b1d93e804324c6c259881399aac6c9c4a760199a646f731a705f5740f5b2979d",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TAX-1",
+            "expected_bytes": 86037,
+            "expected_sha256": "75e06b9202239d6f1241160438546b74ad6d1030adaea219b378f99ab390e50e",
+            "path": "TAX-1_bundle_v3.0.1/TAX-1_Contract_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TAX-1",
+            "expected_bytes": 31842,
+            "expected_sha256": "9f5abaa0cd6ab5a73113799fa083e626cd06565f97c43905ca294df87fcd06d7",
+            "path": "TAX-1_bundle_v3.0.1/TAX-1_Test_Gates_v3.0.1.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TAX-1",
+            "expected_bytes": 623,
+            "expected_sha256": "e00954e7555853ecaa9835cd3837bde2b0279d5597e0825a4e79e02e389b629c",
+            "path": "TAX-1_bundle_v3.0.1/bundle.manifest.json",
+            "version": "3.0.1"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/TEN-1/TEN-1_bundle_v2.0.2.zip",
+            "doc_id": "TEN-1",
+            "expected_sha256": "527b422725b7f10f9f025ad572e34307cbb7cfb3513d6d5ea5b0d3e6bfcdd72e",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TEN-1",
+            "expected_bytes": 48164,
+            "expected_sha256": "fbaa49257603a5859ddfaae3efc9842e154fcaf0860375fe0f6da36b1ebc88eb",
+            "path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TEN-1",
+            "expected_bytes": 42379,
+            "expected_sha256": "435e685892a843928a29a27bb40c7a194677c0dee79d6bafe461c22b8c43369c",
+            "path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TEN-1",
+            "expected_bytes": 623,
+            "expected_sha256": "18ec40af251d0eddfc42a46e7dd42dece64d4b2221314db66d2b2d474533e999",
+            "path": "TEN-1_bundle_v2.0.2/bundle.manifest.json",
+            "version": "2.0.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/TG-0/TG-0_bundle_v2.3.2.zip",
+            "doc_id": "TG-0",
+            "expected_sha256": "86ada69596f9724b387c59a559a6bb3cbfd0375175e294e50401e358280a3fcc",
+            "version": "2.3.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TG-0",
+            "expected_bytes": 13874,
+            "expected_sha256": "982c5aa4145412973e0b329fbdd416b058b4e95947d585e215ad1dc3d299ca6b",
+            "path": "TG-0_bundle_v2.3.2/TG-0_Contract_v2.3.2.json",
+            "version": "2.3.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TG-0",
+            "expected_bytes": 4082,
+            "expected_sha256": "69b844c9897df8d715188fa222d8607c6f6b70ce178523d06bdf7014ea7dc434",
+            "path": "TG-0_bundle_v2.3.2/TG-0_Test_Gates_v2.3.2.json",
+            "version": "2.3.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TG-0",
+            "expected_bytes": 618,
+            "expected_sha256": "b59f8993c2100d9a34ccd995abddde99e7e8446705f8dd068770e77f5a494442",
+            "path": "TG-0_bundle_v2.3.2/bundle.manifest.json",
+            "version": "2.3.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/TKT-1/TKT-1_bundle_v1.5.12.zip",
+            "doc_id": "TKT-1",
+            "expected_sha256": "daba9e0f6d653f99a52ac571da77498f4016fa48b2d8cc754154ff71518f59fb",
+            "version": "1.5.12"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TKT-1",
+            "expected_bytes": 74873,
+            "expected_sha256": "110b3dd4dd53a1023c0ffc368b153d2359e4aa4a44a8ec7506f46daf71c91d98",
+            "path": "TKT-1_bundle_v1.5.12/TKT-1_Contract_v1.5.12.json",
+            "version": "1.5.12"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TKT-1",
+            "expected_bytes": 40756,
+            "expected_sha256": "6a55352e93b420e5845e4cf51e7169a5f03ba2c87bf82aed7f2eaf7d79c1ec5e",
+            "path": "TKT-1_bundle_v1.5.12/TKT-1_Test_Gates_v1.5.12.json",
+            "version": "1.5.12"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TKT-1",
+            "expected_bytes": 627,
+            "expected_sha256": "f492bf6693d286388097e37b25cbe51c5c7b360375c366fcd198fd0438a569a4",
+            "path": "TKT-1_bundle_v1.5.12/bundle.manifest.json",
+            "version": "1.5.12"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/TRK-1/TRK-1_bundle_v1.3.3.zip",
+            "doc_id": "TRK-1",
+            "expected_sha256": "dbf006c1e7b289e4757bc962c207280c6315f8823c213f21276da6073d626abb",
+            "version": "1.3.3"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TRK-1",
+            "expected_bytes": 54393,
+            "expected_sha256": "97c2683a84cbf145956de95bdf0fa79ff0b1e0bf2da72530a630fe5f24160cc7",
+            "path": "TRK-1_bundle_v1.3.3/TRK-1_Contract_v1.3.3.json",
+            "version": "1.3.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TRK-1",
+            "expected_bytes": 24004,
+            "expected_sha256": "32822b2de0a50e4ef3fbce244d62cef99f8fb4b0823020a46868a530003c0ad5",
+            "path": "TRK-1_bundle_v1.3.3/TRK-1_Test_Gates_v1.3.3.json",
+            "version": "1.3.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "TRK-1",
+            "expected_bytes": 623,
+            "expected_sha256": "8d2f2780c5f378d5b37f1a240f0642a379728e2322c0ec6b4c2cebdef68a439e",
+            "path": "TRK-1_bundle_v1.3.3/bundle.manifest.json",
+            "version": "1.3.3"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "accepted_path": "contracts/V42-0/V42-0_bundle_v1.8.2.zip",
+            "doc_id": "V42-0",
+            "expected_sha256": "8a293eb436912842a1b88ddd83e83d81c6bf8142118c5d2833ae92b35372556e",
+            "version": "1.8.2"
+          },
+          "mode": "automated",
+          "type": "canon_bundle_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "V42-0",
+            "expected_bytes": 28939,
+            "expected_sha256": "28a2f7739e30763c23907ba8863e88096cb7213153f2a487122b2780beac6542",
+            "path": "V42-0_bundle_v1.8.2/V42-0_Contract_v1.8.2.json",
+            "version": "1.8.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "V42-0",
+            "expected_bytes": 18175,
+            "expected_sha256": "f534d85172ff69110ef5ef2fdbde532fc342ea56bbcf40734c4f995895c85c18",
+            "path": "V42-0_bundle_v1.8.2/V42-0_Test_Gates_v1.8.2.json",
+            "version": "1.8.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "doc_id": "V42-0",
+            "expected_bytes": 623,
+            "expected_sha256": "1ab8a58490cb62ed740b35b368122859382a1d65ab84958348ba1be625a2a8a1",
+            "path": "V42-0_bundle_v1.8.2/bundle.manifest.json",
+            "version": "1.8.2"
+          },
+          "mode": "automated",
+          "type": "canon_artifact_sha_match"
+        },
+        {
+          "details": {
+            "below_minimum_edges": 0,
+            "dependency_edge_count": 729,
+            "invalid_dependency_records": 0,
+            "scope": "resolved canonical suite",
+            "unresolved_required_edges": 0
+          },
+          "mode": "automated",
+          "type": "dependency_min_version_satisfied"
+        }
+      ],
+      "description": "Every canonical member pin resolves to one accepted, tracked bundle and all archive member hashes match.",
+      "enforced_by": "tools/generate_canon.py verify and canonical strict audit",
+      "id": "CANON-1-P0-SUITE-PINS",
+      "level": "P0",
+      "must": true,
+      "title": "Every current member has one accepted exact-hash pin."
+    }
+  ],
+  "generated_at_utc": "2026-12-03T10:55:40Z",
+  "schema_version": "test-gates/1.0",
+  "status": "active",
+  "suite_schema": "CS-0@3.0.1",
+  "title": "CANON-1 Test Gates",
+  "version": "2.0.21"
+}

@@ -182,11 +182,18 @@
       "changes": [
         "TICK-35: Define the system-internal org_membership_probe policy for read-only active OrgMembership proof in transaction-local candidate organization scope under constrained runtime FORCE RLS, while preserving ordinary membership-before-tenant resolution and hide-existence failure behavior."
       ]
+    },
+    {
+      "version": "2.0.2",
+      "date_utc": "2026-12-03T10:55:40Z",
+      "changes": [
+        "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules."
+      ]
     }
   ],
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.0.1"
+    "version": "2.0.2"
   },
   "dependencies": [
     {
@@ -272,8 +279,8 @@
     "TEN_TENANT_CONTEXT_MISSING",
     "TEN_TENANT_MISMATCH"
   ],
-  "generated_at_utc": "2026-10-22T11:30:00Z",
-  "last_updated_utc": "2026-10-22T11:30:00Z",
+  "generated_at_utc": "2026-12-03T10:55:40Z",
+  "last_updated_utc": "2026-12-03T10:55:40Z",
   "normative_source": "json",
   "outbox_events": [],
   "references": [
@@ -298,10 +305,10 @@
       "applies_to": "All tenant-scoped Ash resources and actions",
       "category": "tenancy_context",
       "id": "TEN-1-RULE-001",
-      "rationale": "Fail-closed tenancy is the primary defense against cross-tenant leakage. Allowlisting global resources makes the only exception explicit, reviewable, and gateable.",
+      "rationale": "Fail-closed tenancy protects governed resources. The global allowlist and the separate queue storage rule define the boundaries of untenanted data access.",
       "rule_id": "TEN-1-CTX-001",
       "severity": "P0",
-      "text": "All tenant-scoped operations MUST execute with tenant set (fail-closed). Untenanted reads/writes are forbidden. The ONLY exception is an explicitly global resource allowlisted under /tenancy/global_resources/allowed_resources."
+      "text": "All tenant-scoped operations MUST execute with tenant set (fail-closed). Untenanted reads and writes are limited to explicitly allowlisted global resources and the internal queue storage operations defined in TEN-1-QUEUE-001."
     },
     {
       "applies_to": "All tenant-scoped Ash queries/actions",
@@ -373,7 +380,7 @@
       "rationale": "Eliminates ambiguous 'global' exceptions that become security holes over time.",
       "rule_id": "TEN-1-GLOBAL-001",
       "severity": "P0",
-      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. Absent an allowlist entry, the resource MUST be treated as tenant-scoped and MUST require org_id tenant context."
+      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. Absent an allowlist entry, the resource MUST be treated as tenant-scoped and MUST require org_id tenant context. Internal queue storage operations on the table named in TEN-1-QUEUE-001 use the separate framework infrastructure classification."
     },
     {
       "applies_to": "All allowlisted global resources",
@@ -468,6 +475,15 @@
       "rule_id": "TEN-1-BOUNDARY-OMIT-SUBCODE",
       "severity": "P0",
       "text": "When returning ERR_NOT_FOUND due to hide_existence, HTTP problem-details responses MUST NOT include the optional 'subcode' extension (ERR-1), and MUST NOT vary any response fields based on the hidden reason. If 'detail' is present, it MUST be a constant generic string (or omitted) for all ERR_NOT_FOUND outcomes."
+    },
+    {
+      "applies_to": "public.oban_jobs",
+      "category": "postgres_rls",
+      "id": "TEN-1-QUEUE-001",
+      "rationale": "The queue engine claims jobs before worker tenant context exists.",
+      "rule_id": "TEN-1-QUEUE-001",
+      "severity": "P0",
+      "text": "public.oban_jobs MUST be classified as internal Oban queue infrastructure outside tenant RLS. It MUST NOT be registered as a global resource or used as a tenant-scoped resource. TEN-1-DB-001, TEN-1-DB-002 and TEN-1-DB-004 do not apply to internal queue storage operations on this table. The exception applies only to public.oban_jobs and grants no access to governed resources. Queue operations MUST remain internal, comply with applicable TEN-1 capability and audit requirements, and follow OBQC-1-QUEUE-001."
     }
   ],
   "schema_version": "contract-suite/1.0",
@@ -630,7 +646,7 @@
         ]
       },
       "default_policy": "deny_by_default_allowlist_only",
-      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. All other resources are tenant-scoped and require org_id. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context.",
+      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. All other resources are tenant-scoped and require org_id. TEN-1-QUEUE-001 separately classifies the internal queue table. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context.",
       "implementation_notes": [
         "Prefer compile-time/static enumerations for truly global reference data (e.g., ISO codes).",
         "If persisted, global resources MUST be schema-isolated and MUST NOT reference tenant tables via foreign keys."
@@ -992,8 +1008,8 @@
   "tier": "enterprise",
   "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v1.7.7)",
   "updated_at": "2026-10-22T11:30:00Z",
-  "updated_at_utc": "2026-10-22T11:30:00Z",
-  "version": "2.0.1",
+  "updated_at_utc": "2026-12-03T10:55:40Z",
+  "version": "2.0.2",
   "approved_authority_corrections": {
     "external_errors": {
       "missing_tenant": "HTTP 404 ERR_NOT_FOUND",

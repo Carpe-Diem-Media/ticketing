@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.0.1"
+    "version": "2.0.2"
   },
   "doc_id": "TEN-1-GATE",
   "gates": [
@@ -1215,16 +1215,52 @@
       "id": "TEN-1-GATE-176",
       "level": "P0",
       "must": true
+    },
+    {
+      "id": "TEN-1-GATE-146",
+      "level": "P0",
+      "must": true,
+      "description": "Verify the table-specific framework queue infrastructure exception.",
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "TEN-1-QUEUE-001",
+            "json_pointer": "/rules/20/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "public.oban_jobs",
+            "json_pointer": "/rules/20/applies_to"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Verify public.oban_jobs is outside tenant RLS and absent from the global-resource allowlist.",
+              "Verify that a queue storage operation grants no access to governed resources and that tenant-scoped tables still enforce their existing TEN-1 database rules."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-10-22T11:30:00Z",
-  "last_updated_utc": "2026-10-22T11:30:00Z",
+  "generated_at_utc": "2026-12-03T10:55:40Z",
+  "last_updated_utc": "2026-12-03T10:55:40Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "TEN-1 Test Gates (Self-Validation) (v1.7.7)",
-  "updated_at_utc": "2026-10-22T11:30:00Z",
-  "version": "2.0.1",
+  "updated_at_utc": "2026-12-03T10:55:40Z",
+  "version": "2.0.2",
   "authority_review_gates": [
     {
       "id": "TEN-1-FPP-CORRECTION-REVIEW",

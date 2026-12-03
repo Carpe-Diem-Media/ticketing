@@ -241,7 +241,7 @@ def test_selected_iam1_gate_370_locks_trusted_session_policy() -> None:
 
 
 def test_t0_session_consumption_preserves_ten_and_evt_quarantine() -> None:
-    assert _manifest_record("TEN-1")["version"] == "2.0.1"
+    assert _manifest_record("TEN-1")["version"] == "2.0.2"
     assert _manifest_record("IAM-2")["version"] == "1.5.0"
     assert _manifest_record("EVT-1")["version"] == "3.0.0"
 
