@@ -96,12 +96,6 @@ jobs:
         with:
           version-file: ".tool-versions"
           version-type: "strict"
-      - name: Fetch DEV application dependencies
-        working-directory: ticketing
-        run: mix deps.get
-      - name: Audit application dependencies
-        working-directory: ticketing
-        run: mix hex.audit
       - name: Create constrained runtime roles
         shell: bash
         run: |
@@ -127,6 +121,12 @@ jobs:
           CREATE ROLE ticketing_test_runtime LOGIN PASSWORD :'test_runtime_password'
             NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           SQL
+      - name: Fetch DEV application dependencies
+        working-directory: ticketing
+        run: mix deps.get
+      - name: Audit application dependencies
+        working-directory: ticketing
+        run: mix hex.audit
       - name: Test Tailwind acquisition failure safety
         run: bash scripts/ci/test-tailwind-acquisition.sh
       - name: Acquire checksum-verified Tailwind binary
