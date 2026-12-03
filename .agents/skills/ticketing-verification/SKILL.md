@@ -46,6 +46,6 @@ For Tidewave changes, verify the DEV endpoint is loopback-only, Tidewave is dev-
 - Push the implementation branch and open a PR against current `main`.
 - Link the PR to the assigned Plane item and, when applicable, its actual parent JIP. Include the current approved JIP and accepted spec, when applicable, in the handoff. Do not assume a fixed JIP identifier.
 - Verify the PR base and head SHA, exact changed-file list, assigned Plane item, and governing JIP/spec when applicable, plus dependency and lock changes, checks, warnings, deferrals, and blockers.
-- Hand the exact PR head and fresh CI evidence to ChatGPT acting as the independent control tower. Leave the PR open. A control-tower `PASS` is not merge authorization; merge only after explicit user authorization.
+- Hand the packet or exact PR head to the owner-designated orchestrator. The author leaves the PR open. Review and merge authority follow `planning/WORKFLOW.md`.
 
 Return `READY FOR REVIEW` only when the branch is pushed, the PR is open, all applicable checks pass, and the handoff includes the required evidence. Otherwise return `NOT READY` with the failed checks or blockers.

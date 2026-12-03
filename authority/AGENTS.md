@@ -275,7 +275,7 @@ Local infrastructure and ownership rules are downstream implementation governanc
 
 Agent-authored changes to `authority/`, repository governance, planning/tracers, release tooling or canonical release inputs MUST also be pushed on a branch and opened as a PR before they are treated as completed or merge-ready.
 
-Authority validation passing locally does not replace PR review. The PR MUST expose the exact diff and fresh required validation/CI evidence for independent review. Agents MUST NOT push authority/governance changes directly to `main` or self-merge unless the user explicitly authorizes that specific merge.
+Authority validation passing locally does not replace PR review. The PR MUST expose the exact diff and fresh required validation/CI evidence for independent review. Agents MUST NOT push authority/governance changes directly to `main`. Merge authority follows root `AGENTS.md` and `planning/WORKFLOW.md`.
 
 ## Decision classes
 
