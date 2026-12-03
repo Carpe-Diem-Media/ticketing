@@ -259,7 +259,7 @@ Report a bootstrap or service failure only if these steps fail. Never request or
 
 DEV and TEST MUST be separate physical PostgreSQL clusters. Tests MUST NOT connect to or mutate DEV. The TEST role may have `CREATEDB` only to create deterministic `MIX_TEST_PARTITION` test databases. Do not broaden its privileges for convenience.
 
-PostgreSQL 18.6 is the approved T0-00 baseline. Ordinary local Ticketing work MUST NOT create a repository-owned `pgdata18` service or volume.
+PostgreSQL 18.7 is the approved T0-00 baseline. Ordinary local Ticketing work MUST NOT create a repository-owned `pgdata18` service or volume.
 
 Redis is currently **N/A** for Ticketing. Do not add Redis/Redix, migrate to shared Redis, or treat the legacy Redis container as an application requirement unless a later approved JIP establishes a real use. If shared Redis is later approved, project/environment namespaces are mandatory and `FLUSHALL`/`FLUSHDB` are prohibited.
 
