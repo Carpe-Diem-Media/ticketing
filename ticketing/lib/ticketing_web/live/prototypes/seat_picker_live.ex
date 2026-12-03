@@ -153,12 +153,17 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   def handle_event("select_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
+    selected = socket.assigns.section
+
     case find_section(id) do
       nil ->
         {:noreply, socket}
 
       %{available: 0} = section ->
         {:noreply, toast(socket, "#{section.name} is sold out")}
+
+      %{id: id} when id == selected.id ->
+        {:noreply, open_section(socket, id)}
 
       section ->
         category = if socket.assigns.category, do: section.category, else: nil
@@ -169,7 +174,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   def handle_event("open_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
     case find_section(id) do
       %{available: available} = section when available > 0 ->
-        {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: section.id))}
+        {:noreply, open_section(socket, section.id)}
 
       %{} = section ->
         {:noreply, toast(socket, "#{section.name} is sold out")}
@@ -177,6 +182,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       nil ->
         {:noreply, socket}
     end
+  end
+
+  def handle_event("go_overview", _params, %{assigns: %{step: :overview}} = socket) do
+    {:noreply, socket |> assign(section: nil, category: nil) |> sync("room")}
   end
 
   def handle_event("go_overview", _params, socket) do
@@ -188,7 +197,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         _params,
         %{assigns: %{step: :overview, section: %{id: id}}} = socket
       ) do
-    {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: id))}
+    {:noreply, open_section(socket, id)}
   end
 
   def handle_event("toggle_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
@@ -245,6 +254,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp open_section(socket, id) do
+    push_patch(socket, to: flow_path(socket, step: :seats, block: id))
+  end
 
   # ---- seat rules ----
 

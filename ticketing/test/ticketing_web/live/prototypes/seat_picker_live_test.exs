@@ -64,6 +64,29 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       assert has_element?(view, "button.sp-btn", "View seats in Prime Centre")
     end
 
+    test "selecting the same block again opens seats without selecting one", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path)
+      render_hook(view, "select_block", %{"id" => "PC"})
+      assert_push_event(view, "seatmap:state", %{section: "PC", step: :overview})
+
+      render_hook(view, "select_block", %{"id" => "PC"})
+      assert_patch(view, @path <> "?block=PC&step=seats")
+      assert has_element?(view, "h2", "Prime Centre")
+      assert has_element?(view, ".sp-total b", "R0")
+    end
+
+    test "the full auditorium control clears block and category focus", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path <> "?theme=daylight")
+      render_hook(view, "pick_category", %{"id" => "prime"})
+      assert has_element?(view, ".sp-card", "Prime Centre")
+
+      render_hook(view, "go_overview", %{})
+      assert_push_event(view, "seatmap:state", %{section: nil, category: nil, focus: "room"})
+      refute has_element?(view, ".sp-card")
+      assert has_element?(view, "h3", "All blocks")
+      assert has_element?(view, ~s|[data-seat-theme="daylight"]|)
+    end
+
     test "double-tap (open_block) goes straight to the seat step", %{conn: conn} do
       {:ok, view, _html} = live(conn, @path)
       render_hook(view, "open_block", %{"id" => "BC"})

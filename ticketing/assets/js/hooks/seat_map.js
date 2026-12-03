@@ -107,7 +107,10 @@ export const SeatMap = {
   buildShell() {
     this.el.innerHTML = `
       <svg class="sp-map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Auditorium seating plan"><defs>${DEFS}</defs><g class="sp-world"></g></svg>
-      <button class="sp-mini" type="button" aria-label="Back to auditorium overview"></button>
+      <button class="sp-mini" type="button">
+        <span class="sp-mini-map" aria-hidden="true"></span>
+        <span>Full auditorium</span>
+      </button>
       <div class="sp-zoom">
         <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
@@ -381,8 +384,9 @@ export const SeatMap = {
     if (stepChanged) document.getElementById("sp-step-heading")?.focus({preventScroll: true})
     if (!this.sectionList) return
     this.paint()
-    this.mini.classList.toggle("on", s.step !== "overview")
-    if (s.step !== "overview") this.buildMini()
+    const showOverview = s.step !== "overview" || Boolean(s.section || s.category)
+    this.mini.classList.toggle("on", showOverview)
+    if (showOverview) this.buildMini()
     const sec = this.sections[s.section]
     const instant = s.focus === "instant"
     const dur = ms => (instant ? 0 : ms)
@@ -420,8 +424,9 @@ export const SeatMap = {
   },
 
   buildMini() {
-    this.mini.innerHTML = ""
-    const s = el("svg", {viewBox: `${this.room.x} ${this.room.y} ${this.room.w} ${this.room.h}`}, this.mini)
+    const map = this.mini.querySelector(".sp-mini-map")
+    map.replaceChildren()
+    const s = el("svg", {viewBox: `${this.room.x} ${this.room.y} ${this.room.w} ${this.room.h}`}, map)
     el("path", {d: "M-520,70 Q0,30 520,70", style: "stroke:var(--screen-b)", "stroke-width": 30, fill: "none"}, s)
     this.sectionList.forEach(x => el("path", {d: x.d, style: x.id === this.state.section ? `fill:var(--c-${x.category})` : "fill:var(--mini-off)"}, s))
   },
@@ -429,7 +434,7 @@ export const SeatMap = {
   updateHint() {
     const st = this.state
     let text = ""
-    if (st.step === "overview") text = st.section ? "Double-tap the block, or press View seats" : "Choose a seat type, or tap a block"
+    if (st.step === "overview") text = st.section ? "Click or tap this block again to choose seats" : "Choose a seat type, or tap a block"
     else if (st.step === "seats") text = this.seatPx() < SAFE_PX ? "Tap the seats area to zoom in" : st.selected.length ? "" : "Tap a seat to select it"
     const h = this.el.querySelector(".sp-hint")
     if (h.textContent !== text) h.textContent = text
