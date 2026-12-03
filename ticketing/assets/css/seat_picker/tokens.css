@@ -1,0 +1,52 @@
+/* Hallmark · shape: app screen */
+.sp[data-seat-theme="noir"] {
+  --sp-control-edge: #827990; --sp-sheet-shadow: rgba(0, 0, 0, .35); --sp-bg: #08070b; --sp-stage-bg: #050407; --sp-panel: #121018; --sp-panel2: #1c1924; --sp-line: #2c2836;
+  --sp-text: #f3eef6; --sp-muted: #a49cb0; --sp-accent: #e8c26a; --sp-accent-ink: #1a1300;
+  --shell: #0d0b11; --wall: #2d2838; --carpet-a: #16101a; --carpet-b: #2a1a2c; --carpet-line: #1b131f;
+  --aisle: #221a27; --step-line: #2e2533; --led: #ffb347; --stage: #120f16;
+  --screen-a: #ffffff; --screen-b: #9cc3ff; --screen-label: rgba(255, 255, 255, .55); --beam: .16;
+  --curtain-a: #8c1a2b; --curtain-b: #4a0d16; --rail-a: #f6dd9a; --rail-b: #9c7a32; --sconce: #ffc27a;
+  --arm: #14111b; --wheel-icon: #ffffff; --seat-sold: #2a2733; --seat-on: #ffffff;
+  --row-label: #8d849c; --pill-bg: rgba(12, 10, 16, .9); --pill-text: #f3eef6; --mini-off: #3a3446;
+  --badge: #e8c26a; --badge-ink: #1a1300;
+  --c-front: #7aa2ff; --c-stalls: #5bd6a0; --c-prime: #e8c26a; --c-recl: #f08a5d; --c-balc: #c08bff;
+}
+
+.sp[data-seat-theme="velvet"] {
+  --sp-control-edge: #827990; --sp-sheet-shadow: rgba(0, 0, 0, .35); --sp-bg: #12060a; --sp-stage-bg: #0c0306; --sp-panel: #1d0b11; --sp-panel2: #2a1119; --sp-line: #3d1b25;
+  --sp-text: #fbf1e6; --sp-muted: #c4a99f; --sp-accent: #d9b45a; --sp-accent-ink: #2a1800;
+  --shell: #170609; --wall: #4a1d26; --carpet-a: #3a0e18; --carpet-b: #5a1a28; --carpet-line: #461320;
+  --aisle: #2c0b13; --step-line: #5a2330; --led: #ffd27a; --stage: #1e0a0f;
+  --screen-a: #fff7e6; --screen-b: #ffd9a0; --screen-label: rgba(255, 240, 210, .6); --beam: .12;
+  --curtain-a: #b3263c; --curtain-b: #5e0f1d; --rail-a: #ffe7a3; --rail-b: #a77c2a; --sconce: #ffcc80;
+  --arm: #2a0f15; --wheel-icon: #ffffff; --seat-sold: #3a2228; --seat-on: #fff6e0;
+  --row-label: #c49a8f; --pill-bg: rgba(29, 8, 14, .92); --pill-text: #fbf1e6; --mini-off: #4a2a32;
+  --badge: #d9b45a; --badge-ink: #2a1800;
+  --c-front: #8fb3ff; --c-stalls: #7fd1b9; --c-prime: #f2cc6b; --c-recl: #ff9a76; --c-balc: #d7a6ff;
+}
+
+.sp[data-seat-theme="neon"] {
+  --sp-control-edge: #827990; --sp-sheet-shadow: rgba(0, 0, 0, .35); --sp-bg: #05030f; --sp-stage-bg: #030209; --sp-panel: #0f0b22; --sp-panel2: #191338; --sp-line: #2b2258;
+  --sp-text: #f1f0ff; --sp-muted: #a39fd0; --sp-accent: #ff2bd6; --sp-accent-ink: #170c22;
+  --shell: #070418; --wall: #3a2a8c; --carpet-a: #0b0820; --carpet-b: #1c2a6a; --carpet-line: #120d33;
+  --aisle: #120c30; --step-line: #2a2070; --led: #00e5ff; --stage: #0a0720;
+  --screen-a: #e6fbff; --screen-b: #00e5ff; --screen-label: rgba(0, 229, 255, .7); --beam: .2;
+  --curtain-a: #7a2bff; --curtain-b: #2a0a6a; --rail-a: #8ff6ff; --rail-b: #0088aa; --sconce: #ff2bd6;
+  --arm: #0c0920; --wheel-icon: #ffffff; --seat-sold: #221d40; --seat-on: #ffffff;
+  --row-label: #7f78c9; --pill-bg: rgba(8, 5, 25, .9); --pill-text: #f1f0ff; --mini-off: #2b2458;
+  --badge: #ff2bd6; --badge-ink: #170c22;
+  --c-front: #00e5ff; --c-stalls: #39ff88; --c-prime: #ffe600; --c-recl: #ff3d7f; --c-balc: #b14bff;
+}
+
+.sp[data-seat-theme="daylight"] {
+  --sp-control-edge: #827990; --sp-sheet-shadow: rgba(0, 0, 0, .35); --sp-bg: #f4f1ec; --sp-stage-bg: #ebe6de; --sp-panel: #fefbf7; --sp-panel2: #f1ede6; --sp-line: #ddd6cc;
+  --sp-text: #1d1a22; --sp-muted: #6b6474; --sp-accent: #174bd4; --sp-accent-ink: #fcfaff;
+  --shell: #fbfaf7; --wall: #cfc7ba; --carpet-a: #e9e3d8; --carpet-b: #d9cfbd; --carpet-line: #e2dbcd;
+  --aisle: #ddd5c6; --step-line: #cbc1af; --led: #f0a030; --stage: #d9d2c5;
+  --screen-a: #ffffff; --screen-b: #7fb2ff; --screen-label: rgba(40, 60, 110, .55); --beam: .1;
+  --curtain-a: #c94b5b; --curtain-b: #8e2a38; --rail-a: #e2bf6a; --rail-b: #8e6c25; --sconce: #ffb84d;
+  --arm: #6f6878; --wheel-icon: #ffffff; --seat-sold: #cfc9c0; --seat-on: #1d1a22;
+  --row-label: #5a5365; --pill-bg: rgba(255, 255, 255, .95); --pill-text: #1d1a22; --mini-off: #d6cfc3;
+  --badge: #1f5eff; --badge-ink: #ffffff;
+  --c-front: #2050bb; --c-stalls: #12734e; --c-prime: #805800; --c-recl: #a83d19; --c-balc: #7134af;
+}

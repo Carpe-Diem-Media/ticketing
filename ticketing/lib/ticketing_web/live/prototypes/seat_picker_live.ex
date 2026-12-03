@@ -18,7 +18,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   @base_path "/dev/prototypes/seat-picker"
   @max_seats 10
-  @fee_rate 0.06
+  @mock_fee_percent 6
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,7 +26,8 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
     {:ok,
      assign(socket,
-       page_title: "Choose seats",
+       page_title: "Seat picker prototype",
+       venue_seats: venue.seats,
        categories: venue.categories,
        sections: venue.sections,
        total_seats: venue.total,
@@ -49,11 +50,18 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     socket = assign(socket, theme: theme)
     current = socket.assigns.section
 
-    has_selection? =
-      socket.assigns.selected != [] and current != nil and section != nil and
-        current.id == section.id
+    has_selection? = socket.assigns.selected != []
 
     case {params["step"], section} do
+      {_step, %{id: id}} when has_selection? and id != current.id ->
+        {:noreply,
+         socket
+         |> toast("Clear your seats before switching blocks")
+         |> push_patch(
+           to: flow_path(socket, step: previous_step, block: current.id),
+           replace: true
+         )}
+
       {"review", %{} = section} when has_selection? ->
         {:noreply,
          socket
@@ -61,7 +69,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
          |> assign(step: :review)
          |> sync(focus(previous_step, :review))}
 
-      {"review", %{} = section} ->
+      {"review", %{available: available} = section} when available > 0 ->
         {:noreply,
          push_patch(socket, to: flow_path(socket, step: :seats, block: section.id), replace: true)}
 
@@ -75,7 +83,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       _overview ->
         {:noreply,
          socket
-         |> assign(step: :overview)
+         |> assign(step: :overview, section: nil, category: nil)
          |> assign_selection([])
          |> sync(focus(previous_step, :overview))}
     end
@@ -141,7 +149,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     end
   end
 
-  def handle_event("open_block", %{"id" => id}, socket) do
+  def handle_event("open_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
     case find_section(id) do
       %{available: available} = section when available > 0 ->
         {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: section.id))}
@@ -158,7 +166,11 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     {:noreply, push_patch(socket, to: flow_path(socket, []))}
   end
 
-  def handle_event("view_seats", _params, %{assigns: %{section: %{id: id}}} = socket) do
+  def handle_event(
+        "view_seats",
+        _params,
+        %{assigns: %{step: :overview, section: %{id: id}}} = socket
+      ) do
     {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: id))}
   end
 
@@ -195,12 +207,12 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   def handle_event(
         "review",
         _params,
-        %{assigns: %{selected: [_ | _], section: %{id: id}}} = socket
+        %{assigns: %{step: :seats, selected: [_ | _], section: %{id: id}}} = socket
       ) do
     {:noreply, push_patch(socket, to: flow_path(socket, step: :review, block: id))}
   end
 
-  def handle_event("checkout", _params, socket) do
+  def handle_event("checkout", _params, %{assigns: %{step: :review}} = socket) do
     {:noreply, toast(socket, "Prototype: checkout would start here")}
   end
 
@@ -297,7 +309,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       selected: keys,
       selected_seats: seats,
       subtotal: subtotal,
-      fee: round(subtotal * @fee_rate)
+      fee: div(subtotal * @mock_fee_percent + 50, 100)
     )
   end
 
@@ -387,7 +399,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
           <.icon name="hero-chevron-left" class="size-5" />
         </.link>
         <div class="sp-titles">
-          <div class="sp-event">Orbital · IMAX Laser · Grand Auditorium 1 · Sat 19:30</div>
+          <div class="sp-event">Seat picker prototype · Sample venue</div>
           <nav class="sp-crumbs" aria-label="Steps">
             <.link :if={@step != :overview} patch={flow_path(assigns, [])}>Auditorium</.link>
             <span :if={@step == :overview} class="cur">Auditorium</span>
@@ -452,7 +464,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp overview_panel(assigns) do
     ~H"""
-    <h2>Choose your seats</h2>
+    <h2 id="sp-step-heading" tabindex="-1">Choose your seats</h2>
     <p class="sp-sub">{@total_seats} seats · prices per person</p>
     <div class="sp-cats">
       <button
@@ -509,7 +521,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp seats_panel(assigns) do
     ~H"""
-    <h2>{@section.name}</h2>
+    <h2 id="sp-step-heading" tabindex="-1">{@section.name}</h2>
     <p class="sp-sub">
       {category(assigns, @section.category).name} · from {money(@section.from)}<span :if={
         best_rows(@section)
@@ -524,6 +536,25 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       </div>
       <button class="sp-btn ghost" phx-click="best_available">★ Best {@qty} together</button>
     </div>
+    <details class="sp-seat-list">
+      <summary>Choose individual seats</summary>
+      <details :for={{row, seats} <- seat_rows(@venue_seats, @section.id)}>
+        <summary>Row {row}</summary>
+        <div class="sp-row-options">
+          <button
+            :for={seat <- seats}
+            type="button"
+            phx-click="toggle_seat"
+            phx-value-key={seat.key}
+            aria-pressed={to_string(seat.key in @selected)}
+            disabled={seat.sold}
+          >
+            {seat.num} · {money(seat.price)}{if seat.wheel, do: " · Wheelchair"}{if seat.sold,
+              do: " · Taken"}
+          </button>
+        </div>
+      </details>
+    </details>
     <div class="sp-chips">
       <button
         :for={seat <- @selected_seats}
@@ -544,15 +575,22 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     """
   end
 
+  defp seat_rows(seats, section_id) do
+    seats
+    |> Enum.filter(&(&1.section == section_id))
+    |> Enum.chunk_by(& &1.row_key)
+    |> Enum.map(fn [first | _] = row -> {first.row_name, row} end)
+  end
+
   defp review_panel(assigns) do
     ~H"""
-    <h2>Review your seats</h2>
+    <h2 id="sp-step-heading" tabindex="-1">Review your seats</h2>
     <p class="sp-sub">{@section.name} · {category(assigns, @section.category).name}</p>
     <div class="sp-lines">
       <div :for={seat <- @selected_seats}>
         <span>{seat.label}</span><span>{money(seat.price)}</span>
       </div>
-      <div><span>Booking fee</span><span>{money(@fee)}</span></div>
+      <div><span>Sample booking fee</span><span>{money(@fee)}</span></div>
     </div>
     <p class="sp-sub" style="margin-top:12px">Prototype: no seats are actually held.</p>
     """

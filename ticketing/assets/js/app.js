@@ -30,7 +30,14 @@ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, SeatMap},
+  hooks: PROTOTYPE_ASSETS ? {...colocatedHooks, SeatMap} : colocatedHooks,
+  ...(PROTOTYPE_ASSETS ? {
+    dom: {
+      onBeforeElUpdated(from, to) {
+        if (from.matches(".sp-seat-list, .sp-seat-list details")) to.open = from.open
+      }
+    }
+  } : {}),
 })
 
 // Show progress bar on live navigation and form submits

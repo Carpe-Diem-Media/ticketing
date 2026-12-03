@@ -82,8 +82,11 @@ export const SeatMap = {
     this.W = 1
     this.H = 1
     this.state = {step: "overview", selected: []}
+    this.active = true
+    this.gestureListeners = new AbortController()
     this.buildShell()
     this.pushEvent("map_ready", {}, reply => {
+      if (!this.active) return
       this.load(reply)
       this.applyState(reply.state)
     })
@@ -92,7 +95,11 @@ export const SeatMap = {
   },
 
   destroyed() {
+    this.active = false
+    clearTimeout(this.toastTimer)
+    this.gestureListeners.abort()
     cancelAnimationFrame(this.anim)
+    cancelAnimationFrame(this.pendingPaint)
     if (this.resizeObserver) this.resizeObserver.disconnect()
   },
 
@@ -100,7 +107,7 @@ export const SeatMap = {
   buildShell() {
     this.el.innerHTML = `
       <svg class="sp-map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Auditorium seating plan"><defs>${DEFS}</defs><g class="sp-world"></g></svg>
-      <div class="sp-mini" role="button" tabindex="0" aria-label="Back to auditorium overview"></div>
+      <button class="sp-mini" type="button" aria-label="Back to auditorium overview"></button>
       <div class="sp-zoom">
         <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
@@ -113,7 +120,6 @@ export const SeatMap = {
     this.mini = this.el.querySelector(".sp-mini")
     this.el.querySelectorAll("[data-zoom]").forEach(b => (b.onclick = () => this.zoomButton(b.dataset.zoom)))
     this.mini.onclick = () => this.pushEvent("go_overview", {})
-    this.mini.onkeydown = e => (e.key === "Enter" || e.key === " ") && this.pushEvent("go_overview", {})
     this.bindGestures()
   },
 
@@ -133,6 +139,7 @@ export const SeatMap = {
     this.sectionList = Object.values(this.sections)
     this.drawRoom()
     this.drawSections()
+    this.pillOrder = this.orderPills()
     this.drawSeats()
     this.measure()
     this.minS = this.geo.seat_width / 70
@@ -322,22 +329,30 @@ export const SeatMap = {
     return true
   },
 
-  // Greedy placement in screen space: one label per seat type first (pricier first), then by size; skip overlaps.
+  // Prefer one label per seat type, then fill remaining space with the largest blocks.
+  orderPills() {
+    const area = sec => sec.bbox.w * sec.bbox.h
+    const lead = new Set()
+    const categories = new Set(this.sectionList.map(sec => sec.category))
+    for (const category of categories) {
+      const blocks = this.sectionList.filter(sec => sec.category === category)
+      blocks.sort((a, b) => (b.id[1] === "C") - (a.id[1] === "C") || area(b) - area(a))
+      lead.add(blocks[0])
+    }
+    return this.sectionList.slice().sort((a, b) =>
+      lead.has(b) - lead.has(a) || (lead.has(a) ? b.from - a.from : 0) || area(b) - area(a)
+    )
+  },
+
+  // Work in screen pixels so label size and overlap remain stable when zooming.
   layoutPills() {
-    if (!this.sectionList) return
+    if (!this.pillOrder) return
     const st = this.state
     const show = st.step === "overview" || this.seatPx() < 18
-    const area = x => x.bbox.w * x.bbox.h
-    const lead = new Set()
-    const cats = [...new Set(this.sectionList.map(s => s.category))]
-    cats.forEach(c => {
-      const list = this.sectionList.filter(x => x.category === c).sort((a, b) => (b.id[1] === "C") - (a.id[1] === "C") || area(b) - area(a))
-      if (list[0]) lead.add(list[0])
-    })
     const placed = []
-    this.sectionList
-      .slice()
-      .sort((a, b) => (st.section === b.id) - (st.section === a.id) || lead.has(b) - lead.has(a) || (lead.has(a) ? b.from - a.from : 0) || area(b) - area(a))
+    const current = this.sections[st.section]
+    const ordered = current ? [current, ...this.pillOrder.filter(sec => sec !== current)] : this.pillOrder
+    ordered
       .forEach(sec => {
         const pl = sec.pill
         if (!pl.size && !this.measurePill(pl)) return
@@ -361,7 +376,9 @@ export const SeatMap = {
   // ---------- state from the server ----------
   applyState(s) {
     if (!s) return
+    const stepChanged = this.state.step !== s.step
     this.state = s
+    if (stepChanged) document.getElementById("sp-step-heading")?.focus({preventScroll: true})
     if (!this.sectionList) return
     this.paint()
     this.mini.classList.toggle("on", s.step !== "overview")
@@ -415,7 +432,7 @@ export const SeatMap = {
     if (st.step === "overview") text = st.section ? "Double-tap the block, or press View seats" : "Choose a seat type, or tap a block"
     else if (st.step === "seats") text = this.seatPx() < SAFE_PX ? "Tap the seats area to zoom in" : st.selected.length ? "" : "Tap a seat to select it"
     const h = this.el.querySelector(".sp-hint")
-    h.textContent = text
+    if (h.textContent !== text) h.textContent = text
     h.classList.toggle("off", !text)
   },
 
@@ -439,6 +456,13 @@ export const SeatMap = {
     this.svg.classList.toggle("far", this.seatPx() < SAFE_PX)
     this.layoutPills()
     this.updateHint()
+  },
+  schedulePaint() {
+    if (this.pendingPaint) return
+    this.pendingPaint = requestAnimationFrame(() => {
+      this.pendingPaint = null
+      this.apply()
+    })
   },
   seatPx() { return this.geo ? this.geo.seat_width / this.cam.s : 0 },
   fitS(b, pad = 1.08) { return Math.max(b.w / this.W, b.h / this.H) * pad },
@@ -466,7 +490,7 @@ export const SeatMap = {
         const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t)
         this.cam.cx = a.cx + (cx - a.cx) * e
         this.cam.cy = a.cy + (cy - a.cy) * e
-        this.cam.s = Math.exp(l0 + (l1 - l0) * e + lift * Math.sin(Math.PI * e))
+        this.cam.s = this.clampS(Math.exp(l0 + (l1 - l0) * e + lift * Math.sin(Math.PI * e)))
         this.apply()
         if (t < 1) this.anim = requestAnimationFrame(tick)
         else res()
@@ -507,16 +531,17 @@ export const SeatMap = {
   bindGestures() {
     const svg = this.svg
     const ptrs = new Map()
-    let g = null, lastTap = 0, lastTapPos = [0, 0]
+    let g = null, lastTap = null
+    const signal = this.gestureListeners.signal
 
     svg.addEventListener("pointerdown", e => {
-      if (!this.geo) return
+      if (!this.geo || e.button !== 0) return
       cancelAnimationFrame(this.anim)
       svg.setPointerCapture(e.pointerId)
       ptrs.set(e.pointerId, [e.clientX, e.clientY])
       if (ptrs.size === 1) g = {x0: e.clientX, y0: e.clientY, moved: false, multi: false, target: e.target}
       else if (g) g.multi = true
-    })
+    }, {signal})
 
     svg.addEventListener("pointermove", e => {
       if (!ptrs.has(e.pointerId)) return
@@ -530,7 +555,7 @@ export const SeatMap = {
           this.cam.cx -= (e.clientX - px) * this.cam.s
           this.cam.cy -= (e.clientY - py) * this.cam.s
           this.clamp()
-          this.apply()
+          this.schedulePaint()
         }
       } else if (ptrs.size === 2) {
         g.moved = true
@@ -544,9 +569,9 @@ export const SeatMap = {
         this.cam.cx = wx - (m1[0] - r.left - this.W / 2) * this.cam.s
         this.cam.cy = wy - (m1[1] - r.top - this.H / 2) * this.cam.s
         this.clamp()
-        this.apply()
+        this.schedulePaint()
       }
-    })
+    }, {signal})
 
     const end = e => {
       if (!ptrs.has(e.pointerId)) return
@@ -554,37 +579,42 @@ export const SeatMap = {
       if (ptrs.size || !g) return
       if (!g.moved && !g.multi && e.type === "pointerup") {
         const now = performance.now()
-        const dbl = now - lastTap < 320 && Math.hypot(e.clientX - lastTapPos[0], e.clientY - lastTapPos[1]) < 30
         const onSeat = g.target.closest && g.target.closest(".sp-seat")
         const secNode = g.target.closest && g.target.closest("[data-sec]")
+        const section = secNode?.dataset.sec
+        const dbl = lastTap && lastTap.section === section && lastTap.step === this.state.step &&
+          now - lastTap.time < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30
         if (dbl && this.state.step === "overview" && secNode) {
-          lastTap = 0
+          lastTap = null
           this.pushEvent("open_block", {id: secNode.dataset.sec})
         } else if (dbl && !onSeat) {
-          lastTap = 0
+          lastTap = null
           this.zoomSmooth(e.clientX, e.clientY, 2.2)
         } else {
-          lastTap = now
-          lastTapPos = [e.clientX, e.clientY]
+          lastTap = {time: now, x: e.clientX, y: e.clientY, section, step: this.state.step}
           this.onTap(g.target, e.clientX, e.clientY)
         }
+      } else {
+        lastTap = null
       }
       g = null
     }
-    svg.addEventListener("pointerup", end)
-    svg.addEventListener("pointercancel", end)
+    svg.addEventListener("pointerup", end, {signal})
+    svg.addEventListener("pointercancel", end, {signal})
+    svg.addEventListener("lostpointercapture", end, {signal})
     svg.addEventListener("wheel", e => {
       if (!this.geo) return
       e.preventDefault()
       cancelAnimationFrame(this.anim)
       const [wx, wy] = this.toWorld(e.clientX, e.clientY)
       const r = svg.getBoundingClientRect()
-      this.cam.s = this.clampS(this.cam.s / Math.exp(-e.deltaY * 0.0018))
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.H : 1)
+      this.cam.s = this.clampS(this.cam.s * Math.exp(delta * 0.0018))
       this.cam.cx = wx - (e.clientX - r.left - this.W / 2) * this.cam.s
       this.cam.cy = wy - (e.clientY - r.top - this.H / 2) * this.cam.s
       this.clamp()
-      this.apply()
-    }, {passive: false})
+      this.schedulePaint()
+    }, {passive: false, signal})
   },
 
   onTap(target, px, py) {
@@ -601,10 +631,6 @@ export const SeatMap = {
     }
     const key = target.dataset && target.dataset.key
     if (!key) return
-    const seat = this.seats.get(key)
-    // optimistic feedback; the server's next state repaints the truth
-    if (seat && !seat.sold && seat.sec.id === st.section) seat.el.classList.toggle("on")
-    if (navigator.vibrate) navigator.vibrate(8)
     this.pushEvent("toggle_seat", {key})
   }
 }

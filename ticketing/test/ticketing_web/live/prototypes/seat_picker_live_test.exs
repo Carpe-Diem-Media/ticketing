@@ -110,6 +110,35 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       assert has_element?(view, "h2", "Stalls Left")
     end
 
+    test "preserves selected seats when a delayed block event arrives", %{view: view} do
+      [seat | _] = free_seats("SL")
+      render_hook(view, "toggle_seat", %{"key" => seat.key})
+      render_hook(view, "open_block", %{"id" => "PC"})
+      assert has_element?(view, "h2", "Stalls Left")
+      assert has_element?(view, ".sp-chip")
+    end
+
+    test "rejects a cross-block URL patch while keeping selected seats", %{view: view} do
+      [seat | _] = free_seats("SL")
+      render_hook(view, "toggle_seat", %{"key" => seat.key})
+      render_patch(view, @path <> "?block=PC&step=review")
+      assert_patch(view, @path <> "?block=SL&step=seats")
+      assert has_element?(view, "h2", "Stalls Left")
+      assert has_element?(view, ".sp-chip")
+    end
+
+    test "offers keyboard-operable wheelchair selection with server-owned pressed state", %{
+      view: view
+    } do
+      render_patch(view, @path <> "?block=RL&step=seats")
+      seat = Enum.find(free_seats("RL"), & &1.wheel)
+      selector = ~s|.sp-row-options button[phx-value-key="#{seat.key}"]|
+      assert has_element?(view, selector, "Wheelchair")
+      view |> element(selector) |> render_click()
+      assert has_element?(view, selector <> ~s|[aria-pressed="true"]|)
+      assert has_element?(view, ".sp-chip")
+    end
+
     test "best available picks adjacent free seats in one row", %{view: view} do
       view |> element(~s|button[phx-value-delta="1"]|) |> render_click()
       view |> element("button", "Best 3 together") |> render_click()
@@ -120,6 +149,17 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       refute Enum.any?(seats, &(&1.sold or &1.sym == "wheel"))
       nums = seats |> Enum.map(& &1.num) |> Enum.sort()
       assert nums == Enum.to_list(hd(nums)..(hd(nums) + 2))
+    end
+
+    test "keeps the current selection when no contiguous group fits", %{view: view} do
+      render_patch(view, @path <> "?block=FL&step=seats")
+      [seat | _] = free_seats("FL")
+      render_hook(view, "toggle_seat", %{"key" => seat.key})
+      for _ <- 1..9, do: render_hook(view, "qty", %{"delta" => "1"})
+
+      render_hook(view, "best_available", %{})
+      assert_push_event(view, "seatmap:toast", %{message: "No 10 seats together here." <> _})
+      assert has_element?(view, ".sp-chip", "Row #{seat.row_name} · #{seat.num}")
     end
 
     test "continue leads to review with fee; back returns to seats", %{view: view} do
@@ -137,7 +177,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
 
   test "ignores malformed and out-of-step events without crashing", %{conn: conn} do
     {:ok, view, _html} = live(conn, @path <> "?block=SL&step=seats")
-    for delta <- ["abc", "", "1.5", "99"], do: render_hook(view, "qty", %{"delta" => delta})
+
+    for delta <- ["abc", "", "1.5", "99", 1, [], %{}, nil],
+        do: render_hook(view, "qty", %{"delta" => delta})
+
     render_hook(view, "toggle_seat", %{"key" => "nope"})
     render_hook(view, "pick_category", %{"id" => "recl"})
     render_hook(view, "select_block", %{"id" => "PC"})

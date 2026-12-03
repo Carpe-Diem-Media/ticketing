@@ -58,8 +58,6 @@ defmodule TicketingWeb.Prototypes.SeatPicker.MockVenue do
     end
   end
 
-  def premium, do: @premium
-
   @doc false
   def build do
     cross_r = 300 + 13 * 36 + 44
@@ -271,7 +269,6 @@ defmodule TicketingWeb.Prototypes.SeatPicker.MockVenue do
   def client_payload(venue) do
     %{
       geometry: venue.geometry,
-      categories: Enum.map(venue.categories, &Map.take(&1, [:id, :name])),
       sections: Enum.map(venue.sections, &Map.take(&1, [:id, :name, :short, :category, :from])),
       # [key, section, row_key, row_label, radius, phi, symbol, price, sold?, label]
       seats:
