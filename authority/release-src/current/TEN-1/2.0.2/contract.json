@@ -279,8 +279,8 @@
     "TEN_TENANT_CONTEXT_MISSING",
     "TEN_TENANT_MISMATCH"
   ],
-  "generated_at_utc": "2026-12-03T10:58:22Z",
-  "last_updated_utc": "2026-12-03T10:58:22Z",
+  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "last_updated_utc": "2026-12-03T11:07:54Z",
   "normative_source": "json",
   "outbox_events": [],
   "references": [
@@ -483,7 +483,7 @@
       "rationale": "The queue engine claims jobs before worker tenant context exists.",
       "rule_id": "TEN-1-QUEUE-001",
       "severity": "P0",
-      "text": "public.oban_jobs MUST be classified as internal Oban queue infrastructure outside tenant RLS. It MUST NOT be registered as a global resource or used as a tenant-scoped resource. TEN-1-DB-001, TEN-1-DB-002 and TEN-1-DB-004 do not apply to internal queue storage operations on this table. The exception applies only to public.oban_jobs and grants no access to governed resources. Queue operations MUST remain internal, comply with applicable TEN-1 capability and audit requirements, and follow OBQC-1-QUEUE-STORAGE-001."
+      "text": "public.oban_jobs MUST be classified as internal Oban queue infrastructure outside tenant RLS. It MUST NOT be registered as a global resource or used as a tenant-scoped resource. On this table, the exception to TEN-1-DB-001, TEN-1-DB-002 and TEN-1-DB-004 applies only to Oban or AshOban framework-managed runtime operations: inserts through the approved enqueue path, engine fetch, claim, acknowledgement, retry, pruning and staging, and queue operations by enabled Oban plugins. Application code MUST NOT query or mutate public.oban_jobs directly, even when it uses the same runtime role. The exception grants no access to governed resources. Queue operations MUST remain internal, comply with applicable TEN-1 capability and audit requirements, and follow OBQC-1-QUEUE-STORAGE-001."
     }
   ],
   "schema_version": "contract-suite/1.0",
@@ -1008,7 +1008,7 @@
   "tier": "enterprise",
   "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v1.7.7)",
   "updated_at": "2026-10-22T11:30:00Z",
-  "updated_at_utc": "2026-12-03T10:58:22Z",
+  "updated_at_utc": "2026-12-03T11:07:54Z",
   "version": "2.0.2",
   "approved_authority_corrections": {
     "external_errors": {

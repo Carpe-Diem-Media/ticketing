@@ -1,7 +1,7 @@
 # T0: Tenant-scoped GA pending sale
 
 - **Roadmap status:** NEXT
-- **Contracts baseline:** `51c47fe7a10b3a04b95a1b7fe85999217e660449`
+- **CANON generation commit:** `9edfd3f43af61c6c476263552a1488fcf6cb2224`
 - **Implementation baseline:** `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`
 - **Implementation repository:** `JCSchoeman96/ticketing`
 - **Phoenix application directory:** `ticketing/`

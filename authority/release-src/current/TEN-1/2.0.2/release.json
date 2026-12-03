@@ -2,7 +2,7 @@
   "doc_id": "TEN-1",
   "version": "2.0.2",
   "suite_schema": "CS-0@3.0.1",
-  "generated_at_utc": "2026-12-03T10:58:22Z",
+  "generated_at_utc": "2026-12-03T11:07:54Z",
   "release_status": "candidate",
   "release_intent": "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules.",
   "source_provenance": {

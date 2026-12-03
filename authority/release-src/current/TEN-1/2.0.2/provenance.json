@@ -1,6 +1,6 @@
 {
   "bootstrap_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
-  "candidate_preparation_base_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
+  "candidate_preparation_base_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
   "provenance_statement": "TEN-1@2.0.2 is a candidate successor of installed TEN-1@2.0.1 prepared from its exact release ZIP. TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules.",
   "source_bundle_path": "contracts/TEN-1/TEN-1_bundle_v2.0.1.zip",
   "source_zip_sha256": "d115fc5102abc37cf259c9e78dfe28d22f2603374cd8cb9f859c36112ecee476",
@@ -10,14 +10,14 @@
     {
       "tracked_source_path": "contract.json",
       "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
-      "sha256": "90b8c8f88e66646a0c64c0ea2b7bc67d29e750c93e80ce26337a39290f894c67",
-      "bytes": 48172
+      "sha256": "9a4a7c86b0a0d17e3f5822ca8138878d561dfad5b4cbb183d60dde56a499044c",
+      "bytes": 48437
     },
     {
       "tracked_source_path": "test-gates.json",
       "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
-      "sha256": "97c156420f32fa81e518d623cb232ee9d731a712b72851c51a7f0eef8ac23709",
-      "bytes": 42379
+      "sha256": "19f645117fe8d15c0a35a30094982313be47e4bac396d6e5b9e40d90cbf677d3",
+      "bytes": 42756
     }
   ],
   "origin_members": [

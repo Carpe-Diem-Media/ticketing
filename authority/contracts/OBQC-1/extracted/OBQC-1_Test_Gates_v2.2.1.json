@@ -290,7 +290,7 @@
       "id": "OBQC1-QUEUE-STORAGE-001",
       "level": "P0",
       "must": true,
-      "description": "Verify internal queue claims and the tenant boundary at worker execution.",
+      "description": "Verify internal queue claims, persisted data minimization, replication safety and the tenant boundary at worker execution.",
       "assertions": [
         {
           "details": {
@@ -302,12 +302,42 @@
           "type": "json_pointer_equals"
         },
         {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/durable_outbox_dispatch",
+            "equals": "read_from_primary"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/high_value_flows",
+            "equals": "read_from_primary"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/other_idempotent_flows",
+            "equals": "include_payload_in_args"
+          }
+        },
+        {
           "mode": "manual",
           "type": "acceptance_criteria",
           "details": {
             "criteria": [
               "Under the constrained runtime role, prove the stock Basic engine can claim jobs by queue and state across two organizations before a worker sets tenant context. Verify role ownership and DDL, superuser, and BYPASSRLS restrictions.",
-              "Inspect persisted arguments, errors, metadata, and attempt records. Verify the durable outbox input allowlist and confirm tenant-facing paths cannot query the table or expose job rows, job IDs, or queue activity.",
+              "Verify that durable outbox jobs carry the certified framework tenant and only org_id and outbox_event_id as Ticketing payload inputs. For fresh writes, verify those jobs read from the primary and never persist event bodies.",
+              "Verify that a non-outbox job triggered by a fresh write may persist a minimal, size-compliant payload subset or read from the primary. Verify that the payload-in-args path cannot persist secrets, raw PII, event bodies, business records or permission snapshots.",
+              "Inject a job failure whose exception and associated metadata contain synthetic secrets, raw PII, event bodies, business records and permission snapshots. Inspect the persisted errors, metadata and attempt records after the failure. Assert that only sanitized diagnostic and attempt information persists and that none of the injected data is present in any of those fields.",
+              "Confirm that tenant-facing paths cannot query the table or expose job rows, job IDs or queue activity.",
               "Prove missing, invalid, and mismatched tenant identity fail before governed Ash access. For valid identity, verify transaction-local app.current_org_id and single-organization access."
             ]
           }
@@ -315,8 +345,8 @@
       ]
     }
   ],
-  "generated_at_utc": "2026-12-03T10:58:22Z",
-  "last_updated_utc": "2026-12-03T10:58:22Z",
+  "generated_at_utc": "2026-12-03T11:07:54Z",
+  "last_updated_utc": "2026-12-03T11:07:54Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",

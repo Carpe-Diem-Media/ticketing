@@ -1,6 +1,6 @@
 {
   "bootstrap_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
-  "candidate_preparation_base_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
+  "candidate_preparation_base_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
   "provenance_statement": "OBQC-1@2.2.1 is a candidate successor of installed OBQC-1@2.2.0 prepared from its exact release ZIP. TICK-88: Define internal queue DML, pre-tenant claims, persisted job data restrictions, and the tenant handoff for governed worker access.",
   "source_bundle_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.0.zip",
   "source_zip_sha256": "7e960ab94980a74876afa1008da164e9b774a300762b4b19e3d7c2dbe66d0532",
@@ -10,14 +10,14 @@
     {
       "tracked_source_path": "contract.json",
       "source_member_path": "OBQC-1_bundle_v2.2.1/OBQC-1_Contract_v2.2.1.json",
-      "sha256": "c2aed84d4c1f185dc32e6e2d84347d16c32061f0705b5620321bfb9e3e060632",
-      "bytes": 48572
+      "sha256": "239a040cc9478ad9c4063accccbaac25c3cdcce7666b63b14c5da8bc940b2132",
+      "bytes": 49271
     },
     {
       "tracked_source_path": "test-gates.json",
       "source_member_path": "OBQC-1_bundle_v2.2.1/OBQC-1_Test_Gates_v2.2.1.json",
-      "sha256": "6ac1f6394902709695e36bc90b1c65f444ecd6684e829da8b8f40e563eab7e60",
-      "bytes": 10411
+      "sha256": "ae8f36d745237870f8991ad1d800a10a974b34b1a494530dacf8379ecb5231c6",
+      "bytes": 12205
     }
   ],
   "origin_members": [

@@ -7,17 +7,17 @@
   "doc_id": "TEN-1",
   "files": [
     {
-      "bytes": 48172,
+      "bytes": 48437,
       "path": "TEN-1_Contract_v2.0.2.json",
-      "sha256": "90b8c8f88e66646a0c64c0ea2b7bc67d29e750c93e80ce26337a39290f894c67"
+      "sha256": "9a4a7c86b0a0d17e3f5822ca8138878d561dfad5b4cbb183d60dde56a499044c"
     },
     {
-      "bytes": 42379,
+      "bytes": 42756,
       "path": "TEN-1_Test_Gates_v2.0.2.json",
-      "sha256": "97c156420f32fa81e518d623cb232ee9d731a712b72851c51a7f0eef8ac23709"
+      "sha256": "19f645117fe8d15c0a35a30094982313be47e4bac396d6e5b9e40d90cbf677d3"
     }
   ],
-  "generated_at_utc": "2026-12-03T10:58:22Z",
+  "generated_at_utc": "2026-12-03T11:07:54Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.2"
