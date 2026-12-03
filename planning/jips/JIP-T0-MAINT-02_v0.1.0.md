@@ -1,16 +1,16 @@
 # JIP-T0-MAINT-02 v0.1.0
 
-- Status **DRAFT**
+- Status: **APPROVED**, owner decision 2026-12-03. Implementation readiness, CI, merged-main verification and merge gates remain open; see §11.
 - Date 2026-12-03
 - Plane [TICK-69](https://app.plane.so/symphony-development/browse/TICK-69), Planning
 - Active increment: T0 PostgreSQL security prerequisite for T0-02A outbox persistence
-- Approval pending independent control-tower review and explicit owner acceptance
+- Approval: Owner approved on 2026-12-03; see §11.
 
 ## 1. Objective and decision requested
 
 Move the approved T0-00 PostgreSQL baseline and disposable CI service from 18.6 to 18.7 before outbox persistence proceeds. PostgreSQL 18.7 fixes a row-security issue relevant to the approved outbox upserts and a pre-authentication restart issue relevant to reachable 18.6 listeners. One implementation child owns the CI pin, baseline declaration and verification. Workstation and deployment operation belong to their infrastructure owners.
 
-The owner is asked to approve the scope, choose whether to wait for SEC-04 before merging this planning artifact, and schedule the workstation update or approve a dated exception under §8. Scope approval, work item readiness and merge authorization are separate decisions.
+The owner approved the scope, chose to wait for SEC-04 before merging this planning artifact, and approved a dated workstation exception under §8; see §11. Scope approval, work item readiness and merge authorization are separate decisions.
 
 ## 2. Freshness and authority
 
@@ -111,7 +111,7 @@ Inventory from `git grep -nI -F '18.6' origin/main --`. Line numbers refer to th
 
 ## 7. Sequencing and proposed Plane changes
 
-[PR #66](https://github.com/Carpe-Diem-Media/ticketing/pull/66) is the draft SEC-04 plan. SEC-04's proposed implementation child must merge and restore `mix hex.audit` before the MAINT-02 implementation child becomes READY. Use the verified SEC-04 merged baseline for the MAINT-02 implementation. A resolver trial or a planning PR check cannot substitute for that baseline.
+SEC-04 scope is owner-approved ([PR #66](https://github.com/Carpe-Diem-Media/ticketing/pull/66), merged). After its implementation merges and the audit passes on `main`, refresh this packet against that baseline and obtain fresh CI and independent review before requesting merge authorization. SEC-04's proposed implementation child must merge and restore `mix hex.audit` before the MAINT-02 implementation child becomes READY. Use the verified SEC-04 merged baseline for the MAINT-02 implementation. A resolver trial or a planning PR check cannot substitute for that baseline.
 
 **Recommendation.** Open this planning PR now for independent review and wait for the SEC-04 implementation to land before merging it. The planning PR uses the unchanged lockfile and is expected to inherit the `bootstrap` audit failure recorded in SEC-04. If the owner chooses an earlier planning merge, use the SEC-03 §15 precedent. Limit the exception to this planning-only exact head and the inherited audit finding. Require passing authority checks, observed exact-head CI with the failure attributed to the existing lock, independent review and explicit owner merge authorization. Keep the audit and failure visible. The implementation PR still requires green exact-head CI.
 
@@ -127,7 +127,7 @@ Child Context Docs: this JIP, `ticketing/AGENTS.md`, `ticketing/docs/platform/da
 
 ## 8. Workstation, deployment and rollback
 
-The workstation owner upgrades the two separate DevCore DEV and TEST clusters. Afterward, provide timestamped, sanitized server-version evidence for each cluster, including `SELECT version()` through the constrained TEST runtime role, and verify the TEST role flags and DEV/TEST separation. The draft author ran `devcore-project doctor` and used `devcore-project run test --` for the constrained read-only TEST version and role query. The approved CI service supplies acceptance evidence while the workstation differs. Record local results with their actual version. Ask the owner to record an exception in TICK-69 if skew remains, with an owner and an expiry. Proposed expiry is 14 calendar days after the 18.7 CI baseline merges. At expiry, return unresolved skew to the owner for remediation or a fresh explicit decision. Repeat the constrained TEST check when the owner reports completion.
+The workstation owner upgrades the two separate DevCore DEV and TEST clusters. Afterward, provide timestamped, sanitized server-version evidence for each cluster, including `SELECT version()` through the constrained TEST runtime role, and verify the TEST role flags and DEV/TEST separation. The draft author ran `devcore-project doctor` and used `devcore-project run test --` for the constrained read-only TEST version and role query. The approved CI service supplies acceptance evidence while the workstation differs. Record local results with their actual version. Before accepting workstation skew, record the owner's approval in TICK-69 with the affected clusters, observed versions, and a calendar expiry. At expiry, obtain upgrade evidence or return the open risk to the owner for a new decision. The owner's approved expiry is in §11. Repeat the constrained TEST check when the owner reports completion.
 
 Deployment/production version and exposure remain **UNKNOWN**. The deployment owner inventories versions, listener reachability, grants, extensions, index history and backup mode, then records the affected environments and upgrade or risk disposition in TICK-69 or a linked operational item. Persistent-cluster restarts, reconfiguration, backup and repair operations, including REINDEX, require separate operational scope and authorization.
 
@@ -139,7 +139,7 @@ For the exact implementation candidate on a clean CI service:
 
 1. Confirm the image reference, resolved digest and PostgreSQL server version. Run the normal setup and TEST migrations from empty job-owned databases with the existing migration owner. Confirm the current migrations, extension helpers and grants bootstrap cleanly and the migration and resource snapshot diff is empty.
 2. Confirm the distinct non-owner runtime connection has `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE` and `NOBYPASSRLS`. Verify migration/schema operations are denied to it. Run the existing runtime-role and grants tests, Identity RLS suite, and T0-01 Event integration and tenant continuity tests. Evidence must cover ENABLE and FORCE RLS, correct-, wrong- and missing-tenant behavior, existing rollback and transaction-local tenant cleanup, and DEV/TEST isolation.
-3. Run the full suite via `mix check`, including `mix ash.codegen --check`, `mix contract.authority` and a clean `mix hex.audit` without suppressions. Run `mix precommit` and `mix check.types`. Retain the partition smoke with `MIX_TEST_PARTITION=1` using the existing CI test selection. Confirm the partition migrates independently and the normal and partition test paths use the constrained runtime role on 18.7. Any authorized local DB verification uses the corresponding DevCore wrapper.
+3. Use `mix check` on the current workflow. If [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) lands, collect the equivalent hosted evidence from the standalone `mix hex.audit`, `mix check.ci`, and the existing partition smoke. Retain the `mix precommit` and Dialyzer evidence. The full suite covers `mix ash.codegen --check`, `mix contract.authority` and a clean `mix hex.audit` without suppressions. Run `mix precommit` and `mix check.types`. Retain the partition smoke with `MIX_TEST_PARTITION=1` using the existing CI test selection. Confirm the partition migrates independently and the normal and partition test paths use the constrained runtime role on 18.7. Any authorized local DB verification uses the corresponding DevCore wrapper.
 4. Run `git diff --check`, `python authority/tools/contract_manifest.py verify --root authority` and `python authority/tools/generate_canon.py verify --root authority`. Record the exact commands, check URLs, base and head SHA, counts and outcomes. Independent review checks the complete diff, fresh CI, unchanged authority and guarded domain behavior before explicit owner merge authorization.
 
 This planning draft verifies its authority and diff. CI migration, RLS, partition and application tests on 18.7 are implementation acceptance requirements. The PostgreSQL release and image evidence are separate from Hex dependency audit evidence.
@@ -152,3 +152,13 @@ This planning draft verifies its authority and diff. CI migration, RLS, partitio
 - **UNAFFECTED** canonical contracts, historical JIPs, specs and handoffs, plus application, deployment and DevCore configuration.
 
 The draft is ready for review when its one-file diff and authority checks pass and the draft PR identifies its head and inherited CI state. The increment is complete after owner approval, reviewed Plane decomposition, green implementation checks at the exact head, independent review and authorized merge. Verify the actual merged main SHA and applicable CI, then record the sanitized workstation decision, deployment owner follow-up, derived docs and Plane evidence. Apply the post-merge gates before advancing TICK-73. TICK-74 carries its 18.7 upsert evidence requirement into T0-02A.
+
+## 11. Owner decision record, 2026-12-03
+
+**Decision.** The owner explicitly approved JIP-T0-MAINT-02 v0.1.0 as independently reviewed at planning head `d496cd1f42849160acc2daed076452792420a42e` (Sol: PASS WITH NITS). The three low wording nits from that review are applied in §7, §8 and §9. They change no scope, version, classification or acceptance.
+
+**Sequencing.** No CI exception is granted. This planning PR merges only after the SEC-04 implementation restores a clean `mix hex.audit` on `main`, with fresh independent review and green exact-head CI.
+
+**Workstation skew exception.** Affected clusters: the dev-core DEV and TEST clusters, observed on PostgreSQL 18.6 (TEST confirmed with a read-only `SELECT version()` through the constrained TEST role; DEV unverified). They may stay on 18.6 until 14 calendar days after the CI 18.7 baseline merges. CI on 18.7 is authoritative during that window. The owner upgrades dev-core; the orchestrator then repeats the constrained TEST check. At expiry without upgrade evidence, the risk returns to the owner.
+
+**Provenance.** The owner answered the orchestrator's decision request directly in the orchestration session on 2026-12-03. It is recorded at https://github.com/Carpe-Diem-Media/ticketing/pull/69#issuecomment-7372372363 and in Plane TICK-69 comment be9fa7b5-4800-4abe-9f53-b7fea88b6c0e.
