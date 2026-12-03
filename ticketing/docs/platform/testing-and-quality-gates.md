@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `736dae4843810c9b95b728d5d267e7a4e1e92ecb`
+> Last verified implementation main SHA: `f439ec286df52cf436aa576c3f6bd06125f2a707`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency-security restoration.
 >
@@ -22,13 +22,15 @@ The aliases below are defined in `ticketing/mix.exs`.
 
 ## CI workflows
 
-The application workflow in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) has two jobs. `bootstrap` starts a job-owned `postgres:18.6-alpine` service, runs application setup and `mix check`, then runs the partitioned Repo smoke test with `MIX_TEST_PARTITION=1`. `check_types` runs `mix check.types` as a separate Dialyzer job.
+The application workflow in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) has two jobs. `bootstrap` starts a job-owned `postgres:18.7-alpine` service, runs application setup and `mix check.ci`, then runs the partitioned TEST smoke suite with `MIX_TEST_PARTITION=1`. `check_types` runs `mix check.types` as a separate Dialyzer job.
 
-The path-filtered [authority workflow](../../../.github/workflows/authority.yml) runs for changes under `authority/` and selected governance files. It runs authority tests, contract manifest verification, CANON pin verification, and a strict canonical audit. Application CI also invokes `mix contract.authority` through `mix check`.
+The approved baseline is PostgreSQL 18.7. The tenant-context version assertion temporarily accepts 18.6 or 18.7 under the owner-approved workstation skew exception through 2026-12-17. [MAINT-02](../handoffs/JIP-T0-MAINT-02.md) records exact-run evidence and follow-up.
+
+The path-filtered [authority workflow](../../../.github/workflows/authority.yml) runs for changes under `authority/` and selected governance files. It runs authority tests, contract manifest verification, CANON pin verification, and a strict canonical audit. Application CI also invokes `mix contract.authority` through `mix check.ci`.
 
 ## Security dependency gate
 
-`mix hex.audit` is part of the ordinary `mix check` gate and therefore part of application CI. A dependency baseline subject to a known Hex security advisory is not an acceptable green baseline. Security-driven dependency movement still follows the repository's JIT/JIP prerequisite discipline; the audit gate does not authorize unrelated upgrades or feature adoption.
+`mix hex.audit` is part of the ordinary `mix check` gate and runs separately in application CI. A dependency baseline subject to a known Hex security advisory is not an acceptable green baseline. Security-driven dependency movement still follows the repository's JIT/JIP prerequisite discipline; the audit gate does not authorize unrelated upgrades or feature adoption.
 
 JIP-T0-01 v0.1.5 historically established Ash 3.37.2, AshPostgres 2.15.2, and transitive `ash_sql` 0.8.4. A later dependency refresh (commit `2fa4a87`) moved them to Ash 3.37.6, AshPostgres 2.16.0, and `ash_sql` 0.8.9; SEC-04 then moved Ash to 3.39.0. JIP-T0-01 v0.1.6 did not change dependencies. Downgrading to the advisory-affected Ash 3.36.1 / AshPostgres 2.15.1 combination is not an accepted rollback path.
 
