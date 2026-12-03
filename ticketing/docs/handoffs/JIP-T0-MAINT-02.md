@@ -2,7 +2,7 @@
 
 > Nature and status: DERIVED IMPLEMENTATION DOCUMENTATION and frozen closeout evidence, not product authority.
 >
-> Last verified implementation main SHA: `f439ec286df52cf436aa576c3f6bd06125f2a707`
+> Last verified implementation main SHA: `1dc6827d434a57c0ab6271b23934069926e467a4`
 >
 > Governing JIP: [JIP-T0-MAINT-02 v0.1.0](../../../planning/jips/JIP-T0-MAINT-02_v0.1.0.md); Plane parent TICK-69, implementation TICK-84 and related work item TICK-85.
 >
@@ -24,6 +24,6 @@ Post-merge main [CI run 47087586533](https://github.com/Carpe-Diem-Media/ticketi
 
 ## Workstation and downstream follow-up
 
-The owner approved a 14-day skew exception under JIP §11. Workstation-owned dev-core shared DEV and TEST were observed at 18.6 and may remain there until 2026-12-17. The owner performs the upgrade; the orchestrator then repeats the constrained TEST version check. At expiry without upgrade evidence, the risk returns to the owner. TICK-86 tracks tightening the assertion to `^18\.7` after the upgrade. TICK-87 tracks the deployment and persistent-environment 18.7 owner follow-up. Deployed versions remain unknown until the owner supplies evidence.
+The owner approved a 14-day skew exception under JIP §11. Workstation-owned dev-core shared DEV and TEST were observed at 18.6 and may remain there until 2026-12-17. The owner performs the upgrade; the orchestrator then repeats the constrained TEST version check. At expiry without upgrade evidence, the risk returns to the owner. TICK-86 tracks tightening the version assertion to accept only 18.7 when sanitized TEST 18.7 evidence is available after the owner's workstation upgrade, or when the skew exception expires on 2026-12-17, whichever comes first. TICK-87 tracks the deployment and persistent-environment 18.7 owner follow-up. Deployed versions remain unknown until the owner supplies evidence.
 
-TICK-73 remains gated on this closeout and TICK-72, along with the applicable freshness and dependency checks. TICK-74 must preserve the 18.7 upsert and FORCE RLS acceptance requirements in JIP §7. Plane state was not independently checked for this record.
+TICK-73 remains gated on this closeout and TICK-72, along with the applicable freshness and dependency checks. On 2026-12-03, the orchestrator carried the JIP §7 item 3 acceptance refinement into TICK-74's live Plane acceptance criteria. On PostgreSQL 18.7, through the approved Ash interfaces and the constrained runtime role under FORCE RLS, both dedupe and cursor upsert paths must prove same-tenant behavior and deny cross-tenant reads or mutations, including missing-tenant denial. Local 18.6 evidence does not satisfy this requirement.
