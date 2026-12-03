@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:18.6-alpine
+        image: postgres:18.7-alpine
         env:
           # Ephemeral job-owned credentials. These are not workstation values.
           POSTGRES_USER: ticketing_ci
