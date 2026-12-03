@@ -141,6 +141,28 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       assert has_element?(view, ~s|[data-seat-theme="daylight"]|)
     end
 
+    test "block preview gets its own URL and Back restores the level overview", %{conn: conn} do
+      path = @path <> "?venue=arena"
+      balcony = path <> "&level=balcony-1"
+      preview = path <> "&block=K&step=preview"
+      {:ok, view, _html} = live(conn, balcony)
+      render_hook(view, "select_block", %{"id" => "K"})
+      assert_patch(view, preview)
+      assert has_element?(view, ".sp-card", "Block K")
+      assert_push_event(view, "seatmap:state", %{step: :overview, section: "K", focus: "preview"})
+
+      render_patch(view, balcony)
+      assert_push_event(view, "seatmap:state", %{step: :overview, section: nil, focus: "room"})
+      refute has_element?(view, ".sp-card")
+      assert has_element?(view, ~s|.sp-levels [aria-current="location"]|, "Balcony 1")
+
+      render_patch(view, preview)
+      render_hook(view, "select_block", %{"id" => "K"})
+      assert_patch(view, path <> "&block=K&step=seats")
+      render_patch(view, preview)
+      assert has_element?(view, ".sp-card", "Block K")
+    end
+
     test "double-tap (open_block) goes straight to the seat step", %{conn: conn} do
       {:ok, view, _html} = live(conn, @path)
       render_hook(view, "open_block", %{"id" => "BC"})
@@ -351,7 +373,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
     render_hook(view, "pick_category", %{"id" => "prime"})
 
     view |> form(".sp-theme", %{"theme" => "daylight"}) |> render_change()
-    assert_patch(view, @path <> "?theme=daylight")
+    assert_patch(view, @path <> "?theme=daylight&category=prime")
     assert has_element?(view, ~s|[data-seat-theme="daylight"]|)
     assert has_element?(view, ".sp-cat.on", "Prime Centre")
     assert has_element?(view, ~s|button[phx-click="view_seats"]:not([disabled])|, "Prime Centre")

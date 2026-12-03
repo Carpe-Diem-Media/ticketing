@@ -38,6 +38,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
        themes: Themes.all(),
        theme: Themes.default(),
        step: :overview,
+       preview?: false,
        category: nil,
        section: nil,
        selected: [],
@@ -49,7 +50,6 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    previous_step = socket.assigns.step
     section = find_section(socket.assigns.venue.sections, params["block"])
     theme = Themes.normalize(params["theme"])
     socket = assign(socket, theme: theme)
@@ -63,8 +63,13 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
          |> toast("Choose a valid seating block")
          |> restore_selection_path()}
 
-      {_step, nil} when overview? and previous_step == :overview ->
-        {:noreply, select_level(socket, params["level"], nil)}
+      {_step, nil} when overview? ->
+        socket |> select_level(params["level"], nil) |> enter_overview(params["category"], nil)
+
+      {"preview", %{available: available} = section} when available > 0 ->
+        socket
+        |> select_level(params["level"], section)
+        |> enter_overview(params["category"], section)
 
       {step, section} ->
         socket
@@ -89,6 +94,40 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     end
   end
 
+  defp enter_overview(socket, category, preview) do
+    blocks = Enum.filter(socket.assigns.sections, &(&1.category == category and &1.available > 0))
+    category = if blocks != [], do: category
+    section = preview || single_category_block(blocks)
+
+    preview? = not is_nil(preview)
+    focus = overview_focus(socket.assigns, section, category, preview?)
+
+    {:noreply,
+     socket
+     |> assign(
+       step: :overview,
+       preview?: not is_nil(preview),
+       section: section,
+       category: category
+     )
+     |> sync(focus)}
+  end
+
+  defp overview_focus(
+         %{step: :overview, section: section, category: category, preview?: preview?},
+         section,
+         category,
+         preview?
+       ),
+       do: nil
+
+  defp overview_focus(_assigns, _section, _category, true), do: "preview"
+  defp overview_focus(_assigns, _section, nil, false), do: "room"
+  defp overview_focus(_assigns, _section, _category, false), do: "category"
+
+  defp single_category_block([section]), do: section
+  defp single_category_block(_sections), do: nil
+
   defp enter_requested_step(socket, "review", %{} = section, true) do
     {:noreply, socket |> assign(section: section) |> change_step(:review)}
   end
@@ -105,23 +144,30 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   defp enter_requested_step(socket, _step, _section, _has_selection?) do
-    {:noreply,
-     socket
-     |> assign(section: nil, category: nil)
-     |> change_step(:overview)}
+    enter_overview(socket, nil, nil)
   end
 
   defp change_step(socket, step) do
     camera_focus = focus(socket.assigns.step, step)
-    socket |> assign(step: step) |> sync(camera_focus)
+    socket |> assign(step: step, preview?: false) |> sync(camera_focus)
   end
 
-  defp restore_selection_path(%{assigns: %{step: :overview}} = socket) do
-    push_patch(socket, to: flow_path(socket, []), replace: true)
+  defp restore_selection_path(socket) do
+    push_patch(socket, to: current_view_path(socket), replace: true)
   end
 
-  defp restore_selection_path(%{assigns: %{step: step, section: %{id: id}}} = socket) do
-    push_patch(socket, to: flow_path(socket, step: step, block: id), replace: true)
+  defp current_view_path(
+         %{assigns: %{step: :overview, preview?: true, section: section}} = socket
+       ) do
+    flow_path(socket, step: :preview, block: section.id, category: socket.assigns.category)
+  end
+
+  defp current_view_path(%{assigns: %{step: :overview, category: category}} = socket) do
+    flow_path(socket, category: category)
+  end
+
+  defp current_view_path(%{assigns: %{step: step, section: section}} = socket) do
+    flow_path(socket, step: step, block: section.id)
   end
 
   defp focus(same, same), do: nil
@@ -153,13 +199,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         {:noreply, toast(socket, "#{category.name} is sold out")}
 
       socket.assigns.category == id ->
-        {:noreply, socket |> assign(category: nil) |> sync("room")}
+        {:noreply, push_patch(socket, to: flow_path(socket, []))}
 
       true ->
-        {:noreply,
-         socket
-         |> assign(category: id, section: section_for_category(socket, id))
-         |> sync("category")}
+        {:noreply, push_patch(socket, to: flow_path(socket, category: id))}
     end
   end
 
@@ -178,7 +221,11 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
       section ->
         category = if socket.assigns.category, do: section.category, else: nil
-        {:noreply, socket |> assign(section: section, category: category) |> sync("peek")}
+
+        {:noreply,
+         push_patch(socket,
+           to: flow_path(socket, step: :preview, block: section.id, category: category)
+         )}
     end
   end
 
@@ -193,10 +240,6 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       nil ->
         {:noreply, socket}
     end
-  end
-
-  def handle_event("go_overview", _params, %{assigns: %{step: :overview}} = socket) do
-    {:noreply, socket |> assign(section: nil, category: nil) |> sync("room")}
   end
 
   def handle_event("go_overview", _params, socket) do
@@ -276,9 +319,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   def handle_event("set_theme", %{"theme" => theme}, socket) do
     socket = assign(socket, theme: Themes.normalize(theme))
-    step = if socket.assigns.step == :overview, do: nil, else: socket.assigns.step
-    block = socket.assigns.section && step && socket.assigns.section.id
-    {:noreply, push_patch(socket, to: flow_path(socket, step: step, block: block), replace: true)}
+    {:noreply, push_patch(socket, to: current_view_path(socket), replace: true)}
   end
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
@@ -410,6 +451,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
     %{
       step: a.step,
+      preview: a.preview?,
       category: a.category,
       section: a.section && a.section.id,
       selected: a.selected,
@@ -434,16 +476,6 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     Enum.filter(assigns.categories, &MapSet.member?(categories, &1.id))
   end
 
-  defp section_for_category(socket, id) do
-    current = socket.assigns.section
-
-    case Enum.filter(socket.assigns.sections, &(&1.category == id and &1.available > 0)) do
-      _ when not is_nil(current) and current.category == id -> current
-      [only] -> only
-      _ -> nil
-    end
-  end
-
   defp category_available(socket, id) do
     socket.assigns.sections |> Enum.filter(&(&1.category == id)) |> Enum.sum_by(& &1.available)
   end
@@ -455,7 +487,14 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     level = overview_level(assigns, opts)
 
     query =
-      [venue: venue, level: level, theme: theme, block: opts[:block], step: opts[:step]]
+      [
+        venue: venue,
+        level: level,
+        theme: theme,
+        block: opts[:block],
+        step: opts[:step],
+        category: opts[:category]
+      ]
       |> Enum.reject(fn {k, v} -> is_nil(v) or (k == :theme and v == Themes.default()) end)
 
     if query == [], do: @base_path, else: @base_path <> "?" <> URI.encode_query(query)
@@ -473,6 +512,9 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp back_path(%{step: :review, section: section} = assigns),
     do: flow_path(assigns, step: :seats, block: section.id)
+
+  defp back_path(%{step: :seats, section: section} = assigns),
+    do: flow_path(assigns, step: :preview, block: section.id)
 
   defp back_path(assigns), do: flow_path(assigns, [])
 
@@ -508,7 +550,12 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     ~H"""
     <div class="sp" data-seat-theme={@theme}>
       <header class="sp-head">
-        <.link :if={@step != :overview} patch={back_path(assigns)} class="sp-back" aria-label="Back">
+        <.link
+          :if={@step != :overview || @preview?}
+          patch={back_path(assigns)}
+          class="sp-back"
+          aria-label="Back"
+        >
           <.icon name="hero-chevron-left" class="size-5" />
         </.link>
         <div class="sp-titles">

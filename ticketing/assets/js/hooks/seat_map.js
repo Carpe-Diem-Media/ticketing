@@ -408,13 +408,14 @@ export const SeatMap = {
     const sec = this.sections[s.section]
     const instant = s.focus === "instant"
     const dur = ms => (instant ? 0 : ms)
-    const target = instant ? {overview: "room", seats: "section", review: "selection"}[s.step] : s.focus
+    const initialOverview = s.preview ? "preview" : s.category ? "category" : "room"
+    const target = instant ? {overview: initialOverview, seats: "section", review: "selection"}[s.step] : s.focus
     switch (target) {
       case "room": this.flyToBox(this.room, 1.02, dur(800)); break
       case "section": if (sec) this.flyToBox(sec.bbox, 1.06, dur(900)); break
       case "selection": if (s.selected.length) this.focusSelected(dur(600)); else if (sec) this.flyToBox(sec.bbox, 1.06, dur(600)); break
-      case "category": this.focusCategory(s.category); break
-      case "peek": if (sec && this.cam.s > this.fitS(sec.bbox, 3.5)) this.flyToBox(sec.bbox, 3.2, 500); break
+      case "category": this.focusCategory(s.category, dur(700)); break
+      case "preview": if (sec) this.flyToBox(sec.bbox, 3.2, dur(500)); break
     }
     if (!stepChanged && blockChanged && s.step === "seats" && s.added_key) {
       this.keepSeatVisible(this.seats.get(s.added_key))
@@ -576,12 +577,12 @@ export const SeatMap = {
     const b = {x: Math.min(...xs) - 110, y: Math.min(...ys) - 110, w: Math.max(...xs) - Math.min(...xs) + 220, h: Math.max(...ys) - Math.min(...ys) + 220}
     return this.flyTo(b.x + b.w / 2, b.y + b.h / 2, Math.min(this.fitS(b, 1), this.geo.seat_width / 40), dur)
   },
-  focusCategory(category) {
+  focusCategory(category, duration) {
     const bs = this.sectionList.filter(s => s.category === category).map(s => s.bbox)
-    if (!bs.length) return this.flyToBox(this.room, 1.02, 600)
+    if (!bs.length) return this.flyToBox(this.room, 1.02, duration)
     const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y))
     const x1 = Math.max(...bs.map(b => b.x + b.w)), y1 = Math.max(...bs.map(b => b.y + b.h))
-    return this.flyToBox({x: x0, y: y0, w: x1 - x0, h: y1 - y0}, 1.12, 700)
+    return this.flyToBox({x: x0, y: y0, w: x1 - x0, h: y1 - y0}, 1.12, duration)
   },
 
   // ---------- gestures: drag, pinch, wheel, tap, double-tap ----------
