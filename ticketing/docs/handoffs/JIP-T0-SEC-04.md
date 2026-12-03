@@ -26,7 +26,7 @@ The direct Ash requirement changed to `~> 3.39`. An owner amendment allowed `.ag
 
 ## Audit and verification evidence
 
-[JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md) lists the eleven advisories found on the previous lock: EEF-CVE-2026-124283, 126333, 135701, 137159, 120299, 133555, 128361, 129344, 126334, 117678 and 120287. The merged-main [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including a clean `mix hex.audit`, and `check_types`. Audit results reflect the feed at that run, not future advisories.
+[JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md#3-security-evidence) lists the eleven advisories found on the previous lock: EEF-CVE-2026-124283, 126333, 135701, 137159, 120299, 133555, 128361, 129344, 126334, 117678 and 120287. The merged-main [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including a clean `mix hex.audit`, and `check_types`. Audit results reflect the feed at that run, not future advisories.
 
 The [implementation PR](https://github.com/Carpe-Diem-Media/ticketing/pull/70) records the focused tests, authority checks, `mix check`, `mix precommit`, Dialyzer and DEV asset build. Its multipart probe reported HTTP 200 for 228 bytes, HTTP 413 for 8,000,224 bytes, then HTTP 200 on a follow-up. The probe used Plug's 8,000,000-byte default limit and a 15-second timeout. A real Swoosh local-adapter email rendered at `/dev/mailbox`.
 
@@ -36,4 +36,4 @@ Independent review initially requested changes and then [passed](https://github.
 
 ## Deferred work and downstream dependencies
 
-Ash SQL 0.9.0, Ecto SQL 3.15, Postgrex 0.23, Elixir/OTP and PostgreSQL changes were outside SEC-04. PostgreSQL 18.7 belongs to JIP-T0-MAINT-02 and [PR #69](https://github.com/Carpe-Diem-Media/ticketing/pull/69). TICK-71 ([PR #64](https://github.com/Carpe-Diem-Media/ticketing/pull/64)) and TICK-72 were blocked on SEC-04. Their owners must verify current dependency state, freshness and applicable checks before advancing them. MAINT-02 implementation proceeds on this baseline. Plane state was not independently checked for this documentation record.
+Ash SQL 0.9.0, Ecto SQL 3.15, Postgrex 0.23, Elixir/OTP and PostgreSQL changes were outside SEC-04. PostgreSQL 18.7 belongs to JIP-T0-MAINT-02 and [PR #69](https://github.com/Carpe-Diem-Media/ticketing/pull/69). TICK-71 ([PR #64](https://github.com/Carpe-Diem-Media/ticketing/pull/64)) and TICK-72 were blocked on SEC-04. Their owners must verify current dependency state, freshness and applicable checks before advancing them. The MAINT-02 planning packet uses this verified SEC-04 baseline. MAINT-02 execution remains subject to its own approval and readiness gate. Plane state was not independently checked for this documentation record.

@@ -39,7 +39,7 @@ JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26
 
 The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved in SEC-03. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
 
-SEC-04 updated seven packages to address the eleven advisories listed in [JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md). Post-merge [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including `mix hex.audit`, and `check_types` on `736dae4843810c9b95b728d5d267e7a4e1e92ecb`. This is historical audit evidence, not a claim about future advisory feeds. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for runtime evidence and accepted dashboard limitation.
+SEC-04 updated seven packages to address the eleven advisories listed in [JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md#3-security-evidence). Post-merge [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including `mix hex.audit`, and `check_types` on `736dae4843810c9b95b728d5d267e7a4e1e92ecb`. This is historical audit evidence, not a claim about future advisory feeds. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for runtime evidence and accepted dashboard limitation.
 
 ## Security runtime evidence
 
