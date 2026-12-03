@@ -11,6 +11,13 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   bootstrap:
     runs-on: ubuntu-24.04
@@ -121,9 +128,12 @@ jobs:
       - name: Install and set up the application
         working-directory: ticketing
         run: mix setup
+      - name: Audit application dependencies
+        working-directory: ticketing
+        run: mix hex.audit
       - name: Run application verification
         working-directory: ticketing
-        run: mix check
+        run: mix check.ci
       - name: Verify partitioned TEST database on PostgreSQL 18
         working-directory: ticketing
         env:
@@ -188,6 +198,32 @@ jobs:
       - name: Fetch application dependencies
         working-directory: ticketing
         run: mix deps.get
+      - name: Locate Dialyzer cache files
+        id: plt
+        working-directory: ticketing
+        run: |
+          echo "mix_home=$(elixir -e 'IO.write(Mix.Utils.mix_home())')" >> "$GITHUB_OUTPUT"
+          echo "key=dialyzer-v1-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS}-test-$PLT_INPUTS" >> "$GITHUB_OUTPUT"
+        env:
+          PLT_INPUTS: ${{ hashFiles('.tool-versions', 'ticketing/mix.lock', 'ticketing/mix.exs', 'ticketing/config/**/*.exs') }}
+      - name: Restore Dialyzer PLTs
+        id: restore_plt
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ steps.plt.outputs.mix_home }}/dialyxir_*.plt
+            ticketing/_build/test/dialyxir_*.plt
+            ticketing/_build/test/dialyxir_*.plt.hash
+          key: ${{ steps.plt.outputs.key }}
       - name: Run Dialyzer
         working-directory: ticketing
         run: mix check.types
+      - name: Save Dialyzer PLTs from main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore_plt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.plt.outputs.mix_home }}/dialyxir_*.plt
+            ticketing/_build/test/dialyxir_*.plt
+            ticketing/_build/test/dialyxir_*.plt.hash
+          key: ${{ steps.plt.outputs.key }}

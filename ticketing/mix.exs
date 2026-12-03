@@ -32,6 +32,7 @@ defmodule Ticketing.MixProject do
     [
       preferred_envs: [
         {:check, :test},
+        {:"check.ci", :test},
         {:"check.types", :test},
         {:precommit, :test}
       ]
@@ -120,6 +121,18 @@ defmodule Ticketing.MixProject do
   #
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
+    usage_rules_check = "cmd env MIX_ENV=dev mix usage_rules.sync --check"
+
+    verification_checks = [
+      "format --check-formatted",
+      "compile --warnings-as-errors",
+      "ash.codegen --check",
+      "contract.authority",
+      "test",
+      "credo --strict",
+      "sobelow --private --exit Medium"
+    ]
+
     [
       setup: [
         "deps.get",
@@ -151,18 +164,11 @@ defmodule Ticketing.MixProject do
         "esbuild ticketing --minify",
         "phx.digest"
       ],
-      check: [
-        "cmd env MIX_ENV=dev mix usage_rules.sync --check",
-        "hex.audit",
-        "format --check-formatted",
-        "compile --warnings-as-errors",
-        "ash.codegen --check",
-        "contract.authority",
-        "test",
-        "credo --strict",
-        "sobelow --private --exit Medium",
-        "cmd env MIX_ENV=dev mix assets.build"
-      ],
+      check:
+        [usage_rules_check, "hex.audit"] ++
+          verification_checks ++
+          ["cmd env MIX_ENV=dev mix assets.build"],
+      "check.ci": [usage_rules_check | verification_checks],
       "check.types": ["dialyzer --format short"],
       precommit: [
         "cmd env MIX_ENV=dev mix usage_rules.sync --check",
