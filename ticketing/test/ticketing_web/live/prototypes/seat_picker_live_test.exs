@@ -127,6 +127,24 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       assert has_element?(view, ".sp-chip")
     end
 
+    test "keeps review and selected seats when a block URL is invalid", %{view: view} do
+      [seat | _] = free_seats("SL")
+      render_hook(view, "toggle_seat", %{"key" => seat.key})
+      render_hook(view, "review", %{})
+      assert_patch(view, @path <> "?block=SL&step=review")
+
+      for query <- ["block=bogus&step=seats", "step=review", "block%5Bid%5D=SL&step=seats"] do
+        render_patch(view, @path <> "?" <> query)
+        assert_patch(view, @path <> "?block=SL&step=review")
+        assert has_element?(view, ".sp-lines", seat.label)
+      end
+
+      render_patch(view, @path)
+      assert has_element?(view, "h2", "Choose your seats")
+      render_patch(view, @path <> "?block=SL&step=seats")
+      refute has_element?(view, ".sp-chip")
+    end
+
     test "offers keyboard-operable wheelchair selection with server-owned pressed state", %{
       view: view
     } do
@@ -193,6 +211,17 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
   test "review without a selection falls back to the seat step", %{conn: conn} do
     assert {:error, {:live_redirect, %{to: @path <> "?block=PC&step=seats"}}} =
              live(conn, @path <> "?block=PC&step=review")
+  end
+
+  test "switching themes keeps the highlighted category and block", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @path)
+    render_hook(view, "pick_category", %{"id" => "prime"})
+
+    view |> form(".sp-theme", %{"theme" => "daylight"}) |> render_change()
+    assert_patch(view, @path <> "?theme=daylight")
+    assert has_element?(view, ~s|[data-seat-theme="daylight"]|)
+    assert has_element?(view, ".sp-cat.on", "Prime Centre")
+    assert has_element?(view, ~s|button[phx-click="view_seats"]:not([disabled])|, "Prime Centre")
   end
 
   test "themes switch via the picker and unknown themes fall back", %{conn: conn} do

@@ -51,16 +51,23 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     current = socket.assigns.section
 
     has_selection? = socket.assigns.selected != []
+    overview? = not Map.has_key?(params, "block") and not Map.has_key?(params, "step")
 
     case {params["step"], section} do
+      {_step, nil} when has_selection? and not overview? ->
+        {:noreply,
+         socket
+         |> toast("Choose a valid seating block")
+         |> restore_selection_path()}
+
+      {_step, nil} when overview? and previous_step == :overview ->
+        {:noreply, socket}
+
       {_step, %{id: id}} when has_selection? and id != current.id ->
         {:noreply,
          socket
          |> toast("Clear your seats before switching blocks")
-         |> push_patch(
-           to: flow_path(socket, step: previous_step, block: current.id),
-           replace: true
-         )}
+         |> restore_selection_path()}
 
       {"review", %{} = section} when has_selection? ->
         {:noreply,
@@ -87,6 +94,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
          |> assign_selection([])
          |> sync(focus(previous_step, :overview))}
     end
+  end
+
+  defp restore_selection_path(%{assigns: %{step: step, section: %{id: id}}} = socket) do
+    push_patch(socket, to: flow_path(socket, step: step, block: id), replace: true)
   end
 
   defp enter_section(socket, section) do

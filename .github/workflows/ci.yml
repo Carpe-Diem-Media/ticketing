@@ -155,10 +155,24 @@ jobs:
         run: |
           mix assets.build
           routes="$(mix phx.routes)"
-          if [[ "$routes" == *"/dev/prototypes/seat-picker"* ]] ||
-            grep -Eq 'Auditorium seating plan|seatmap:state' priv/static/assets/js/app.js ||
-            grep -q 'data-seat-theme' priv/static/assets/css/app.css; then
-            echo "Seat picker route or assets found in the production build"
+          js=priv/static/assets/js/app.js
+          css=priv/static/assets/css/app.css
+          for asset in "$js" "$css"; do
+            if [[ ! -f "$asset" || ! -r "$asset" || ! -s "$asset" ]]; then
+              echo "Production asset is missing, unreadable or empty: $asset"
+              exit 1
+            fi
+          done
+
+          if [[ "$routes" == *"/dev/prototypes/seat-picker"* ]]; then
+            echo "Seat picker route found in the production build"
+            exit 1
+          fi
+          if grep -E 'Auditorium seating plan|seatmap:state|data-seat-theme' "$js" "$css" >/dev/null; then
+            echo "Seat picker assets found in the production build"
+            exit 1
+          elif [[ $? -ne 1 ]]; then
+            echo "Could not scan the production assets"
             exit 1
           fi
 
