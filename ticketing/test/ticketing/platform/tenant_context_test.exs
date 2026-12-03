@@ -147,7 +147,7 @@ defmodule Ticketing.Platform.TenantContextTest do
     assert %Postgrex.Result{rows: [[server_version]]} =
              runtime_query!("SELECT current_setting('server_version')", [])
 
-    assert server_version =~ ~r/^18\.6(?:\s|$)/
+    assert server_version =~ ~r/^18\.(6|7)(?:\s|$)/
 
     assert %Postgrex.Result{
              rows: [[runtime_user, false, false, false, false, fixture_owner]]

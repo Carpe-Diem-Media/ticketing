@@ -118,7 +118,7 @@ Every agent-authored change under `ticketing/` or to application/runtime configu
 
 The handoff MUST include the PR number/URL, final head SHA, exact changed files, verification evidence and any remaining warnings/blockers. Local verification alone does not complete the ticket.
 
-The coding agent MUST leave the PR open for independent exact-diff review and required CI. Do not self-merge unless the user explicitly authorizes that specific merge.
+The coding agent MUST leave the PR open for independent exact-diff review and required CI. Merge authority follows root `AGENTS.md` and `planning/WORKFLOW.md`.
 
 ### Domain behavior
 
