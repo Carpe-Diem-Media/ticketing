@@ -178,6 +178,26 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
     end
   end
 
+  test "priv registry matches the authoritative artifact" do
+    priv = Application.app_dir(:ticketing, "priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json")
+
+    assert :crypto.hash(:sha256, File.read!(priv)) ==
+             :crypto.hash(:sha256, File.read!(@evt1_path))
+  end
+
+  test "rejects non-JSON data and structs" do
+    assert {:ok, archived} = EventDescriptor.register(descriptor(@archived_type), @registry)
+
+    payload = %{
+      "event_id" => "event-0001",
+      "version" => 3,
+      "archived_at_utc" => {:unsupported, 0}
+    }
+
+    assert {:error, :ERR_VALIDATION} = EventDescriptor.digests(archived, @context, ~D[2026-12-03])
+    assert {:error, :ERR_VALIDATION} = EventDescriptor.digests(archived, @context, payload)
+  end
+
   test "fails closed when the installed artifact is missing or altered" do
     root = Path.join(System.tmp_dir!(), "tick71-registry-#{System.unique_integer([:positive])}")
     source_path = Path.join(root, "ticketing/lib/ticketing/outbox/event_descriptor.ex")
@@ -196,15 +216,22 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
         global: false
       )
 
+    source =
+      String.replace(
+        source,
+        "Application.app_dir(:ticketing, \"priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json\")",
+        inspect(artifact_path)
+      )
+
     [{isolated, _}] = Code.compile_string(source, source_path)
 
-    assert {:error, :EVT_INVALID_TYPE} =
+    assert {:error, :ERR_INTERNAL} =
              isolated.register(descriptor(@published_type), @registry)
 
     File.mkdir_p!(Path.dirname(artifact_path))
     File.write!(artifact_path, Jason.encode!(@registry))
 
-    assert {:error, :EVT_INVALID_TYPE} =
+    assert {:error, :ERR_INTERNAL} =
              isolated.register(descriptor(@published_type), @registry)
   end
 

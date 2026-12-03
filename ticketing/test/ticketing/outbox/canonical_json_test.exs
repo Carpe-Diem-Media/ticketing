@@ -12,6 +12,10 @@ defmodule Ticketing.Outbox.CanonicalJSONTest do
            |> Jason.decode!()
            |> get_in(["crypto_primitives", "canonical_json", "conformance_vectors"])
 
+  test "sorts object keys by UTF-16 code units" do
+    assert {:ok, ~s({"💩":1,"":2})} = CanonicalJSON.encode(%{"" => 2, "💩" => 1})
+  end
+
   test "matches the installed SEC-1 JCS vectors byte-for-byte and by SHA-256" do
     assert Enum.map(@vectors, & &1["id"]) ==
              Enum.map(1..10, &"JCS-#{String.pad_leading(to_string(&1), 4, "0")}")

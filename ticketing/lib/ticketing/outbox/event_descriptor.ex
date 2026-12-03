@@ -10,10 +10,6 @@ defmodule Ticketing.Outbox.EventDescriptor do
 
   alias Ticketing.Outbox.CanonicalJSON
 
-  @evt1_contract_path Path.expand(
-                        "../../../../authority/contracts/EVT-1/extracted/EVT-1_Contract_v3.0.0.json",
-                        __DIR__
-                      )
   @evt1_sha256 "8c49bdee785f70cd26cece299f7251a854eaa7c2de4ca34fe2904a48024db0bf"
 
   @registry_sha_pattern "^[0-9a-f]{64}$"
@@ -57,12 +53,13 @@ defmodule Ticketing.Outbox.EventDescriptor do
         }
 
   @doc "Validates static descriptor facts against the installed EVT-1 contract."
-  @spec register(map(), map()) :: {:ok, t()} | {:error, :EVT_INVALID_TYPE}
+  @spec register(map(), map()) :: {:ok, t()} | {:error, :EVT_INVALID_TYPE | :ERR_INTERNAL}
   def register(descriptor, evt1) when is_map(descriptor) and is_map(evt1) do
     with {:ok, installed} <- installed_evt1(),
          true <- evt1 === installed do
       register_installed(descriptor, installed)
     else
+      {:error, :ERR_INTERNAL} = error -> error
       _ -> {:error, :EVT_INVALID_TYPE}
     end
   end
@@ -72,13 +69,13 @@ defmodule Ticketing.Outbox.EventDescriptor do
   @doc "Returns lowercase SHA-256 dedupe and ordering identities for an event."
   @spec digests(t(), map(), map()) ::
           {:ok, %{dedupe_key_sha256: binary(), ordering_key_sha256: binary()}}
-          | {:error, :EVT_INVALID_TYPE | :EVT_CONTEXT_MISSING | :ERR_VALIDATION}
+          | {:error, :EVT_INVALID_TYPE | :EVT_CONTEXT_MISSING | :ERR_VALIDATION | :ERR_INTERNAL}
   def digests(%__MODULE__{} = descriptor, context, payload)
       when is_map(context) and is_map(payload) do
     with :ok <- validate_registered_descriptor(descriptor),
+         :ok <- validate_payload(descriptor, payload),
          :ok <- validate_field_aliases(context, payload),
          :ok <- validate_context(descriptor, context),
-         :ok <- validate_payload(descriptor, payload),
          {:ok, ordered_dedupe_fields} <-
            ordered_values(descriptor.dedupe_key_fields, context, payload),
          {:ok, ordered_fields} <- ordered_values(descriptor.ordering_key_fields, context, payload),
@@ -95,12 +92,15 @@ defmodule Ticketing.Outbox.EventDescriptor do
   def digests(%__MODULE__{}, _context, _payload), do: {:error, :EVT_CONTEXT_MISSING}
 
   defp installed_evt1 do
-    with {:ok, contents} <- File.read(@evt1_contract_path),
+    with {:ok, contents} <-
+           File.read(
+             Application.app_dir(:ticketing, "priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json")
+           ),
          @evt1_sha256 <- :crypto.hash(:sha256, contents) |> Base.encode16(case: :lower),
          {:ok, registry} when is_map(registry) <- Jason.decode(contents) do
       {:ok, registry}
     else
-      _ -> {:error, :EVT_INVALID_TYPE}
+      _ -> {:error, :ERR_INTERNAL}
     end
   end
 
@@ -126,6 +126,7 @@ defmodule Ticketing.Outbox.EventDescriptor do
          {:ok, ^descriptor} <- register_installed(descriptor_fields, installed) do
       :ok
     else
+      {:error, :ERR_INTERNAL} = error -> error
       _ -> {:error, :EVT_INVALID_TYPE}
     end
   end
@@ -321,7 +322,8 @@ defmodule Ticketing.Outbox.EventDescriptor do
   end
 
   defp validate_payload(descriptor, payload) do
-    if Enum.all?(descriptor.required_data_keys, &match?({:ok, _}, fetch_field(payload, &1))) do
+    if not is_struct(payload) and match?({:ok, _}, CanonicalJSON.encode(payload)) and
+         Enum.all?(descriptor.required_data_keys, &match?({:ok, _}, fetch_field(payload, &1))) do
       :ok
     else
       {:error, :ERR_VALIDATION}
