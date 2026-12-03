@@ -196,6 +196,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     {:noreply, socket |> toggle_seat(seat) |> sync(nil)}
   end
 
+  def handle_event("clear_selection", _params, %{assigns: %{step: :seats}} = socket) do
+    {:noreply, socket |> assign_selection([]) |> sync(nil)}
+  end
+
   def handle_event("remove_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
     {:noreply, socket |> assign_selection(List.delete(socket.assigns.selected, key)) |> sync(nil)}
   end
@@ -583,6 +587,14 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         {seat_chip(seat)} <em>✕</em>
       </button>
     </div>
+    <button
+      type="button"
+      class="sp-clear"
+      phx-click="clear_selection"
+      disabled={@selected == []}
+    >
+      Clear all seats
+    </button>
     <div class="sp-legend" style={"--c: var(--c-#{@section.category})"}>
       <span><i class="dot avail"></i>Available</span>
       <span><i class="dot yours"></i>Yours</span>

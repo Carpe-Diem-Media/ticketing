@@ -87,6 +87,19 @@ defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
       assert has_element?(view, ".sp-total b", "R#{b.price}")
     end
 
+    test "clears every selected seat and keeps the current block", %{view: view} do
+      [first, second | _] = free_seats("SL")
+      assert has_element?(view, ~s|button[phx-click="clear_selection"][disabled]|)
+      for seat <- [first, second], do: render_hook(view, "toggle_seat", %{"key" => seat.key})
+
+      view |> element("button", "Clear all seats") |> render_click()
+      assert_push_event(view, "seatmap:state", %{section: "SL", step: :seats, selected: []})
+      assert has_element?(view, "h2", "Stalls Left")
+      assert has_element?(view, ".sp-total b", "R0")
+      assert has_element?(view, ~s|button[phx-click="review"][disabled]|)
+      refute has_element?(view, ".sp-chips button")
+    end
+
     test "rejects taken seats", %{view: view} do
       seat = sold_seat("SL")
       render_hook(view, "toggle_seat", %{"key" => seat.key})

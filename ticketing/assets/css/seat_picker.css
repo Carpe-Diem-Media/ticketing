@@ -101,7 +101,9 @@
 :where(.sp) .sp-qty button { width: 40px; height: 40px; border-radius: 10px; background: var(--sp-panel2); font-size: 20px; }
 :where(.sp) .sp-qty span { min-width: 24px; text-align: center; font-weight: 700; }
 :where(.sp) .sp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-:where(.sp) .sp-chip { display: flex; align-items: center; gap: 8px; background: var(--sp-panel2); border-radius: 10px; padding: 8px 12px; font-size: 13px; min-height: 40px; }
+:where(.sp) .sp-chip, :where(.sp) .sp-clear { display: flex; align-items: center; gap: 8px; background: var(--sp-panel2); border-radius: 10px; padding: 8px 12px; font-size: 13px; min-height: 40px; }
+:where(.sp) .sp-clear { margin-top: 8px; }
+:where(.sp) .sp-clear:disabled { background: var(--sp-panel); color: var(--sp-muted); cursor: not-allowed; }
 :where(.sp) .sp-chip em { font-style: normal; color: var(--sp-muted); }
 :where(.sp) .sp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--sp-muted); margin-top: 12px; }
 :where(.sp) .sp-legend span { display: flex; align-items: center; gap: 8px; }
