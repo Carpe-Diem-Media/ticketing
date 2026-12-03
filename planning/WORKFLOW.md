@@ -2,7 +2,7 @@
 
 ## Status and purpose
 
-This document defines the repository-native operating protocol for collaboration between the user, planning/architecture agents, implementation agents, ChatGPT acting as the independent control tower, Plane, and GitHub.
+This document defines the repository-native operating protocol for collaboration between the user, planning/architecture agents, implementation agents, the owner-designated orchestrator acting as the control tower, Plane, and GitHub.
 
 It is **process governance**, not canonical product authority. It does not create or override Ticketing product/domain semantics.
 
@@ -29,7 +29,7 @@ The user is the final human authority for:
 
 - explicit semantic approval of a JIP and any material amendment to it;
 - accepting a derived spec when one is used;
-- authorizing merges after independent review;
+- authorizing owner-only decisions and exceptions listed in Merge authority;
 - authorizing destructive, exceptional, or otherwise explicitly user-gated operations.
 
 A user-approved JIP is the implementation-planning authority for its increment, subordinate to canonical contracts, ROADMAP, and the active tracer.
@@ -60,9 +60,9 @@ The planning agent MUST NOT:
 - reinterpret stale authority, tracer, scope, or locked decisions;
 - begin product implementation while the planning packet is still awaiting independent review.
 
-### ChatGPT control tower
+### Orchestrator control tower
 
-ChatGPT acts as the **independent challenger, reviewer, readiness gate, and PR gate**.
+The owner-designated orchestrator, currently Claude Opus, is the sole operational Master Gate. It challenges planning and gates readiness and PRs. A fresh independent reviewer who is not the author, GPT-6.2 Sol by default, reviews each PR candidate. ChatGPT may provide additional review when the owner asks.
 
 The control tower owns:
 
@@ -71,7 +71,7 @@ The control tower owns:
 - fidelity review of JIP/spec against canonical authority and the active tracer;
 - review of `to-tickets` decomposition, dependencies, scope, non-goals, tests, and documentation impact;
 - readiness review before the first implementation child becomes `READY`;
-- independent exact-head PR review;
+- personally inspecting the complete exact PR diff and independently verifying authority, JIP, spec and Plane item, with a fresh non-author exact-head review;
 - verification of fresh CI and exact merged `main` state;
 - final closeout review where required by the JIP/Plane graph.
 
@@ -106,7 +106,7 @@ The implementation agent MUST NOT:
 - widen scope beyond its READY item;
 - silently add or upgrade dependencies;
 - bypass locked Ash/tenancy/RLS/transaction rules;
-- merge its own PR without the independent review and user merge gate.
+- merge its own PR, self-certify independent review, override blocking findings, approve canonical semantics, or bypass the Master Gate.
 
 ### Plane
 
@@ -149,13 +149,13 @@ For material product/domain work, use this sequence unless a higher-authority ru
 12. Plane reconciliation
 13. Planning PR
 14. Independent control-tower planning review
-15. User merge authorization
+15. Mandatory merge gate and orchestrator merge under standing delegation
 16. Post-merge main verification
 17. First dependency-clear child may become READY
 18. Implement exactly one READY item with TDD
 19. Implementation PR
 20. Independent exact-head control-tower review
-21. User merge authorization
+21. Mandatory merge gate and orchestrator merge under standing delegation
 22. Post-merge main verification
 23. Advance the next dependency-clear item
 24. Final docs/handoff/closeout review
@@ -281,7 +281,7 @@ The planning agent stops after opening the PR and reconciling Plane.
 
 The control tower independently reviews the exact PR head and returns `PASS` or `CHANGES REQUIRED`.
 
-The user authorizes the merge after a control-tower PASS.
+The orchestrator may merge under the standing delegation only after the mandatory merge gate passes.
 
 ## Stage 7 — Post-merge readiness gate
 
@@ -296,7 +296,7 @@ The control tower re-verifies:
 - Plane dependency state;
 - absence of a new blocker or authority gap.
 
-Only then may the first genuinely dependency-clear implementation child move to `READY`.
+Only then may the orchestrator promote the first genuinely dependency-clear implementation child to `READY`.
 
 The `[JIP]` parent should reflect the current execution phase according to the project workflow, but parent state never makes blocked children executable.
 
@@ -344,11 +344,7 @@ The control tower independently reviews:
 - fresh exact-head CI;
 - unresolved blockers, discoveries, or authority gaps.
 
-A passing implementation review may result in `READY FOR MERGE AUTHORIZATION`.
-
-It does not itself authorize the merge.
-
-The user retains merge authorization.
+A passing implementation review alone does not authorize merge. The orchestrator applies the mandatory merge gate and standing delegation below.
 
 ## Stage 10 — Post-merge verification and progression
 
@@ -409,19 +405,21 @@ Nonmaterial reference movement does not automatically stale a packet when the re
 
 ## Merge authority
 
-No agent should assume that passing tests or receiving a review PASS means it may merge.
+On 2026-12-03 the owner granted Claude Opus, as Development Orchestrator and sole operational Master Gate, standing authorization to manage and prioritize Plane, delegate planning, implementation, testing and review to specialists, approve or reject candidates, formally approve PRs where GitHub permits, merge eligible PRs, reconcile merged main, close completed tickets and JIPs, and continue the loop. The owner may revoke or narrow this delegation at any time.
 
-The default Ticketing merge gate is:
+The mandatory merge gate requires all of the following:
 
-```text
-fresh exact-head evidence
-→ independent control-tower PASS
-→ explicit user merge authorization
-→ merge
-→ post-merge main verification
-```
+- Approved scope and governing authority and decisions are current, and blocking dependencies are resolved.
+- A fresh independent GPT-6.2 Sol review by a non-author is complete; blocking findings are resolved and independently re-verified.
+- The orchestrator personally inspected the complete exact PR diff and independently verified governing authority, JIP, spec and Plane ticket.
+- All required CI checks are green for the exact candidate, and required tests, security audits, migration and generated-code checks pass.
+- The candidate is mergeable against current main, with no unresolved security, authority, correctness or integration blocker. Documentation obligations are satisfied or explicitly tracked for post-merge closeout.
 
-If the user delegates a narrower merge authority for a specific task, that delegation must be explicit and must not override higher repository or product authority.
+Green CI or a clean subagent review alone is not approval. If the head changes, or main advances in a way that invalidates the candidate, re-verify. Never bypass branch protection, required checks or required approvals.
+
+For an eligible merge, the orchestrator moves Plane to Ready to Merge, records the review outcome and reviewed SHA, formally approves on GitHub where permitted, moves Plane to Merging, and merges with the head SHA pinned using the approved strategy. It verifies the resulting main SHA and post-merge CI, completes documentation and handoff, records evidence in Plane, moves the item to Done when its DoD is met, and promotes the next eligible item.
+
+The standing delegation satisfies owner authorization for in-scope routine merges only. The owner retains decisions on new or materially changed JIP approval, canonical contracts and business semantics, unresolved material authority gaps, material architecture outside approved scope, destructive infrastructure or data operations, production deployments, credential rotation and protected operational changes, genuine blockers outside delegated authority, and any exception to a required check, including merging with a red required check. Subagents cannot self-approve, certify their own work as independently reviewed, override blocking findings, approve canonical semantics, merge their own work, or bypass the Master Gate.
 
 ## Completion
 

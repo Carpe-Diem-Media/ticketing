@@ -84,20 +84,22 @@ For material work, preserve these role boundaries:
 
 - the **planning/architecture agent** authors and reconciles freshness evidence, `grill-with-docs`, decision classifications, draft JIPs, derivative specs, `to-tickets`, Plane planning state, and planning PRs;
 - the planning agent MUST NOT self-approve a JIP/spec, self-authorize implementation readiness, silently resolve an authority gap, or begin product implementation while its packet is awaiting independent review;
-- **ChatGPT acting as the control tower** independently challenges/reviews planning, re-verifies freshness, reviews JIP/spec fidelity and Plane decomposition, gates readiness, independently reviews exact PR heads and fresh CI, and verifies merged `main` before downstream progression;
-- the **user** remains the explicit semantic/JIP approval authority and the default merge-authorization authority;
+- **the owner-designated orchestrator**, currently Claude Opus, is the sole operational Master Gate. It challenges planning, verifies freshness, JIP/spec fidelity and Plane decomposition, gates readiness, personally inspects the exact PR diff and CI, and verifies merged `main`. A fresh independent non-author reviewer, GPT-6.2 Sol by default, reviews each candidate; ChatGPT may additionally review when the owner asks;
+- the **user** remains the explicit semantic/JIP approval authority and retains the owner-only decisions in `planning/WORKFLOW.md`. The recorded standing delegation authorizes in-scope routine merges when all gates pass;
 - the **implementation agent** executes exactly one approved dependency-clear `READY` work item at a time and returns a PR/evidence packet for independent review;
 - **Plane** is the execution ledger only and never semantic authority;
 - verified GitHub **`main`** is the durable accepted repository baseline for freshness and post-merge checks.
 
-The default merge gate is:
+The mandatory merge gate is:
 
 ```text
-fresh exact-head evidence
-→ independent control-tower PASS
-→ explicit user merge authorization
-→ merge
-→ post-merge main verification
+current authority, approved scope and resolved dependencies
+→ fresh independent non-author review and re-verification of resolved blockers
+→ orchestrator exact-diff, authority, JIP, spec and Plane inspection
+→ required exact-candidate CI, tests, security, migration and generated-code checks pass
+→ mergeable against current main, no unresolved blocker, documentation obligations satisfied or tracked
+→ orchestrator merge under standing delegation (owner approval for owner-only decisions)
+→ post-merge main and CI verification, documentation and Plane closeout
 ```
 
 A planning agent may produce a `DRAFT` JIP, but only explicit user acceptance makes it `APPROVED`. Material changes to an approved JIP require re-Grill/reapproval as applicable.
@@ -325,7 +327,7 @@ Agents MUST NOT:
 - bypass the PR because a change is small or mechanical;
 - mark a repository-changing Plane work item `Done` before a PR exists and required review/completion evidence is satisfied;
 - unblock dependent work merely because local implementation is finished when the current ticket still requires PR review/merge evidence;
-- merge their own PR unless the user explicitly authorizes that specific merge.
+- merge their own PR; the designated orchestrator alone may merge under the standing delegation and mandatory gate.
 
 Before merge, the final PR head MUST have applicable fresh CI/check evidence and independent review of the exact final diff. If the PR head changes materially after review, rerun the applicable checks and refresh review before merge.
 
