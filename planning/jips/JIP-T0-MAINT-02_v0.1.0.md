@@ -43,7 +43,7 @@ The active T0 tracer is tenant-scoped GA pending sale. Merged T0-01 Identity and
 
 ## 3. Security applicability
 
-PostgreSQL released 18.7 on 2026-11-12. It remains the current minor release on the supported 18.x line as of this assessment. CI pins `postgres:18.6-alpine`. The constrained workstation TEST connection independently returned PostgreSQL 18.6 and confirmed that its role lacks superuser, database creation, role creation and RLS bypass privileges. That confirms the earlier 2026-12-03 assessment on TICK-69. Workstation DEV and deployed versions remain **UNKNOWN**. [Upstream release notes](https://www.postgresql.org/docs/release/18.7/) and [supported versions](https://www.postgresql.org/support/versioning/).
+PostgreSQL released 18.7 on 2026-11-12. It remains the current minor release on the supported 18.x line as of this assessment. CI pins `postgres:18.6-alpine`. The constrained workstation TEST connection independently returned PostgreSQL 18.6 and confirmed that its role lacks superuser, database creation, role creation and RLS bypass privileges. That confirms the earlier 2026-12-03 assessment on TICK-69. `devcore-project doctor` reported server version 180006 (PostgreSQL 18.6) for its authenticated workstation DEV connection on 2026-12-03; no DEV query was run. Deployed versions remain **UNKNOWN**. [Upstream release notes](https://www.postgresql.org/docs/release/18.7/) and [supported versions](https://www.postgresql.org/support/versioning/).
 
 - **Applicable to planned outbox writes.** CVE-2026-120154 affects RLS row visibility during `INSERT ... ON CONFLICT`. The runtime grant code gives SELECT, INSERT and UPDATE on application tables (`ticketing/lib/ticketing/platform/database_privileges.ex:38–45`). The tracked application and migrations contain no explicit upsert path at this pin. The approved T0-02A design calls for Ash upserts for dedupe reservation and stream allocation in §8.2 and §8.3. That makes the fix relevant to the pending work. Application exploitability has not been established. [PostgreSQL advisory](https://www.postgresql.org/support/security/CVE-2026-120154/).
 - **Applicable to reachable 18.6 listeners.** CVE-2026-116322 can restart the server before authentication. Reachability outside the intended CI and workstation boundaries remains an owner inventory question. [PostgreSQL advisory](https://www.postgresql.org/support/security/CVE-2026-116322/).
@@ -60,7 +60,7 @@ Keeping 18.6 would leave the known fixes outside CI and defer the security prere
 
 ## 5. Baseline reference inventory
 
-Inventory from `git grep -nI -F '18.6' origin/main --`. Line numbers refer to the pinned main SHA. Repeat the search on the implementation base after SEC-04 and any merged CI changes. Tracked `.devcore/` has zero matches.
+Inventory from `git grep -nI -F '18.6' <sha> --`. Line numbers refer to the drafting main `dedb26f` (55 matches). The refreshed main `736dae4` has 56 matches: the only addition is `planning/jips/JIP-T0-SEC-04_v0.1.0.md:127`, a historical record to retain, and every line number below is unchanged. Repeat the search on the implementation base after any further merged changes, including CI changes. Tracked `.devcore/` has zero matches.
 
 **Must change in the baseline implementation**
 
@@ -69,7 +69,7 @@ Inventory from `git grep -nI -F '18.6' origin/main --`. Line numbers refer to th
 
 **Derived docs to update against verified merged main**
 
-- `ticketing/docs/platform/database.md:17,18,19` updates CI and distinguishes the approved baseline from observed workstation versions. Record DEV as unknown until confirmed. Cite TEST evidence or the approved skew record.
+- `ticketing/docs/platform/database.md:17,18,19` updates CI and distinguishes the approved baseline from observed workstation versions. Record the observed DEV and TEST versions separately with their evidence source (§11), or cite the approved skew record.
 - `ticketing/docs/platform/testing-and-quality-gates.md:25` updates current CI mechanics. Lines `103,105,107,124,127,129,140` record historical test evidence at 18.6. Preserve the reported versions and results. Add the new exact-run evidence separately, using the final workflow if #67 lands.
 
 **Historical records to retain**
@@ -115,11 +115,11 @@ SEC-04 scope is owner-approved ([PR #66](https://github.com/Carpe-Diem-Media/tic
 
 **Sequencing.** No CI exception applies to this planning PR. It merges only with green exact-head CI on a base that includes the SEC-04 implementation, after fresh independent review. The implementation PR also requires green exact-head CI.
 
-The owner's draft [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) edits `.github/workflows/ci.yml`. Rebase the MAINT-02 implementation onto updated main as competing changes land. If #67 lands first, carry its workflow forward through the SEC-04 prerequisite. If #67 lands later, refresh the implementation branch and verify that leaner CI still supplies all §9 evidence. Any changed base or head needs fresh review and CI.
+The owner's draft [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) edits `.github/workflows/ci.yml`. Rebase the MAINT-02 implementation onto updated main as competing changes land. SEC-04 has already merged (§2). If #67 lands first, build the implementation on its workflow. If #67 lands later, refresh the implementation branch and verify that leaner CI still supplies all §9 evidence. Any changed base or head needs fresh review and CI.
 
 Plane currently shows TICK-69 and TICK-73 in Planning, with TICK-69 natively blocking TICK-73. After independent review and owner approval:
 
-1. Use TICK-69 as the JIP parent and preserve its discovery evidence. Create one non-READY implementation child under it for the CI pin, active baseline and §9 verification. The child is natively `blocked_by` the SEC-04 implementation child once that item exists. Confirm the existing items and native edges before writing changes. Keep the child non-READY until the merged SEC-04 evidence and applicable planning gates pass.
+1. Use TICK-69 as the JIP parent and preserve its discovery evidence. Create one non-READY implementation child under it for the CI pin, active baseline and §9 verification. The child is natively `blocked_by` the SEC-04 implementation child, TICK-81, until TICK-81 reaches Done. TICK-81 merged at `736dae4` and is waiting for its closeout documentation. Confirm the existing items and native edges before writing changes. Keep the child non-READY until TICK-81 is Done and the applicable planning gates pass.
 2. Add the MAINT-02 child's native `blocking` edge to TICK-73, read it back, and then remove the old TICK-69 to TICK-73 edge. Preserve continuous blocking while transferring it. Keep TICK-73 blocked until verified merged 18.7 CI and dependency and freshness review. The workstation skew exception applies to local evidence only.
 3. Carry this acceptance item into [TICK-74](https://app.plane.so/symphony-development/browse/TICK-74) through approved refinement: on PostgreSQL 18.7, through the approved Ash interfaces and constrained runtime role under FORCE RLS, prove both dedupe and cursor upsert paths preserve same-tenant behavior and deny cross-tenant reads or mutations, including missing-tenant denial. TICK-73 proves the new resources' schema and FORCE RLS under the same 18.7 role posture. Those tests belong to T0-02A.
 
