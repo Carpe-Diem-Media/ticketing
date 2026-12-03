@@ -69,31 +69,37 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
          |> toast("Clear your seats before switching blocks")
          |> restore_selection_path()}
 
-      {"review", %{} = section} when has_selection? ->
-        {:noreply,
-         socket
-         |> enter_section(section)
-         |> assign(step: :review)
-         |> sync(focus(previous_step, :review))}
-
-      {"review", %{available: available} = section} when available > 0 ->
-        {:noreply,
-         push_patch(socket, to: flow_path(socket, step: :seats, block: section.id), replace: true)}
-
-      {_step, %{available: available} = section} when available > 0 ->
-        {:noreply,
-         socket
-         |> enter_section(section)
-         |> assign(step: :seats)
-         |> sync(focus(previous_step, :seats))}
-
-      _overview ->
-        {:noreply,
-         socket
-         |> assign(step: :overview, section: nil, category: nil)
-         |> assign_selection([])
-         |> sync(focus(previous_step, :overview))}
+      {step, section} ->
+        enter_requested_step(socket, step, section, has_selection?)
     end
+  end
+
+  defp enter_requested_step(socket, "review", %{} = section, true) do
+    {:noreply, socket |> enter_section(section) |> change_step(:review)}
+  end
+
+  defp enter_requested_step(socket, "review", %{available: available} = section, false)
+       when available > 0 do
+    {:noreply,
+     push_patch(socket, to: flow_path(socket, step: :seats, block: section.id), replace: true)}
+  end
+
+  defp enter_requested_step(socket, _step, %{available: available} = section, _has_selection?)
+       when available > 0 do
+    {:noreply, socket |> enter_section(section) |> change_step(:seats)}
+  end
+
+  defp enter_requested_step(socket, _step, _section, _has_selection?) do
+    {:noreply,
+     socket
+     |> assign(section: nil, category: nil)
+     |> assign_selection([])
+     |> change_step(:overview)}
+  end
+
+  defp change_step(socket, step) do
+    camera_focus = focus(socket.assigns.step, step)
+    socket |> assign(step: step) |> sync(camera_focus)
   end
 
   defp restore_selection_path(%{assigns: %{step: step, section: %{id: id}}} = socket) do
