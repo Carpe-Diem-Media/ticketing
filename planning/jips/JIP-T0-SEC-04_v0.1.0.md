@@ -1,10 +1,10 @@
 # JIP-T0-SEC-04 v0.1.0
 
-- Status: **DRAFT**
+- Status: **APPROVED**, owner decision 2026-12-03. Implementation readiness, CI, merged-main verification and merge gates remain open; see §11.
 - Date: 2026-12-03
 - Plane: [TICK-80](https://app.plane.so/symphony-development/browse/TICK-80), Planning
 - Active increment: T0 security prerequisite before T0-02A execution proceeds
-- Approval: Pending independent control-tower review and explicit owner decision
+- Approval: Owner approved on 2026-12-03; see §11.
 
 ## 1. Objective and decision requested
 
@@ -110,7 +110,7 @@ Read-only inspection covered tracked `ticketing/lib`, `ticketing/config`, migrat
 | 128361, Phoenix Presence | Endpoint registers the LiveView and conditional development reload sockets (`ticketing/lib/ticketing_web/endpoint.ex:14`, `:36`). No app Phoenix Presence module or tracking action takes a client-controlled Presence key. |
 | 129344, Phoenix serializer | LiveView WebSocket and LongPoll are configured (`ticketing/lib/ticketing_web/endpoint.ex:14`). No application channel or binary shared-topic broadcast was found. Socket availability alone leaves the required broadcast path unestablished. |
 | 126334, LiveView hooks | Public router uses a controller (`ticketing/lib/ticketing_web/router.ex:22`). Development-only LiveDashboard is mounted at `:34–46`. Ticketing defines no protected production `live_session` or app route-level `on_mount` authorization. The production IAM hook bypass is unestablished. Verify the existing development dashboard mount separately. |
-| 117678, idna | Swoosh is the locked idna consumer (`ticketing/mix.lock:63`). Swoosh calls `:idna.utf8_to_ascii/1` on the domain during email address rendering. Ticketing uses the local mail adapter by default (`ticketing/config/config.exs:63`) and exposes a development mailbox preview. The source review found no app-facing send path carrying untrusted hostnames. |
+| 117678, idna | Swoosh is the locked idna consumer (`ticketing/mix.lock:63`). Swoosh calls `:idna.utf8_to_ascii/1` on the domain during email address rendering. Ticketing uses the local mail adapter by default (`ticketing/config/config.exs:70`) and exposes a development mailbox preview. The source review found no app-facing send path carrying untrusted hostnames. |
 | 120287, Plug multipart | **Reachable at the endpoint.** Multipart parsing is enabled on `ticketing/lib/ticketing_web/endpoint.ex:51–54`, ahead of session and router dispatch at `:58–59`. It can consume request resources without an upload action or authenticated route. |
 
 ### T0-01 regression boundary
@@ -187,3 +187,13 @@ Plane changes remain proposed while this packet is DRAFT. Use §8 for the planni
 The single implementation child meets §8, passes independent exact-head review and the Master Gate, and merges under the applicable authorization. Verify the actual merged main SHA, exact package set, clean global audit and applicable CI. Record that evidence in Plane before advancing a downstream item, and verify its own dependencies and freshness.
 
 Close the JIP only after both platform document updates and the SEC-04 handoff listed in §9 have been verified against merged main. The handoff records the exact merged SHA, dependency diff, advisory and runtime evidence, and downstream dependencies. Link the verified closeout documents and checks in TICK-80.
+
+## 11. Owner decision record, 2026-12-03
+
+**Decision.** The owner explicitly approved JIP-T0-SEC-04 v0.1.0 as independently reviewed at planning head `8372415abbe1241f710d61d6047036ce1ce765e6`. The exact seven-package set (ash 3.39.0 with requirement `~> 3.39`, db_connection 2.10.3, phoenix 1.8.17, phoenix_live_view 1.2.15, plug 1.20.4, idna 8.0.0 as S; swoosh 1.30.0 as C), the implementation boundary `ticketing/mix.exs` + `ticketing/mix.lock`, and the §8 acceptance are approved. Recording this changes no technical scope, version or classification.
+
+**Planning-merge exception.** The owner separately authorized a one-off exception: PR #66 alone may merge while `bootstrap` fails solely on the inherited 11-advisory `mix hex.audit`. Any other failing, pending or skipped required check blocks it. The exception does not extend to any other PR. The implementation PR requires a clean global audit and green exact-head CI.
+
+**Provenance.** The owner answered the orchestrator's decision request directly in the orchestration session on 2026-12-03. It is recorded at https://github.com/Carpe-Diem-Media/ticketing/pull/66#issuecomment-7372122716 and in Plane TICK-80 comment 650c8164-278e-479c-be7b-30c5e3093fa1. Independent Sol re-review at 8372415 was PASS WITH NITS.
+
+**Standing delegation.** On 2026-12-03 the owner also granted the orchestrator (Claude Opus) standing merge and Plane authority under a mandatory merge gate. The governance amendment recording it (PR #68) is not yet merged. The implementation child's READY promotion and merge will follow the gate in effect on main at that time.
