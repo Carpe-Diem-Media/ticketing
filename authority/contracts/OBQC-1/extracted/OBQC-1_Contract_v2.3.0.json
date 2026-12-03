@@ -276,7 +276,7 @@
       "date": "2026-12-03",
       "changes": [
         "MINOR: Define internal queue DML, pre-tenant claims, and the tenant handoff for governed worker access (TICK-88).",
-        "MINOR: Require tenant-partitioned uniqueness, safe persisted job fields, and ERR-1 diagnostics on retry and discard.",
+        "MINOR: Require tenant-partitioned uniqueness, preserve atomic outbox enqueue under contention, and require safe persisted job fields and the full ERR-1 error record on retry and discard.",
         "MINOR: Apply the minimal-payload replication default only when it satisfies applicable job-specific rules."
       ]
     }
@@ -383,7 +383,7 @@
   "doc_id": "OBQC-1",
   "emits_events": false,
   "foundation_ref": "V42",
-  "generated_at_utc": "2026-12-03T13:18:14Z",
+  "generated_at_utc": "2026-12-03T13:30:26Z",
   "job_versioning": {
     "field_name": "version",
     "required": true,
@@ -426,7 +426,7 @@
       "Deploys that introduce incompatible argument shapes MUST drain or transform old jobs or provide an explicitly versioned migration worker."
     ]
   },
-  "last_updated_utc": "2026-12-03T13:18:14Z",
+  "last_updated_utc": "2026-12-03T13:30:26Z",
   "lineage": {
     "foundation_refs": [
       {
@@ -965,7 +965,7 @@
       ],
       "rule_id": "OBQC-1-QUEUE-STORAGE-001",
       "severity": "P0",
-      "text": "Under TEN-1-QUEUE-001, Oban MUST use the existing constrained runtime database role used by Ticketing.Repo for framework-managed DML on public.oban_jobs. The stock Oban Basic engine MAY claim jobs across organizations by queue and state before the worker establishes tenant context. The runtime database identity can read cross-organization queue metadata. Oban job uniqueness MUST be tenant-partitioned per LOCKS-1. A tenant job MUST NOT suppress or replace another organization's job through an enqueue conflict. The runtime role MUST NOT own database objects, have DDL privileges, be a superuser, or have BYPASSRLS. Tenant-facing paths MUST NOT query queue storage or expose job rows, job IDs, or queue activity. Durable outbox dispatch MUST use reference-only job input. It MUST carry the certified framework tenant, and the versioned Ticketing payload MUST contain only org_id and outbox_event_id as inputs. For every job stored in public.oban_jobs, persisted args (arguments), meta (metadata), tags, errors and attempt records MUST NOT contain secrets, raw PII, event bodies, business records or permission snapshots. Meta, tags, errors and attempt records MUST be sanitized before persistence. Sanitized job errors MUST retain the ERR-1 classification. Retry and discard decisions MUST follow ERR-1 retryability and any stricter applicable job configuration. Before any governed Ash access, the durable outbox worker MUST reject missing, invalid, or mismatched tenant identity. For valid identity, the worker MUST establish single-organization context and set transaction-local app.current_org_id per TEN-1 before accessing any governed resource.",
+      "text": "Under TEN-1-QUEUE-001, Oban MUST use the existing constrained runtime database role used by Ticketing.Repo for framework-managed DML on public.oban_jobs. The stock Oban Basic engine MAY claim jobs across organizations by queue and state before the worker establishes tenant context. The runtime database identity can read cross-organization queue metadata. Oban job uniqueness MUST be tenant-partitioned per LOCKS-1. A tenant job MUST NOT suppress or replace another organization's job through an enqueue conflict. The runtime role MUST NOT own database objects, have DDL privileges, be a superuser, or have BYPASSRLS. Tenant-facing paths MUST NOT query queue storage or expose job rows, job IDs, or queue activity. Durable outbox dispatch MUST use reference-only job input. It MUST carry the certified framework tenant, and the versioned Ticketing payload MUST contain only org_id and outbox_event_id as inputs. A durable outbox enqueue MUST persist the delivery job for the same organization and outbox event in the outbox transaction. If the enqueue path cannot establish that the matching delivery job has been persisted, it MUST roll back the outbox transaction. For every job stored in public.oban_jobs, persisted args (arguments), meta (metadata), tags, errors and attempt records MUST NOT contain secrets, raw PII, event bodies, business records or permission snapshots. Meta, tags, errors and attempt records MUST be sanitized before persistence. Persisted job errors MUST conform to the ERR-1 job error record shape. They MUST retain the ERR-1 classification and MUST NOT include a raw exception or stack trace. Retry and discard decisions MUST follow ERR-1 retryability and any stricter applicable job configuration. Before any governed Ash access, the durable outbox worker MUST reject missing, invalid, or mismatched tenant identity. For valid identity, the worker MUST establish single-organization context and set transaction-local app.current_org_id per TEN-1 before accessing any governed resource.",
       "title": "Internal queue storage and worker tenant handoff"
     }
   ],

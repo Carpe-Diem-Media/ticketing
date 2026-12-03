@@ -1,7 +1,7 @@
 {
   "bootstrap_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
   "candidate_preparation_base_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
-  "provenance_statement": "OBQC-1@2.3.0 is a candidate successor of installed OBQC-1@2.2.0 prepared from its exact release ZIP. TICK-88: Define internal queue DML, pre-tenant claims, tenant-partitioned job uniqueness, persisted job data restrictions, applicable replication limits, and the tenant handoff for governed worker access.",
+  "provenance_statement": "OBQC-1@2.3.0 is a candidate successor of installed OBQC-1@2.2.0 prepared from its exact release ZIP. TICK-88: Define internal queue DML, pre-tenant claims, tenant-partitioned job uniqueness, persisted job data restrictions, applicable replication limits, and the tenant handoff for governed worker access. Verify atomic outbox enqueue under Basic lock contention and complete ERR-1 job error records on retry and discard.",
   "source_bundle_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.0.zip",
   "source_zip_sha256": "7e960ab94980a74876afa1008da164e9b774a300762b4b19e3d7c2dbe66d0532",
   "source_zip_bytes": 56789,
@@ -10,14 +10,14 @@
     {
       "tracked_source_path": "contract.json",
       "source_member_path": "OBQC-1_bundle_v2.3.0/OBQC-1_Contract_v2.3.0.json",
-      "sha256": "2f4cae1f6e2bcfd3ea1a27aa75977fcbd8b1495a24b4516a9ba636280a45ffde",
-      "bytes": 50317
+      "sha256": "af05e8ee15f5b0403d757dced88d849f08ac8f0a6cf02638b0d1086b5670ef72",
+      "bytes": 50749
     },
     {
       "tracked_source_path": "test-gates.json",
       "source_member_path": "OBQC-1_bundle_v2.3.0/OBQC-1_Test_Gates_v2.3.0.json",
-      "sha256": "3ff2da0ec70b0d19de7fd98e6c0330046d8184c7c8dbde1417cb380f4f8cf2d7",
-      "bytes": 13310
+      "sha256": "72038b7b9f68a265aea9f3fb50c4eb4dc9509e2e4d16b7924e8f9d1150f1beb7",
+      "bytes": 14244
     }
   ],
   "origin_members": [

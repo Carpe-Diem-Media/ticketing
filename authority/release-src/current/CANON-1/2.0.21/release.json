@@ -1,6 +1,6 @@
 {
   "doc_id": "CANON-1",
-  "generated_at_utc": "2026-12-03T13:18:14Z",
+  "generated_at_utc": "2026-12-03T13:30:26Z",
   "release_intent": "Generated exact-hash suite pinset from current CANON, manifest, and validated candidates.",
   "release_status": "candidate",
   "source_provenance": {
@@ -11,7 +11,7 @@
       "candidate_releases": [
         {
           "doc_id": "OBQC-1",
-          "sha256": "b3a86e5c9f98de4db94fa102ee1df91fa9fd770cc39968933e5ccfcf329dd504",
+          "sha256": "b6019063d36d7909b44d88ebbae036b249b1820691a93311dc708474d78f4abf",
           "version": "2.3.0"
         },
         {
@@ -31,7 +31,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "20320b77a23bde423f383ff25964a4d8cbc1cedcfaa0da8b99197d66e2bf340c"
+    "selection_sha256": "d87ed0c1dd91f64743388078efe075ef1bd60fca588d786bd962276f568221b6"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.21"
