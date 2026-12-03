@@ -201,7 +201,8 @@ defmodule Ticketing.Outbox.CanonicalJSON do
   defp escape_codepoint(?\r), do: "\\r"
 
   defp escape_codepoint(codepoint) when codepoint < 0x20 do
-    "\\u" <> (codepoint |> Integer.to_string(16) |> String.pad_leading(4, "0"))
+    "\\u" <>
+      (codepoint |> Integer.to_string(16) |> String.downcase() |> String.pad_leading(4, "0"))
   end
 
   defp escape_codepoint(codepoint), do: <<codepoint::utf8>>

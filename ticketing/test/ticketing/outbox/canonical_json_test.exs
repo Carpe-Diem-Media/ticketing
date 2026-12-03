@@ -32,6 +32,14 @@ defmodule Ticketing.Outbox.CanonicalJSONTest do
     end)
   end
 
+  test "uses lowercase hexadecimal escapes for control characters in values and keys" do
+    expected =
+      ~S("\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f")
+
+    assert {:ok, ^expected} = CanonicalJSON.encode(List.to_string(Enum.to_list(0..31)))
+    assert {:ok, ~S({"\u000f":1})} = CanonicalJSON.encode(%{<<15>> => 1})
+  end
+
   test "rejects terms outside the JSON value model" do
     assert {:error, :unsupported_value} = CanonicalJSON.encode(%{value: :not_json})
     assert {:error, :unsupported_value} = CanonicalJSON.encode([:valid_prefix | :improper_tail])

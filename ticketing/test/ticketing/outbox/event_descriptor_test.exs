@@ -84,6 +84,19 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
            end)
   end
 
+  test "rejects a floating-point dedupe window during registration and revalidation" do
+    invalid = Map.put(descriptor(@published_type), :dedupe_window_seconds, 3_888_000.0)
+    assert {:error, :EVT_INVALID_TYPE} = EventDescriptor.register(invalid, @registry)
+    assert {:ok, registered} = EventDescriptor.register(descriptor(@published_type), @registry)
+
+    assert {:error, :EVT_INVALID_TYPE} =
+             EventDescriptor.digests(
+               %{registered | dedupe_window_seconds: 3_888_000.0},
+               @context,
+               %{"event_id" => "event-1", "version" => 3}
+             )
+  end
+
   test "rejects an unsupported ordering mode during registration" do
     invalid = Map.put(descriptor(@published_type), :ordering_mode, :lexicographic)
 
@@ -144,6 +157,55 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
 
     assert {:ok, ^published_hashes} =
              EventDescriptor.digests(published, reordered_context, reordered_payload)
+  end
+
+  test "rejects duplicate aliases and cross-map aliases in identity fields" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+    payload = %{"event_id" => "event-1", "version" => 3}
+
+    context_duplicate =
+      @context |> Map.put("event_id", "event-1") |> Map.put(:event_id, "event-1")
+
+    payload_duplicate = Map.put(payload, :event_id, "event-1")
+    context_atom = Map.put(@context, :event_id, "event-1")
+
+    for {context, data} <- [
+          {context_duplicate, payload},
+          {@context, payload_duplicate},
+          {context_atom, payload}
+        ] do
+      assert {:error, :ERR_VALIDATION} = EventDescriptor.digests(descriptor, context, data)
+    end
+  end
+
+  test "fails closed when the installed artifact is missing or altered" do
+    root = Path.join(System.tmp_dir!(), "tick71-registry-#{System.unique_integer([:positive])}")
+    source_path = Path.join(root, "ticketing/lib/ticketing/outbox/event_descriptor.ex")
+
+    artifact_path =
+      Path.join(root, "authority/contracts/EVT-1/extracted/EVT-1_Contract_v3.0.0.json")
+
+    on_exit(fn -> File.rm_rf!(root) end)
+    source = File.read!(Path.expand("../../../lib/ticketing/outbox/event_descriptor.ex", __DIR__))
+
+    source =
+      String.replace(
+        source,
+        "defmodule Ticketing.Outbox.EventDescriptor do",
+        "defmodule Ticketing.Outbox.IsolatedDescriptor do",
+        global: false
+      )
+
+    [{isolated, _}] = Code.compile_string(source, source_path)
+
+    assert {:error, :EVT_INVALID_TYPE} =
+             isolated.register(descriptor(@published_type), @registry)
+
+    File.mkdir_p!(Path.dirname(artifact_path))
+    File.write!(artifact_path, Jason.encode!(@registry))
+
+    assert {:error, :EVT_INVALID_TYPE} =
+             isolated.register(descriptor(@published_type), @registry)
   end
 
   defp descriptor(event_type) do

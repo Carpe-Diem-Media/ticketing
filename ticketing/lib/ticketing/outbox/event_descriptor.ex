@@ -14,8 +14,7 @@ defmodule Ticketing.Outbox.EventDescriptor do
                         "../../../../authority/contracts/EVT-1/extracted/EVT-1_Contract_v3.0.0.json",
                         __DIR__
                       )
-  @external_resource @evt1_contract_path
-  @installed_evt1 @evt1_contract_path |> File.read!() |> Jason.decode!()
+  @evt1_sha256 "8c49bdee785f70cd26cece299f7251a854eaa7c2de4ca34fe2904a48024db0bf"
 
   @registry_sha_pattern "^[0-9a-f]{64}$"
   @registry_sha_regex ~r/\A[0-9a-f]{64}\z/
@@ -60,10 +59,11 @@ defmodule Ticketing.Outbox.EventDescriptor do
   @doc "Validates static descriptor facts against the installed EVT-1 contract."
   @spec register(map(), map()) :: {:ok, t()} | {:error, :EVT_INVALID_TYPE}
   def register(descriptor, evt1) when is_map(descriptor) and is_map(evt1) do
-    if evt1 == @installed_evt1 do
-      register_installed(descriptor)
+    with {:ok, installed} <- installed_evt1(),
+         true <- evt1 === installed do
+      register_installed(descriptor, installed)
     else
-      {:error, :EVT_INVALID_TYPE}
+      _ -> {:error, :EVT_INVALID_TYPE}
     end
   end
 
@@ -76,6 +76,7 @@ defmodule Ticketing.Outbox.EventDescriptor do
   def digests(%__MODULE__{} = descriptor, context, payload)
       when is_map(context) and is_map(payload) do
     with :ok <- validate_registered_descriptor(descriptor),
+         :ok <- validate_field_aliases(context, payload),
          :ok <- validate_context(descriptor, context),
          :ok <- validate_payload(descriptor, payload),
          {:ok, ordered_dedupe_fields} <-
@@ -93,15 +94,25 @@ defmodule Ticketing.Outbox.EventDescriptor do
 
   def digests(%__MODULE__{}, _context, _payload), do: {:error, :EVT_CONTEXT_MISSING}
 
-  defp register_installed(descriptor) do
+  defp installed_evt1 do
+    with {:ok, contents} <- File.read(@evt1_contract_path),
+         @evt1_sha256 <- :crypto.hash(:sha256, contents) |> Base.encode16(case: :lower),
+         {:ok, registry} when is_map(registry) <- Jason.decode(contents) do
+      {:ok, registry}
+    else
+      _ -> {:error, :EVT_INVALID_TYPE}
+    end
+  end
+
+  defp register_installed(descriptor, installed_evt1) do
     event_type = attribute(descriptor, :event_type)
 
     with :ok <- validate_descriptor_shape(descriptor),
          type when is_binary(type) <- event_type,
-         event_types when is_map(event_types) <- Map.get(@installed_evt1, "event_types", %{}),
+         event_types when is_map(event_types) <- Map.get(installed_evt1, "event_types", %{}),
          registry_entry when is_map(registry_entry) <- Map.get(event_types, type),
-         :ok <- validate_descriptor(descriptor, type, registry_entry, @installed_evt1),
-         {:ok, registered} <- build_descriptor(descriptor, type, registry_entry, @installed_evt1) do
+         :ok <- validate_descriptor(descriptor, type, registry_entry, installed_evt1),
+         {:ok, registered} <- build_descriptor(descriptor, type, registry_entry, installed_evt1) do
       {:ok, registered}
     else
       _ -> {:error, :EVT_INVALID_TYPE}
@@ -111,8 +122,10 @@ defmodule Ticketing.Outbox.EventDescriptor do
   defp validate_registered_descriptor(descriptor) do
     descriptor_fields = descriptor |> Map.from_struct() |> Map.take(@descriptor_keys)
 
-    case register_installed(descriptor_fields) do
-      {:ok, ^descriptor} -> :ok
+    with {:ok, installed} <- installed_evt1(),
+         {:ok, ^descriptor} <- register_installed(descriptor_fields, installed) do
+      :ok
+    else
       _ -> {:error, :EVT_INVALID_TYPE}
     end
   end
@@ -160,6 +173,8 @@ defmodule Ticketing.Outbox.EventDescriptor do
 
     if attribute(descriptor, :dedupe_key_fields) == fields and valid_field_list?(fields) and
          is_integer(window_days) and window_days > 0 and
+         is_integer(attribute(descriptor, :dedupe_window_seconds)) and
+         attribute(descriptor, :dedupe_window_seconds) > 0 and
          attribute(descriptor, :dedupe_window_seconds) == window_days * 86_400 do
       :ok
     else
@@ -230,6 +245,26 @@ defmodule Ticketing.Outbox.EventDescriptor do
   defp valid_field_list?(fields) do
     is_list(fields) and fields != [] and Enum.all?(fields, &(is_binary(&1) and &1 != "")) and
       length(fields) == length(Enum.uniq(fields))
+  end
+
+  defp validate_field_aliases(context, payload) do
+    context_keys = normalized_keys(context)
+    payload_keys = normalized_keys(payload)
+
+    if length(context_keys) == length(Enum.uniq(context_keys)) and
+         length(payload_keys) == length(Enum.uniq(payload_keys)) and
+         MapSet.disjoint?(MapSet.new(context_keys), MapSet.new(payload_keys)) do
+      :ok
+    else
+      {:error, :ERR_VALIDATION}
+    end
+  end
+
+  defp normalized_keys(map) do
+    Enum.map(Map.keys(map), fn
+      key when is_atom(key) -> Atom.to_string(key)
+      key -> key
+    end)
   end
 
   defp validate_context(descriptor, context) do
