@@ -14,19 +14,19 @@ The owner approved the scope, chose to wait for SEC-04 before merging this plann
 
 ## 2. Freshness and authority
 
-Drafted against GitHub `main` `dedb26fa1507b7f8b53e35afcb5a08ae7ae803b6`. Refreshed on 2026-12-03 against `main` `736dae4843810c9b95b728d5d267e7a4e1e92ecb`, after the SEC-04 implementation ([PR #70](https://github.com/Carpe-Diem-Media/ticketing/pull/70)) merged and its post-merge `CI / bootstrap`, including a clean `mix hex.audit`, passed. Between those commits only the SEC-04 JIP, `ticketing/mix.exs`, `ticketing/mix.lock` and generated Ash usage-rules guidance changed; contracts, ROADMAP, tracer, governance files, CI workflow and DevCore allocation are unchanged. The last commit affecting installed contracts is `96e7b97c33e21ec2f9e1ef2a41cb13588be2a3b5`. CANON-1 **2.0.20** selects the suite. The manifest pins the installed inventory and artifact hashes, including the versions relevant to this increment.
+Drafted against GitHub `main` `dedb26fa1507b7f8b53e35afcb5a08ae7ae803b6`. Refreshed on 2026-12-03 against `main` `736dae4843810c9b95b728d5d267e7a4e1e92ecb`, after the SEC-04 implementation ([PR #70](https://github.com/Carpe-Diem-Media/ticketing/pull/70)) merged and its post-merge `CI / bootstrap`, including a clean `mix hex.audit`, passed. Between those commits only the SEC-04 JIP, `ticketing/mix.exs`, `ticketing/mix.lock` and generated Ash usage-rules guidance changed; contracts, ROADMAP, tracer, governance files, CI workflow and DevCore allocation are unchanged. Main then advanced to `58bcd9846dae1aff4fb3f8544b31d817135be1aa` when governance [PR #68](https://github.com/Carpe-Diem-Media/ticketing/pull/68) merged. That PR changed only the four governance files and three repository skills and recorded the owner's standing merge delegation; it did not change contracts, ROADMAP, the tracer, the CI workflow, dependencies or DevCore allocation. The blob table below reflects `58bcd98`. The last commit affecting installed contracts is `96e7b97c33e21ec2f9e1ef2a41cb13588be2a3b5`. CANON-1 **2.0.20** selects the suite. The manifest pins the installed inventory and artifact hashes, including the versions relevant to this increment.
 
 - TEN-1 **2.0.1**, IAM-1 **4.2.0**, IAM-2 **1.5.0**, SEC-1 **3.5.0**, ERR-1 **2.0.1** and LOCKS-1 **3.0.0** govern tenant enforcement, actors, authorization, security, errors and concurrency.
 - EVT-1 **3.0.0**, EVT-2 **3.1.0**, OBQC-1 **2.2.0** and OBS-1 **2.9.1** govern the existing Event regression boundary and downstream outbox and job work.
 
-Git blob IDs at the refreshed main `736dae4`:
+Git blob IDs at the refreshed main `58bcd98`:
 
 | File | Blob SHA |
 | --- | --- |
-| `AGENTS.md` | `169e6b99cb699c4faeaa89892bf82b8199b2d86d` |
-| `planning/WORKFLOW.md` | `0b3599281587dba0dde7576e46b8f7e19221b269` |
-| `authority/AGENTS.md` | `296e1799d52c1f71f711e82a04147cb4f5111726` |
-| `ticketing/AGENTS.md` | `020b5dfe8900d65b3ff83e89c0c37a5b8c7a2614` |
+| `AGENTS.md` | `5a9a8c94be48548e66761ce331ab63b204b06cc3` |
+| `planning/WORKFLOW.md` | `071c00a9865c2c6fa387a40f8640cd867d7132d1` |
+| `authority/AGENTS.md` | `df2a061414800e0972999f42d52ad68edf5cf93c` |
+| `ticketing/AGENTS.md` | `1163e2a4c85dc598eb7ad241839aeb010ff1e0d2` |
 | `authority/contracts/manifest.json` | `88acda4a454bae2efaf8c23889f414b17c10d926` |
 | `authority/planning/ROADMAP.md` | `6c7d6cd09f79eb12803ac1032089cfaa304c6921` |
 | `authority/planning/tracers/T0-tenant-scoped-ga-pending-sale.md` | `d018703915cff95fb4bf30b02e117b0e2ab0b9fd` |
@@ -60,12 +60,12 @@ Keeping 18.6 would leave the known fixes outside CI and defer the security prere
 
 ## 5. Baseline reference inventory
 
-Inventory from `git grep -nI -F '18.6' <sha> --`. Line numbers refer to the drafting main `dedb26f` (55 matches). The refreshed main `736dae4` has 56 matches: the only addition is `planning/jips/JIP-T0-SEC-04_v0.1.0.md:127`, a historical record to retain, and every line number below is unchanged. Repeat the search on the implementation base after any further merged changes, including CI changes. Tracked `.devcore/` has zero matches.
+Inventory from `git grep -nI -F '18.6' <sha> --`. Line numbers refer to the drafting main `dedb26f` (55 matches). The refreshed main `736dae4` has 56 matches: the only addition is `planning/jips/JIP-T0-SEC-04_v0.1.0.md:127`, a historical record to retain, and every line number below is unchanged. At `58bcd98` the count is still 56; PR #68 moved the `AGENTS.md` match from line 260 to line 262. Repeat the search on the implementation base after any further merged changes, including CI changes. Tracked `.devcore/` has zero matches.
 
 **Must change in the baseline implementation**
 
 - `.github/workflows/ci.yml:19` updates the image tag.
-- `AGENTS.md:260` updates the approved T0-00 baseline and preserves DevCore lifecycle ownership.
+- `AGENTS.md:262` (line 260 at `dedb26f`) updates the approved T0-00 baseline and preserves DevCore lifecycle ownership.
 
 **Derived docs to update against verified merged main**
 
@@ -115,11 +115,11 @@ SEC-04 scope is owner-approved ([PR #66](https://github.com/Carpe-Diem-Media/tic
 
 **Sequencing.** No CI exception applies to this planning PR. It merges only with green exact-head CI on a base that includes the SEC-04 implementation, after fresh independent review. The implementation PR also requires green exact-head CI.
 
-The owner's draft [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) edits `.github/workflows/ci.yml`. Rebase the MAINT-02 implementation onto updated main as competing changes land. SEC-04 has already merged (§2). If #67 lands first, build the implementation on its workflow. If #67 lands later, refresh the implementation branch and verify that leaner CI still supplies all §9 evidence. Any changed base or head needs fresh review and CI.
+The owner's open [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) edits `.github/workflows/ci.yml`. Rebase the MAINT-02 implementation onto updated main as competing changes land. SEC-04 has already merged (§2). If #67 lands first, build the implementation on its workflow. If #67 lands later, refresh the implementation branch and verify that leaner CI still supplies all §9 evidence. Any changed base or head needs fresh review and CI.
 
 Plane currently shows TICK-69 and TICK-73 in Planning, with TICK-69 natively blocking TICK-73. After independent review and owner approval:
 
-1. Use TICK-69 as the JIP parent and preserve its discovery evidence. Create one non-READY implementation child under it for the CI pin, active baseline and §9 verification. The child is natively `blocked_by` the SEC-04 implementation child, TICK-81, until TICK-81 reaches Done. TICK-81 merged at `736dae4` and is waiting for its closeout documentation. Confirm the existing items and native edges before writing changes. Keep the child non-READY until TICK-81 is Done and the applicable planning gates pass.
+1. Use TICK-69 as the JIP parent and preserve its discovery evidence. Create one non-READY implementation child under it for the CI pin, active baseline and §9 verification. The child is natively `blocked_by` the SEC-04 implementation child, TICK-81, until TICK-81 reaches Done. The SEC-04 implementation merged through [PR #70](https://github.com/Carpe-Diem-Media/ticketing/pull/70) at `736dae4`. TICK-81 stays open until its closeout documentation merges. Confirm the existing items and native edges before writing changes. Keep the child non-READY until TICK-81 is Done and the applicable planning gates pass.
 2. Add the MAINT-02 child's native `blocking` edge to TICK-73, read it back, and then remove the old TICK-69 to TICK-73 edge. Preserve continuous blocking while transferring it. Keep TICK-73 blocked until verified merged 18.7 CI and dependency and freshness review. The workstation skew exception applies to local evidence only.
 3. Carry this acceptance item into [TICK-74](https://app.plane.so/symphony-development/browse/TICK-74) through approved refinement: on PostgreSQL 18.7, through the approved Ash interfaces and constrained runtime role under FORCE RLS, prove both dedupe and cursor upsert paths preserve same-tenant behavior and deny cross-tenant reads or mutations, including missing-tenant denial. TICK-73 proves the new resources' schema and FORCE RLS under the same 18.7 role posture. Those tests belong to T0-02A.
 
@@ -140,7 +140,7 @@ For the exact implementation candidate on a clean CI service:
 1. Confirm the image reference, resolved digest and PostgreSQL server version. Run the normal setup and TEST migrations from empty job-owned databases with the existing migration owner. Confirm the current migrations, extension helpers and grants bootstrap cleanly and the migration and resource snapshot diff is empty.
 2. Confirm the distinct non-owner runtime connection has `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE` and `NOBYPASSRLS`. Verify migration/schema operations are denied to it. Run the existing runtime-role and grants tests, Identity RLS suite, and T0-01 Event integration and tenant continuity tests. Evidence must cover ENABLE and FORCE RLS, correct-, wrong- and missing-tenant behavior, existing rollback and transaction-local tenant cleanup, and DEV/TEST isolation.
 3. Use `mix check` on the current workflow. If [PR #67](https://github.com/Carpe-Diem-Media/ticketing/pull/67) lands, collect the equivalent hosted evidence from the standalone `mix hex.audit`, `mix check.ci`, and the existing partition smoke. Retain the `mix precommit` and Dialyzer evidence. The full suite covers `mix ash.codegen --check`, `mix contract.authority` and a clean `mix hex.audit` without suppressions. Run `mix precommit` and `mix check.types`. Retain the partition smoke with `MIX_TEST_PARTITION=1` using the existing CI test selection. Confirm the partition migrates independently and the normal and partition test paths use the constrained runtime role on 18.7. Any authorized local DB verification uses the corresponding DevCore wrapper.
-4. Run `git diff --check`, `python authority/tools/contract_manifest.py verify --root authority` and `python authority/tools/generate_canon.py verify --root authority`. Record the exact commands, check URLs, base and head SHA, counts and outcomes. Independent review checks the complete diff, fresh CI, unchanged authority and guarded domain behavior before explicit owner merge authorization.
+4. Run `git diff --check`, `python authority/tools/contract_manifest.py verify --root authority` and `python authority/tools/generate_canon.py verify --root authority`. Record the exact commands, check URLs, base and head SHA, counts and outcomes. Independent review checks the complete diff, fresh CI, unchanged authority and guarded domain behavior before merge under the merge authority in `planning/WORKFLOW.md`.
 
 This planning draft verifies its authority and diff. CI migration, RLS, partition and application tests on 18.7 are implementation acceptance requirements. The PostgreSQL release and image evidence are separate from Hex dependency audit evidence.
 
@@ -151,7 +151,7 @@ This planning draft verifies its authority and diff. CI migration, RLS, partitio
 - **UPDATE after verifying merged implementation main** `ticketing/docs/platform/database.md` and `ticketing/docs/platform/testing-and-quality-gates.md`. **CREATE** `ticketing/docs/handoffs/JIP-T0-MAINT-02.md` with the merged SHA, image evidence, checks, owner and expiry for any workstation skew, deployment follow-up and downstream dependency disposition. Use the governed closeout path for these derived docs.
 - **UNAFFECTED** canonical contracts, historical JIPs, specs and handoffs, plus application, deployment and DevCore configuration.
 
-The draft is ready for review when its one-file diff and authority checks pass and the draft PR identifies its head and inherited CI state. The increment is complete after owner approval, reviewed Plane decomposition, green implementation checks at the exact head, independent review and authorized merge. Verify the actual merged main SHA and applicable CI, then record the sanitized workstation decision, deployment owner follow-up, derived docs and Plane evidence. Apply the post-merge gates before advancing TICK-73. TICK-74 carries its 18.7 upsert evidence requirement into T0-02A.
+This planning packet is ready for merge when its one-file diff and authority checks pass, its PR identifies the exact head, exact-head CI is green and independent review passes. The increment requires owner approval, reviewed Plane decomposition, green implementation checks at the exact head, independent review and an authorized merge. After that merge, verify the actual merged main SHA and applicable CI, then record the sanitized workstation decision, deployment owner follow-up, derived docs and Plane evidence. The increment is complete only when that post-merge evidence and documentation are recorded. Apply the post-merge gates before advancing TICK-73. TICK-74 carries its 18.7 upsert evidence requirement into T0-02A.
 
 ## 11. Owner decision record, 2026-12-03
 
