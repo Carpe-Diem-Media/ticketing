@@ -19,6 +19,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   @base_path "/dev/prototypes/seat-picker"
   @max_seats 10
   @mock_fee_percent 6
+  @demo_hold_ms :timer.minutes(15)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -37,6 +38,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
        category: nil,
        section: nil,
        selected: [],
+       hold_expires_at: nil,
        qty: 2
      )
      |> assign_selection([])}
@@ -48,8 +50,6 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     section = find_section(params["block"])
     theme = Themes.normalize(params["theme"])
     socket = assign(socket, theme: theme)
-    current = socket.assigns.section
-
     has_selection? = socket.assigns.selected != []
     overview? = not Map.has_key?(params, "block") and not Map.has_key?(params, "step")
 
@@ -63,19 +63,13 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       {_step, nil} when overview? and previous_step == :overview ->
         {:noreply, socket}
 
-      {_step, %{id: id}} when has_selection? and id != current.id ->
-        {:noreply,
-         socket
-         |> toast("Clear your seats before switching blocks")
-         |> restore_selection_path()}
-
       {step, section} ->
         enter_requested_step(socket, step, section, has_selection?)
     end
   end
 
   defp enter_requested_step(socket, "review", %{} = section, true) do
-    {:noreply, socket |> enter_section(section) |> change_step(:review)}
+    {:noreply, socket |> assign(section: section) |> change_step(:review)}
   end
 
   defp enter_requested_step(socket, "review", %{available: available} = section, false)
@@ -86,14 +80,13 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
   defp enter_requested_step(socket, _step, %{available: available} = section, _has_selection?)
        when available > 0 do
-    {:noreply, socket |> enter_section(section) |> change_step(:seats)}
+    {:noreply, socket |> assign(section: section) |> change_step(:seats)}
   end
 
   defp enter_requested_step(socket, _step, _section, _has_selection?) do
     {:noreply,
      socket
      |> assign(section: nil, category: nil)
-     |> assign_selection([])
      |> change_step(:overview)}
   end
 
@@ -102,16 +95,12 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     socket |> assign(step: step) |> sync(camera_focus)
   end
 
-  defp restore_selection_path(%{assigns: %{step: step, section: %{id: id}}} = socket) do
-    push_patch(socket, to: flow_path(socket, step: step, block: id), replace: true)
+  defp restore_selection_path(%{assigns: %{step: :overview}} = socket) do
+    push_patch(socket, to: flow_path(socket, []), replace: true)
   end
 
-  defp enter_section(socket, section) do
-    if socket.assigns.section && socket.assigns.section.id == section.id do
-      socket
-    else
-      socket |> assign(section: section) |> assign_selection([])
-    end
+  defp restore_selection_path(%{assigns: %{step: step, section: %{id: id}}} = socket) do
+    push_patch(socket, to: flow_path(socket, step: step, block: id), replace: true)
   end
 
   defp focus(same, same), do: nil
@@ -205,8 +194,17 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     {:noreply, socket |> toggle_seat(seat) |> sync(nil)}
   end
 
-  def handle_event("clear_selection", _params, %{assigns: %{step: :seats}} = socket) do
+  def handle_event("clear_selection", _params, %{assigns: %{step: step}} = socket)
+      when step in [:overview, :seats] do
     {:noreply, socket |> assign_selection([]) |> sync(nil)}
+  end
+
+  def handle_event(
+        "undo_seat",
+        _params,
+        %{assigns: %{step: :seats, last_added: %{key: key}}} = socket
+      ) do
+    {:noreply, socket |> assign_selection(List.delete(socket.assigns.selected, key)) |> sync(nil)}
   end
 
   def handle_event("remove_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
@@ -224,22 +222,25 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         _params,
         %{assigns: %{step: :seats, section: %{} = section}} = socket
       ) do
-    case best_available(section.id, socket.assigns.qty) do
+    case best_available(section.id, socket.assigns.qty, socket.assigns.selected) do
       nil ->
         {:noreply,
          toast(socket, "No #{socket.assigns.qty} seats together here. Try another block.")}
 
       keys ->
-        {:noreply, socket |> assign_selection(keys) |> sync("selection")}
+        {:noreply, add_best_available(socket, keys)}
     end
   end
 
   def handle_event(
         "review",
         _params,
-        %{assigns: %{step: :seats, selected: [_ | _], section: %{id: id}}} = socket
-      ) do
-    {:noreply, push_patch(socket, to: flow_path(socket, step: :review, block: id))}
+        %{assigns: %{step: step, selected_seats: [first | _]}} = socket
+      )
+      when step in [:seats, :overview] do
+    section = socket.assigns.section || find_section(first.section)
+    socket = start_demo_hold(socket)
+    {:noreply, push_patch(socket, to: flow_path(socket, step: :review, block: section.id))}
   end
 
   def handle_event("checkout", _params, %{assigns: %{step: :review}} = socket) do
@@ -264,7 +265,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   defp toggle_seat(socket, nil), do: socket
 
   defp toggle_seat(socket, seat) do
-    %{selected: selected, section: section} = socket.assigns
+    selected = socket.assigns.selected
 
     cond do
       seat.sold ->
@@ -273,28 +274,45 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       seat.key in selected ->
         assign_selection(socket, List.delete(selected, seat.key))
 
-      seat.section != section.id and selected != [] ->
-        toast(socket, "That seat is in #{seat.section_name}. Clear your seats to switch.")
-
-      seat.section != section.id ->
-        new_section = find_section(seat.section)
-
-        socket
-        |> toast("Switched to #{new_section.name} · from #{money(new_section.from)}")
-        |> assign_selection([seat.key])
-        |> assign(section: new_section)
-        |> push_patch(to: flow_path(socket, step: :seats, block: new_section.id), replace: true)
-
       length(selected) >= @max_seats ->
         toast(socket, "Maximum #{@max_seats} seats per booking")
 
       true ->
-        assign_selection(socket, selected ++ [seat.key])
+        socket
+        |> assign_selection(selected ++ [seat.key])
+        |> assign(last_added: seat)
+        |> activate_seat_block(seat.section)
+    end
+  end
+
+  defp activate_seat_block(%{assigns: %{section: %{id: id}}} = socket, id), do: socket
+
+  defp activate_seat_block(socket, id) do
+    push_patch(socket, to: flow_path(socket, step: :seats, block: id), replace: true)
+  end
+
+  defp add_best_available(socket, keys) do
+    selection = socket.assigns.selected ++ keys
+
+    if length(selection) <= @max_seats do
+      socket |> assign_selection(selection) |> sync("selection")
+    else
+      toast(socket, "Maximum #{@max_seats} seats per booking")
+    end
+  end
+
+  defp start_demo_hold(socket) do
+    now = System.system_time(:millisecond)
+
+    if socket.assigns.hold_expires_at && socket.assigns.hold_expires_at > now do
+      socket
+    else
+      assign(socket, hold_expires_at: now + @demo_hold_ms)
     end
   end
 
   # Adjacent free seats in one row, nearest the middle of the block and a little past halfway back.
-  defp best_available(section_id, n) do
+  defp best_available(section_id, n, selected) do
     rows =
       MockVenue.get().seats
       |> Enum.filter(&(&1.section == section_id))
@@ -305,7 +323,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
     rows
     |> Enum.with_index()
-    |> Enum.flat_map(fn {row, ri} -> row_windows(row, ri, n, middle, centre_weight) end)
+    |> Enum.flat_map(fn {row, ri} -> row_windows(row, ri, n, middle, centre_weight, selected) end)
     |> Enum.min_by(fn {score, _keys} -> score end, fn -> nil end)
     |> case do
       nil -> nil
@@ -313,14 +331,16 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     end
   end
 
-  defp row_windows(row, ri, n, middle, centre_weight) do
+  defp row_windows(row, ri, n, middle, centre_weight, selected) do
     len = length(row)
 
     row
     |> Enum.chunk_every(n, 1, :discard)
     |> Enum.with_index()
     # Wheelchair spaces are booked deliberately, never auto-filled.
-    |> Enum.reject(fn {window, _i} -> Enum.any?(window, &(&1.sold or &1.sym == "wheel")) end)
+    |> Enum.reject(fn {window, _i} ->
+      Enum.any?(window, &(&1.sold or &1.sym == "wheel" or &1.key in selected))
+    end)
     |> Enum.map(fn {window, i} ->
       offset = abs(i + (n - 1) / 2 - (len - 1) / 2) / len
       {abs(ri - middle) + offset * centre_weight * (len / 6), Enum.map(window, & &1.key)}
@@ -341,6 +361,8 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
 
     assign(socket,
       selected: keys,
+      last_added: nil,
+      hold_expires_at: if(keys == [], do: nil, else: socket.assigns.hold_expires_at),
       selected_seats: seats,
       subtotal: subtotal,
       fee: div(subtotal * @mock_fee_percent + 50, 100)
@@ -359,7 +381,10 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
       category: a.category,
       section: a.section && a.section.id,
       selected: a.selected,
-      focus: focus
+      added_key: a.last_added && a.last_added.key,
+      focus: focus,
+      hold_expires_at: a.hold_expires_at,
+      server_time: System.system_time(:millisecond)
     }
   end
 
@@ -475,9 +500,14 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
           <div class="sp-foot">
             <%= case @step do %>
               <% :overview -> %>
+                <div :if={@selected != []} class="sp-total">
+                  <span>{length(@selected)} seat{if length(@selected) != 1, do: "s"}</span>
+                  <b>{money(@subtotal)}</b>
+                </div>
                 <button class="sp-btn" phx-click="view_seats" disabled={is_nil(@section)}>
                   {if @section, do: "View seats in #{@section.name} →", else: "Select a block"}
                 </button>
+                <button :if={@selected != []} class="sp-btn ghost" phx-click="review">Continue →</button>
               <% :seats -> %>
                 <div class="sp-total">
                   <span>{length(@selected)} seat{if length(@selected) != 1, do: "s"}</span>
@@ -500,6 +530,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     ~H"""
     <h2 id="sp-step-heading" tabindex="-1">Choose your seats</h2>
     <p class="sp-sub">{@total_seats} seats · prices per person</p>
+    <.selection_summary :if={@selected != []} {assigns} />
     <div class="sp-cats">
       <button
         :for={c <- @categories}
@@ -589,6 +620,22 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         </div>
       </details>
     </details>
+    <.selection_summary {assigns} />
+    <div class="sp-legend" style={"--c: var(--c-#{@section.category})"}>
+      <span><i class="dot avail"></i>Available</span>
+      <span><i class="dot yours"></i>Yours</span>
+      <span><i class="dot taken"></i>Taken</span>
+      <span><i class="dot wheel"></i>Wheelchair</span>
+    </div>
+    """
+  end
+
+  defp selection_summary(assigns) do
+    ~H"""
+    <div :if={@step == :seats && @last_added} class="sp-added">
+      <span role="status">Added {@last_added.label} · {money(@last_added.price)}</span>
+      <button type="button" class="sp-clear sp-undo" phx-click="undo_seat">Undo</button>
+    </div>
     <div class="sp-chips">
       <button
         :for={seat <- @selected_seats}
@@ -597,7 +644,7 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
         phx-value-key={seat.key}
         aria-label={"Remove #{seat.label}"}
       >
-        {seat_chip(seat)} <em>✕</em>
+        {seat.section_name} · {seat_chip(seat)} <em>✕</em>
       </button>
     </div>
     <button
@@ -608,12 +655,6 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
     >
       Clear all seats
     </button>
-    <div class="sp-legend" style={"--c: var(--c-#{@section.category})"}>
-      <span><i class="dot avail"></i>Available</span>
-      <span><i class="dot yours"></i>Yours</span>
-      <span><i class="dot taken"></i>Taken</span>
-      <span><i class="dot wheel"></i>Wheelchair</span>
-    </div>
     """
   end
 
@@ -625,13 +666,22 @@ defmodule TicketingWeb.Prototypes.SeatPickerLive do
   end
 
   defp review_panel(assigns) do
+    groups = assigns.selected_seats |> Enum.group_by(& &1.section_name) |> Enum.sort()
+    assigns = assign(assigns, :groups, groups)
+
     ~H"""
     <h2 id="sp-step-heading" tabindex="-1">Review your seats</h2>
-    <p class="sp-sub">{@section.name} · {category(assigns, @section.category).name}</p>
+    <p :if={length(@groups) > 1} class="sp-sub">Your seats are in different blocks.</p>
+    <p :if={@hold_expires_at} class="sp-hold">
+      Simulated hold <strong id="sp-hold-remaining" role="timer" phx-update="ignore">15:00</strong>
+    </p>
     <div class="sp-lines">
-      <div :for={seat <- @selected_seats}>
-        <span>{seat.label}</span><span>{money(seat.price)}</span>
-      </div>
+      <section :for={{block, seats} <- @groups} aria-label={block}>
+        <h3>{block} · {category(assigns, hd(seats).category).name}</h3>
+        <div :for={seat <- seats}>
+          <span>{seat.label}</span><span>{money(seat.price)}</span>
+        </div>
+      </section>
       <div><span>Sample booking fee</span><span>{money(@fee)}</span></div>
     </div>
     <p class="sp-sub" style="margin-top:12px">Prototype: no seats are actually held.</p>

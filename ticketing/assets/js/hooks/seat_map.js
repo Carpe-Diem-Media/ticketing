@@ -97,6 +97,7 @@ export const SeatMap = {
   destroyed() {
     this.active = false
     clearTimeout(this.toastTimer)
+    clearInterval(this.holdTimer)
     this.gestureListeners.abort()
     cancelAnimationFrame(this.anim)
     cancelAnimationFrame(this.pendingPaint)
@@ -380,7 +381,9 @@ export const SeatMap = {
   applyState(s) {
     if (!s) return
     const stepChanged = this.state.step !== s.step
+    const blockChanged = this.state.section !== s.section
     this.state = s
+    this.updateHoldTimer(s)
     if (stepChanged) document.getElementById("sp-step-heading")?.focus({preventScroll: true})
     if (!this.sectionList) return
     this.paint()
@@ -398,7 +401,39 @@ export const SeatMap = {
       case "category": this.focusCategory(s.category); break
       case "peek": if (sec && this.cam.s > this.fitS(sec.bbox, 3.5)) this.flyToBox(sec.bbox, 3.2, 500); break
     }
+    if (!stepChanged && blockChanged && s.step === "seats" && s.added_key) {
+      this.keepSeatVisible(this.seats.get(s.added_key))
+    }
     this.updateHint()
+  },
+
+  updateHoldTimer(state) {
+    clearInterval(this.holdTimer)
+    const display = document.getElementById("sp-hold-remaining")
+    if (state.step !== "review" || !state.hold_expires_at || !display) return
+
+    const end = performance.now() + state.hold_expires_at - state.server_time
+    const render = () => {
+      const remaining = Math.max(0, Math.ceil((end - performance.now()) / 1000))
+      if (remaining === 0) {
+        display.textContent = "expired"
+        clearInterval(this.holdTimer)
+        return
+      }
+      display.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
+    }
+    this.holdTimer = setInterval(render, 250)
+    render()
+  },
+
+  keepSeatVisible(seat) {
+    if (!seat) return
+    const bounds = seat.el.getBoundingClientRect()
+    const map = this.svg.getBoundingClientRect()
+    if (bounds.left < map.left || bounds.right > map.right ||
+        bounds.top < map.top || bounds.bottom > map.bottom) {
+      this.flyTo(seat.x, seat.y, this.cam.s, 280)
+    }
   },
 
   paint() {
@@ -407,8 +442,9 @@ export const SeatMap = {
     this.sectionList.forEach(sec => {
       sec.el.classList.toggle("hl", !!st.category && sec.category === st.category)
       sec.el.classList.toggle("pick", st.section === sec.id)
-      sec.el.style.display = st.step === "overview" ? "" : "none"
-      const dim = st.step === "overview" ? !!st.category && sec.category !== st.category : sec.id !== st.section
+      sec.el.style.display = st.step === "overview" || (st.step === "seats" && sec.id === st.section) ? "" : "none"
+      sec.el.style.pointerEvents = st.step === "overview" ? "" : "none"
+      const dim = st.step === "overview" && !!st.category && sec.category !== st.category
       this.secSeatGroups[sec.id].classList.toggle("dim", dim)
     })
     this.seats.forEach(s => s.el.classList.toggle("on", selected.has(s.key)))
