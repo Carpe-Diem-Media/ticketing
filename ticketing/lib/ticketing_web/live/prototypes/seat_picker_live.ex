@@ -1,0 +1,560 @@
+defmodule TicketingWeb.Prototypes.SeatPickerLive do
+  @moduledoc """
+  Seat-picker UI prototype (dev-only route).
+
+  PROTOTYPE ONLY: mock venue data, no holds, no persistence and no Ash
+  actions. It exists to evaluate the interaction model and the
+  server/hook split before an approved JIP defines real seating inventory.
+
+  The server owns the flow (step, block, selection, prices, rules). The
+  `SeatMap` hook owns drawing, camera and gestures, and reports taps back as
+  events. URL params (`block`, `step`, `theme`) drive the step so the browser
+  back button walks the flow.
+  """
+  use TicketingWeb, :live_view
+
+  alias Phoenix.LiveView.JS
+  alias TicketingWeb.Prototypes.SeatPicker.{MockVenue, Themes}
+
+  @base_path "/dev/prototypes/seat-picker"
+  @max_seats 10
+  @fee_rate 0.06
+
+  @impl true
+  def mount(_params, _session, socket) do
+    venue = MockVenue.get()
+
+    {:ok,
+     assign(socket,
+       page_title: "Choose seats",
+       categories: venue.categories,
+       sections: venue.sections,
+       total_seats: venue.total,
+       themes: Themes.all(),
+       theme: Themes.default(),
+       step: :overview,
+       category: nil,
+       section: nil,
+       selected: [],
+       qty: 2
+     )
+     |> assign_selection([])}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    previous_step = socket.assigns.step
+    section = find_section(params["block"])
+    theme = Themes.normalize(params["theme"])
+    socket = assign(socket, theme: theme)
+    current = socket.assigns.section
+
+    has_selection? =
+      socket.assigns.selected != [] and current != nil and section != nil and
+        current.id == section.id
+
+    case {params["step"], section} do
+      {"review", %{} = section} when has_selection? ->
+        {:noreply,
+         socket
+         |> enter_section(section)
+         |> assign(step: :review)
+         |> sync(focus(previous_step, :review))}
+
+      {"review", %{} = section} ->
+        {:noreply,
+         push_patch(socket, to: flow_path(socket, step: :seats, block: section.id), replace: true)}
+
+      {_step, %{available: available} = section} when available > 0 ->
+        {:noreply,
+         socket
+         |> enter_section(section)
+         |> assign(step: :seats)
+         |> sync(focus(previous_step, :seats))}
+
+      _overview ->
+        {:noreply,
+         socket
+         |> assign(step: :overview)
+         |> assign_selection([])
+         |> sync(focus(previous_step, :overview))}
+    end
+  end
+
+  defp enter_section(socket, section) do
+    if socket.assigns.section && socket.assigns.section.id == section.id do
+      socket
+    else
+      socket |> assign(section: section) |> assign_selection([])
+    end
+  end
+
+  defp focus(same, same), do: nil
+  defp focus(_from, :seats), do: "section"
+  defp focus(_from, :review), do: "selection"
+  defp focus(_from, :overview), do: "room"
+
+  # ---- events from the panel ----
+
+  @impl true
+  def handle_event("map_ready", _params, socket) do
+    payload =
+      MockVenue.get()
+      |> MockVenue.client_payload()
+      |> Map.put(:state, state_payload(socket, "instant"))
+
+    {:reply, payload, socket}
+  end
+
+  def handle_event("pick_category", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
+    category = Enum.find(socket.assigns.categories, &(&1.id == id))
+
+    cond do
+      is_nil(category) ->
+        {:noreply, socket}
+
+      category_available(socket, id) == 0 ->
+        {:noreply, toast(socket, "#{category.name} is sold out")}
+
+      socket.assigns.category == id ->
+        {:noreply, socket |> assign(category: nil) |> sync("room")}
+
+      true ->
+        {:noreply,
+         socket
+         |> assign(category: id, section: section_for_category(socket, id))
+         |> sync("category")}
+    end
+  end
+
+  def handle_event("select_block", %{"id" => id}, %{assigns: %{step: :overview}} = socket) do
+    case find_section(id) do
+      nil ->
+        {:noreply, socket}
+
+      %{available: 0} = section ->
+        {:noreply, toast(socket, "#{section.name} is sold out")}
+
+      section ->
+        category = if socket.assigns.category, do: section.category, else: nil
+        {:noreply, socket |> assign(section: section, category: category) |> sync("peek")}
+    end
+  end
+
+  def handle_event("open_block", %{"id" => id}, socket) do
+    case find_section(id) do
+      %{available: available} = section when available > 0 ->
+        {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: section.id))}
+
+      %{} = section ->
+        {:noreply, toast(socket, "#{section.name} is sold out")}
+
+      nil ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("go_overview", _params, socket) do
+    {:noreply, push_patch(socket, to: flow_path(socket, []))}
+  end
+
+  def handle_event("view_seats", _params, %{assigns: %{section: %{id: id}}} = socket) do
+    {:noreply, push_patch(socket, to: flow_path(socket, step: :seats, block: id))}
+  end
+
+  def handle_event("toggle_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
+    seat = MockVenue.get().seats_by_key[key]
+    {:noreply, socket |> toggle_seat(seat) |> sync(nil)}
+  end
+
+  def handle_event("remove_seat", %{"key" => key}, %{assigns: %{step: :seats}} = socket) do
+    {:noreply, socket |> assign_selection(List.delete(socket.assigns.selected, key)) |> sync(nil)}
+  end
+
+  def handle_event("qty", %{"delta" => delta}, %{assigns: %{step: :seats}} = socket)
+      when delta in ["-1", "1"] do
+    qty = socket.assigns.qty + String.to_integer(delta)
+    {:noreply, assign(socket, qty: qty |> max(1) |> min(@max_seats))}
+  end
+
+  def handle_event(
+        "best_available",
+        _params,
+        %{assigns: %{step: :seats, section: %{} = section}} = socket
+      ) do
+    case best_available(section.id, socket.assigns.qty) do
+      nil ->
+        {:noreply,
+         toast(socket, "No #{socket.assigns.qty} seats together here. Try another block.")}
+
+      keys ->
+        {:noreply, socket |> assign_selection(keys) |> sync("selection")}
+    end
+  end
+
+  def handle_event(
+        "review",
+        _params,
+        %{assigns: %{selected: [_ | _], section: %{id: id}}} = socket
+      ) do
+    {:noreply, push_patch(socket, to: flow_path(socket, step: :review, block: id))}
+  end
+
+  def handle_event("checkout", _params, socket) do
+    {:noreply, toast(socket, "Prototype: checkout would start here")}
+  end
+
+  def handle_event("set_theme", %{"theme" => theme}, socket) do
+    socket = assign(socket, theme: Themes.normalize(theme))
+    step = if socket.assigns.step == :overview, do: nil, else: socket.assigns.step
+    block = socket.assigns.section && step && socket.assigns.section.id
+    {:noreply, push_patch(socket, to: flow_path(socket, step: step, block: block), replace: true)}
+  end
+
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  # ---- seat rules ----
+
+  defp toggle_seat(socket, nil), do: socket
+
+  defp toggle_seat(socket, seat) do
+    %{selected: selected, section: section} = socket.assigns
+
+    cond do
+      seat.sold ->
+        toast(socket, "That seat is taken")
+
+      seat.key in selected ->
+        assign_selection(socket, List.delete(selected, seat.key))
+
+      seat.section != section.id and selected != [] ->
+        toast(socket, "That seat is in #{seat.section_name}. Clear your seats to switch.")
+
+      seat.section != section.id ->
+        new_section = find_section(seat.section)
+
+        socket
+        |> toast("Switched to #{new_section.name} · from #{money(new_section.from)}")
+        |> assign_selection([seat.key])
+        |> assign(section: new_section)
+        |> push_patch(to: flow_path(socket, step: :seats, block: new_section.id), replace: true)
+
+      length(selected) >= @max_seats ->
+        toast(socket, "Maximum #{@max_seats} seats per booking")
+
+      true ->
+        assign_selection(socket, selected ++ [seat.key])
+    end
+  end
+
+  # Adjacent free seats in one row, nearest the middle of the block and a little past halfway back.
+  defp best_available(section_id, n) do
+    rows =
+      MockVenue.get().seats
+      |> Enum.filter(&(&1.section == section_id))
+      |> Enum.chunk_by(& &1.row_key)
+
+    middle = (length(rows) - 1) * 0.55
+    centre_weight = if String.ends_with?(section_id, "C"), do: 8, else: 3
+
+    rows
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {row, ri} -> row_windows(row, ri, n, middle, centre_weight) end)
+    |> Enum.min_by(fn {score, _keys} -> score end, fn -> nil end)
+    |> case do
+      nil -> nil
+      {_score, keys} -> keys
+    end
+  end
+
+  defp row_windows(row, ri, n, middle, centre_weight) do
+    len = length(row)
+
+    row
+    |> Enum.chunk_every(n, 1, :discard)
+    |> Enum.with_index()
+    # Wheelchair spaces are booked deliberately, never auto-filled.
+    |> Enum.reject(fn {window, _i} -> Enum.any?(window, &(&1.sold or &1.sym == "wheel")) end)
+    |> Enum.map(fn {window, i} ->
+      offset = abs(i + (n - 1) / 2 - (len - 1) / 2) / len
+      {abs(ri - middle) + offset * centre_weight * (len / 6), Enum.map(window, & &1.key)}
+    end)
+  end
+
+  # ---- helpers ----
+
+  defp assign_selection(socket, keys) do
+    seats_by_key = MockVenue.get().seats_by_key
+
+    seats =
+      keys
+      |> Enum.map(&seats_by_key[&1])
+      |> Enum.sort_by(&{&1.tier == "B", &1.radius, &1.num})
+
+    subtotal = Enum.sum_by(seats, & &1.price)
+
+    assign(socket,
+      selected: keys,
+      selected_seats: seats,
+      subtotal: subtotal,
+      fee: round(subtotal * @fee_rate)
+    )
+  end
+
+  defp sync(socket, focus) do
+    push_event(socket, "seatmap:state", state_payload(socket, focus))
+  end
+
+  defp state_payload(socket, focus) do
+    %{assigns: a} = socket
+
+    %{
+      step: a.step,
+      category: a.category,
+      section: a.section && a.section.id,
+      selected: a.selected,
+      focus: focus
+    }
+  end
+
+  defp toast(socket, message), do: push_event(socket, "seatmap:toast", %{message: message})
+
+  defp find_section(nil), do: nil
+  defp find_section(id), do: Enum.find(MockVenue.get().sections, &(&1.id == id))
+
+  defp section_for_category(socket, id) do
+    current = socket.assigns.section
+
+    case Enum.filter(socket.assigns.sections, &(&1.category == id and &1.available > 0)) do
+      _ when not is_nil(current) and current.category == id -> current
+      [only] -> only
+      _ -> nil
+    end
+  end
+
+  defp category_available(socket, id) do
+    socket.assigns.sections |> Enum.filter(&(&1.category == id)) |> Enum.sum_by(& &1.available)
+  end
+
+  defp flow_path(%Phoenix.LiveView.Socket{assigns: assigns}, opts), do: flow_path(assigns, opts)
+
+  defp flow_path(%{theme: theme}, opts) do
+    query =
+      [theme: theme, block: opts[:block], step: opts[:step]]
+      |> Enum.reject(fn {k, v} -> is_nil(v) or (k == :theme and v == Themes.default()) end)
+
+    if query == [], do: @base_path, else: @base_path <> "?" <> URI.encode_query(query)
+  end
+
+  defp back_path(%{step: :review, section: section} = assigns),
+    do: flow_path(assigns, step: :seats, block: section.id)
+
+  defp back_path(assigns), do: flow_path(assigns, [])
+
+  defp money(amount), do: "R" <> Integer.to_string(amount)
+
+  defp category(assigns, id), do: Enum.find(assigns.categories, &(&1.id == id))
+
+  defp visible_sections(%{category: nil, sections: sections}),
+    do: Enum.sort_by(sections, &{&1.from, &1.name})
+
+  defp visible_sections(%{category: id, sections: sections}),
+    do: sections |> Enum.filter(&(&1.category == id)) |> Enum.sort_by(&{&1.from, &1.name})
+
+  defp step_index(:overview), do: 0
+  defp step_index(:seats), do: 1
+  defp step_index(:review), do: 2
+
+  defp best_rows(%{best_rows: []}), do: nil
+  defp best_rows(%{best_rows: rows}), do: "#{row_label(hd(rows))}–#{row_label(List.last(rows))}"
+
+  defp row_label("B" <> row), do: row
+  defp row_label("S" <> row), do: row
+
+  defp seat_chip(seat) do
+    prefix = if seat.tier == "B", do: "Bal. ", else: ""
+    "#{prefix}Row #{seat.row_name} · #{seat.num} · #{money(seat.price)}"
+  end
+
+  # ---- render ----
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="sp" data-seat-theme={@theme}>
+      <header class="sp-head">
+        <.link :if={@step != :overview} patch={back_path(assigns)} class="sp-back" aria-label="Back">
+          <.icon name="hero-chevron-left" class="size-5" />
+        </.link>
+        <div class="sp-titles">
+          <div class="sp-event">Orbital · IMAX Laser · Grand Auditorium 1 · Sat 19:30</div>
+          <nav class="sp-crumbs" aria-label="Steps">
+            <.link :if={@step != :overview} patch={flow_path(assigns, [])}>Auditorium</.link>
+            <span :if={@step == :overview} class="cur">Auditorium</span>
+            <%= if @step != :overview do %>
+              <span class="sep">›</span>
+              <.link :if={@step == :review} patch={back_path(assigns)}>{@section.name}</.link>
+              <span :if={@step == :seats} class="cur">{@section.name}</span>
+            <% end %>
+            <span :if={@step == :review} class="sep">›</span>
+            <span :if={@step == :review} class="cur">Review</span>
+          </nav>
+        </div>
+        <form id="sp-theme-form" phx-change="set_theme" class="sp-theme">
+          <label for="sp-theme" class="sr-only">Seat map theme</label>
+          <select id="sp-theme" name="theme">
+            <option :for={t <- @themes} value={t.id} selected={t.id == @theme}>{t.name}</option>
+          </select>
+        </form>
+        <div class="sp-steps" aria-hidden="true">
+          <i :for={i <- 0..2} class={i <= step_index(@step) && "on"}></i>
+        </div>
+      </header>
+
+      <div class="sp-main">
+        <div id="seat-map" class="sp-stage" phx-hook="SeatMap" phx-update="ignore"></div>
+
+        <aside class="sp-sheet" id="sp-sheet">
+          <button
+            type="button"
+            class="sp-grab"
+            aria-label="Expand or collapse panel"
+            phx-click={JS.toggle_class("min", to: "#sp-sheet")}
+          ></button>
+          <div class="sp-body">
+            <.overview_panel :if={@step == :overview} {assigns} />
+            <.seats_panel :if={@step == :seats} {assigns} />
+            <.review_panel :if={@step == :review} {assigns} />
+          </div>
+          <div class="sp-foot">
+            <%= case @step do %>
+              <% :overview -> %>
+                <button class="sp-btn" phx-click="view_seats" disabled={is_nil(@section)}>
+                  {if @section, do: "View seats in #{@section.name} →", else: "Select a block"}
+                </button>
+              <% :seats -> %>
+                <div class="sp-total">
+                  <span>{length(@selected)} seat{if length(@selected) != 1, do: "s"}</span>
+                  <b>{money(@subtotal)}</b>
+                </div>
+                <button class="sp-btn" phx-click="review" disabled={@selected == []}>Continue →</button>
+              <% :review -> %>
+                <div class="sp-total"><span>Total</span><b>{money(@subtotal + @fee)}</b></div>
+                <button class="sp-btn" phx-click="checkout">Checkout</button>
+                <.link patch={back_path(assigns)} class="sp-btn ghost">Change seats</.link>
+            <% end %>
+          </div>
+        </aside>
+      </div>
+    </div>
+    """
+  end
+
+  defp overview_panel(assigns) do
+    ~H"""
+    <h2>Choose your seats</h2>
+    <p class="sp-sub">{@total_seats} seats · prices per person</p>
+    <div class="sp-cats">
+      <button
+        :for={c <- @categories}
+        class={["sp-cat", @category == c.id && "on"]}
+        style={"--c: var(--c-#{c.id})"}
+        phx-click="pick_category"
+        phx-value-id={c.id}
+      >
+        <span class="sw"></span>
+        <span><b>{c.name}</b><small>{c.desc}</small></span>
+        <span class="p"><span class="from">from</span>{money(c.from)}</span>
+      </button>
+    </div>
+    <div :if={@section} class="sp-card" style={"--c: var(--c-#{@section.category})"}>
+      <div class="row">
+        <b>{@section.name}</b><b><span class="from">from</span>{money(@section.from)}</b>
+      </div>
+      <div class="row sp-sub">
+        <span>
+          {category(assigns, @section.category).name}<span :if={best_rows(@section)}> · rows {best_rows(
+            @section
+          )} {money(@section.to)}</span>
+        </span>
+        <span>{@section.available} of {@section.total} left</span>
+      </div>
+    </div>
+    <h3>{if @category, do: "#{category(assigns, @category).name} blocks", else: "All blocks"}</h3>
+    <div class="sp-blocks">
+      <button
+        :for={s <- visible_sections(assigns)}
+        class={["sp-blk", @section && @section.id == s.id && "on"]}
+        style={"--c: var(--c-#{s.category})"}
+        phx-click="select_block"
+        phx-value-id={s.id}
+        disabled={s.available == 0}
+      >
+        <span class="sw"></span>
+        <span>
+          <b>{s.name}</b>
+          <small>
+            {category(assigns, s.category).name} · {if s.available > 0,
+              do: "#{s.available} left",
+              else: "Sold out"}
+          </small>
+        </span>
+        <span class="p">
+          <span class="from">from</span>{money(s.from)}<small :if={s.to > s.from}>to {money(s.to)}</small>
+        </span>
+      </button>
+    </div>
+    """
+  end
+
+  defp seats_panel(assigns) do
+    ~H"""
+    <h2>{@section.name}</h2>
+    <p class="sp-sub">
+      {category(assigns, @section.category).name} · from {money(@section.from)}<span :if={
+        best_rows(@section)
+      }> · rows {best_rows(@section)} (best view) {money(@section.to)}</span>
+      · {@section.available} left
+    </p>
+    <div class="sp-best">
+      <div class="sp-qty">
+        <button phx-click="qty" phx-value-delta="-1" aria-label="Fewer">−</button>
+        <span>{@qty}</span>
+        <button phx-click="qty" phx-value-delta="1" aria-label="More">+</button>
+      </div>
+      <button class="sp-btn ghost" phx-click="best_available">★ Best {@qty} together</button>
+    </div>
+    <div class="sp-chips">
+      <button
+        :for={seat <- @selected_seats}
+        class="sp-chip"
+        phx-click="remove_seat"
+        phx-value-key={seat.key}
+        aria-label={"Remove #{seat.label}"}
+      >
+        {seat_chip(seat)} <em>✕</em>
+      </button>
+    </div>
+    <div class="sp-legend" style={"--c: var(--c-#{@section.category})"}>
+      <span><i class="dot avail"></i>Available</span>
+      <span><i class="dot yours"></i>Yours</span>
+      <span><i class="dot taken"></i>Taken</span>
+      <span><i class="dot wheel"></i>Wheelchair</span>
+    </div>
+    """
+  end
+
+  defp review_panel(assigns) do
+    ~H"""
+    <h2>Review your seats</h2>
+    <p class="sp-sub">{@section.name} · {category(assigns, @section.category).name}</p>
+    <div class="sp-lines">
+      <div :for={seat <- @selected_seats}>
+        <span>{seat.label}</span><span>{money(seat.price)}</span>
+      </div>
+      <div><span>Booking fee</span><span>{money(@fee)}</span></div>
+    </div>
+    <p class="sp-sub" style="margin-top:12px">Prototype: no seats are actually held.</p>
+    """
+  end
+end

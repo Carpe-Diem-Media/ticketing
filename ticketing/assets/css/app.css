@@ -2,6 +2,8 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
+/* Seat-picker prototype styles and seat-map themes */
+@import "./seat_picker.css";
 @source "../css";
 @source "../js";
 @source "../../lib/ticketing_web";

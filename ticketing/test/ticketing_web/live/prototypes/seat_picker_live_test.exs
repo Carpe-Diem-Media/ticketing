@@ -1,0 +1,164 @@
+defmodule TicketingWeb.Prototypes.SeatPickerLiveTest do
+  use TicketingWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+
+  alias TicketingWeb.Prototypes.SeatPicker.MockVenue
+
+  @path "/dev/prototypes/seat-picker"
+
+  defp free_seats(section_id) do
+    MockVenue.get().seats |> Enum.filter(&(&1.section == section_id and not &1.sold))
+  end
+
+  defp sold_seat(section_id) do
+    Enum.find(MockVenue.get().seats, &(&1.section == section_id and &1.sold))
+  end
+
+  describe "mock venue" do
+    test "is deterministic, has unique seat keys and per-block from prices" do
+      venue = MockVenue.build()
+      assert venue == MockVenue.build()
+      assert venue.total == length(venue.seats)
+      assert venue.total > 1_000
+      assert map_size(venue.seats_by_key) == venue.total
+      assert length(venue.sections) == 12
+
+      for section <- venue.sections do
+        prices = venue.seats |> Enum.filter(&(&1.section == section.id)) |> Enum.map(& &1.price)
+        assert Enum.min(prices) == section.from
+        assert Enum.max(prices) == section.to
+      end
+    end
+  end
+
+  describe "overview" do
+    test "lists seat types and blocks with from prices", %{conn: conn} do
+      {:ok, view, html} = live(conn, @path)
+      assert html =~ "Choose your seats"
+      assert html =~ "Prime Centre"
+      assert has_element?(view, ~s|button[phx-value-id="PC"]|, "R185")
+      assert has_element?(view, "button.sp-btn[disabled]", "Select a block")
+    end
+
+    test "map_ready replies with the full layout and current state", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path)
+      render_hook(view, "map_ready", %{})
+      assert_reply(view, %{seats: seats, sections: sections, state: %{step: :overview}})
+      assert length(seats) == MockVenue.get().total
+      assert length(sections) == 12
+    end
+
+    test "picking a seat type filters the block list", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path)
+      html = view |> element(~s|button.sp-cat[phx-value-id="recl"]|) |> render_click()
+      assert html =~ "Luxe Recliner blocks"
+      refute has_element?(view, ~s|button.sp-blk[phx-value-id="PC"]|)
+      assert_push_event(view, "seatmap:state", %{category: "recl", focus: "category"})
+    end
+
+    test "selecting a block from the map shows its card and enables view seats", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path)
+      render_hook(view, "select_block", %{"id" => "PC"})
+      assert has_element?(view, ".sp-card", "Prime Centre")
+      assert has_element?(view, "button.sp-btn", "View seats in Prime Centre")
+    end
+
+    test "double-tap (open_block) goes straight to the seat step", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path)
+      render_hook(view, "open_block", %{"id" => "BC"})
+      assert_patch(view, @path <> "?block=BC&step=seats")
+      assert has_element?(view, "h2", "Balcony Centre")
+    end
+  end
+
+  describe "seat step" do
+    setup %{conn: conn} do
+      {:ok, view, _html} = live(conn, @path <> "?block=SL&step=seats")
+      %{view: view}
+    end
+
+    test "toggles free seats and updates the total", %{view: view} do
+      [a, b | _] = free_seats("SL")
+      render_hook(view, "toggle_seat", %{"key" => a.key})
+      render_hook(view, "toggle_seat", %{"key" => b.key})
+      assert has_element?(view, ".sp-total b", "R#{a.price + b.price}")
+      render_hook(view, "toggle_seat", %{"key" => a.key})
+      assert has_element?(view, ".sp-total b", "R#{b.price}")
+    end
+
+    test "rejects taken seats", %{view: view} do
+      seat = sold_seat("SL")
+      render_hook(view, "toggle_seat", %{"key" => seat.key})
+      assert_push_event(view, "seatmap:toast", %{message: "That seat is taken"})
+      assert has_element?(view, "button.sp-btn[disabled]", "Continue")
+    end
+
+    test "caps a booking at 10 seats", %{view: view} do
+      seats = free_seats("SL")
+      for seat <- Enum.take(seats, 11), do: render_hook(view, "toggle_seat", %{"key" => seat.key})
+      assert_push_event(view, "seatmap:toast", %{message: "Maximum 10 seats per booking"})
+      assert view |> render() |> then(&Regex.scan(~r/class="sp-chip"/, &1)) |> length() == 10
+    end
+
+    test "won't switch block while seats are selected", %{view: view} do
+      [mine | _] = free_seats("SL")
+      [other | _] = free_seats("PC")
+      render_hook(view, "toggle_seat", %{"key" => mine.key})
+      render_hook(view, "toggle_seat", %{"key" => other.key})
+      assert_push_event(view, "seatmap:toast", %{message: "That seat is in Prime Centre" <> _})
+      assert has_element?(view, "h2", "Stalls Left")
+    end
+
+    test "best available picks adjacent free seats in one row", %{view: view} do
+      view |> element(~s|button[phx-value-delta="1"]|) |> render_click()
+      view |> element("button", "Best 3 together") |> render_click()
+      assert_push_event(view, "seatmap:state", %{selected: keys, focus: "selection"})
+      seats = Enum.map(keys, &MockVenue.get().seats_by_key[&1])
+      assert length(seats) == 3
+      assert seats |> Enum.map(& &1.row_key) |> Enum.uniq() |> length() == 1
+      refute Enum.any?(seats, &(&1.sold or &1.sym == "wheel"))
+      nums = seats |> Enum.map(& &1.num) |> Enum.sort()
+      assert nums == Enum.to_list(hd(nums)..(hd(nums) + 2))
+    end
+
+    test "continue leads to review with fee; back returns to seats", %{view: view} do
+      [a | _] = free_seats("SL")
+      render_hook(view, "toggle_seat", %{"key" => a.key})
+      view |> element("button", "Continue") |> render_click()
+      assert_patch(view, @path <> "?block=SL&step=review")
+      fee = round(a.price * 0.06)
+      assert has_element?(view, ".sp-total b", "R#{a.price + fee}")
+      assert has_element?(view, ".sp-lines", a.label)
+      view |> element("a.sp-btn", "Change seats") |> render_click()
+      assert_patch(view, @path <> "?block=SL&step=seats")
+    end
+  end
+
+  test "ignores malformed and out-of-step events without crashing", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @path <> "?block=SL&step=seats")
+    for delta <- ["abc", "", "1.5", "99"], do: render_hook(view, "qty", %{"delta" => delta})
+    render_hook(view, "toggle_seat", %{"key" => "nope"})
+    render_hook(view, "pick_category", %{"id" => "recl"})
+    render_hook(view, "select_block", %{"id" => "PC"})
+    assert has_element?(view, "h2", "Stalls Left")
+
+    {:ok, _view, html} = live(conn, @path <> "?block=bogus&step=seats")
+    assert html =~ "Choose your seats"
+  end
+
+  test "review without a selection falls back to the seat step", %{conn: conn} do
+    assert {:error, {:live_redirect, %{to: @path <> "?block=PC&step=seats"}}} =
+             live(conn, @path <> "?block=PC&step=review")
+  end
+
+  test "themes switch via the picker and unknown themes fall back", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @path)
+    view |> form(".sp-theme", %{"theme" => "neon"}) |> render_change()
+    assert_patch(view, @path <> "?theme=neon")
+    assert has_element?(view, ~s|[data-seat-theme="neon"]|)
+
+    {:ok, view, _html} = live(conn, @path <> "?theme=bogus")
+    assert has_element?(view, ~s|[data-seat-theme="noir"]|)
+  end
+end

@@ -102,6 +102,9 @@ config :ticketing, TicketingWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :ticketing, dev_routes: true
 
+# Enable UI prototype routes (mock data only)
+config :ticketing, prototype_routes: true
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
 
