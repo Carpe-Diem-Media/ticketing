@@ -49,7 +49,7 @@ defmodule Ticketing.MixProject do
     [
       {:tidewave, ">= 0.9.2 and < 1.0.0", only: :dev},
       {:usage_rules, ">= 1.3.1 and < 2.0.0", only: [:dev, :test]},
-      {:ash, "~> 3.37.6"},
+      {:ash, "~> 3.39"},
       {:ash_phoenix, "~> 2.3.26"},
       {:ash_postgres, "~> 2.16.0"},
       {:simple_sat, "~> 0.1.4"},
