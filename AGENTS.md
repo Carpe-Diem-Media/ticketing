@@ -94,7 +94,7 @@ The mandatory merge gate is:
 
 ```text
 current authority, approved scope and resolved dependencies
-→ fresh independent non-author review and re-verification of resolved blockers
+→ fresh independent non-author review records an explicit `PASS` for the exact candidate head, after re-verifying resolved blockers
 → orchestrator exact-diff, authority, JIP, spec and Plane inspection where applicable
 → required exact-candidate CI, tests, security, migration and generated-code checks pass
 → mergeable against current main, no unresolved blocker, documentation obligations satisfied or tracked
