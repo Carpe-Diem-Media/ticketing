@@ -11,11 +11,15 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
              )
   @evt1 @evt1_path |> File.read!() |> Jason.decode!()
   @registry @evt1
+  @registry_sha @evt1_path
+                |> File.read!()
+                |> then(&:crypto.hash(:sha256, &1))
+                |> Base.encode16(case: :lower)
   @context %{
     "org_id" => "org_00000000000000000000000001",
     "trace_id" => "trace-0001",
     "request_id" => "request-0001",
-    "registry_version_sha" => String.duplicate("a", 64)
+    "registry_version_sha" => @registry_sha
   }
 
   test "registers a static descriptor only when it matches EVT-1" do
@@ -107,6 +111,35 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
     invalid = Map.put(descriptor(@published_type), :handler, fn _event -> :ok end)
 
     assert {:error, :EVT_INVALID_TYPE} = EventDescriptor.register(invalid, @registry)
+  end
+
+  test "requires each runtime context identifier to meet the registry rule" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+    payload = %{"event_id" => "event-0001", "version" => 1}
+
+    for field <- ["org_id", "trace_id", "request_id"], value <- [nil, "", 42] do
+      assert {:error, :EVT_CONTEXT_MISSING} =
+               EventDescriptor.digests(descriptor, Map.put(@context, field, value), payload)
+    end
+  end
+
+  test "requires the governing registry hash for new events" do
+    assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+    payload = %{"event_id" => "event-0001", "version" => 1}
+    assert {:ok, _} = EventDescriptor.digests(descriptor, @context, payload)
+
+    for hash <- [
+          String.duplicate("a", 64),
+          String.duplicate("0", 64),
+          String.upcase(@registry_sha)
+        ] do
+      assert {:error, :EVT_CONTEXT_MISSING} =
+               EventDescriptor.digests(
+                 descriptor,
+                 Map.put(@context, "registry_version_sha", hash),
+                 payload
+               )
+    end
   end
 
   test "requires canonical envelope context and all required payload fields" do

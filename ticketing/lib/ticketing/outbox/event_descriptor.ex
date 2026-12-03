@@ -279,8 +279,12 @@ defmodule Ticketing.Outbox.EventDescriptor do
 
   defp valid_context_field?(field, descriptor, context) do
     case fetch_field(context, field) do
-      {:ok, value} -> valid_context_value?(value, Map.get(descriptor.context_rules, field, %{}))
-      :error -> false
+      {:ok, value} ->
+        valid_context_value?(value, Map.get(descriptor.context_rules, field, %{})) and
+          (field != "registry_version_sha" or value == @evt1_sha256)
+
+      :error ->
+        false
     end
   end
 
