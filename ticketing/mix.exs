@@ -134,8 +134,8 @@ defmodule Ticketing.MixProject do
     ]
 
     [
-      setup: [
-        "deps.get",
+      setup: ["deps.get", "setup.bootstrap"],
+      "setup.bootstrap": [
         "ticketing.test_database.guard",
         "ecto.migrate -r Ticketing.MigrationRepo",
         "ticketing.db.grant_runtime_privileges",

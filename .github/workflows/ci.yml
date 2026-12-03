@@ -96,6 +96,12 @@ jobs:
         with:
           version-file: ".tool-versions"
           version-type: "strict"
+      - name: Fetch DEV application dependencies
+        working-directory: ticketing
+        run: mix deps.get
+      - name: Audit application dependencies
+        working-directory: ticketing
+        run: mix hex.audit
       - name: Create constrained runtime roles
         shell: bash
         run: |
@@ -125,12 +131,9 @@ jobs:
         run: bash scripts/ci/test-tailwind-acquisition.sh
       - name: Acquire checksum-verified Tailwind binary
         run: bash scripts/ci/ensure-tailwind-binary.sh "$GITHUB_WORKSPACE"
-      - name: Install and set up the application
+      - name: Set up the application and build assets
         working-directory: ticketing
-        run: mix setup
-      - name: Audit application dependencies
-        working-directory: ticketing
-        run: mix hex.audit
+        run: mix setup.bootstrap
       - name: Run application verification
         working-directory: ticketing
         run: mix check.ci
@@ -213,7 +216,6 @@ jobs:
           path: |
             ${{ steps.plt.outputs.mix_home }}/dialyxir_*.plt
             ticketing/_build/test/dialyxir_*.plt
-            ticketing/_build/test/dialyxir_*.plt.hash
           key: ${{ steps.plt.outputs.key }}
       - name: Run Dialyzer
         working-directory: ticketing
@@ -225,5 +227,4 @@ jobs:
           path: |
             ${{ steps.plt.outputs.mix_home }}/dialyxir_*.plt
             ticketing/_build/test/dialyxir_*.plt
-            ticketing/_build/test/dialyxir_*.plt.hash
           key: ${{ steps.plt.outputs.key }}
