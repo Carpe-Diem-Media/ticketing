@@ -62,16 +62,16 @@ The planning agent MUST NOT:
 
 ### Orchestrator control tower
 
-The owner-designated orchestrator, currently Claude Opus, is the sole operational Master Gate. It challenges planning and gates readiness and PRs. A fresh independent reviewer who is not the author, GPT-6.2 Sol by default, reviews each PR candidate. ChatGPT may provide additional review when the owner asks.
+The owner-designated orchestrator, currently Claude Opus, is the sole operational Master Gate. It challenges planning and gates readiness and PRs. A fresh non-author GPT-6.2 Sol reviewer independently reviews each PR candidate under Merge authority. The orchestrator’s personal verification is a separate gate.
 
 The control tower owns:
 
 - independent freshness verification;
-- independent review of Grill conclusions and decision classifications;
+- review of Grill conclusions and decision classifications, independent of their author;
 - fidelity review of JIP/spec against canonical authority and the active tracer;
 - review of `to-tickets` decomposition, dependencies, scope, non-goals, tests, and documentation impact;
 - readiness review before the first implementation child becomes `READY`;
-- personally inspecting the complete exact PR diff and independently verifying authority, JIP, spec and Plane item, with a fresh non-author exact-head review;
+- personally inspecting the complete exact PR diff and verifying authority, JIP, spec and Plane item where applicable, separately from the fresh non-author exact-head review;
 - verification of fresh CI and exact merged `main` state;
 - final closeout review where required by the JIP/Plane graph.
 
@@ -80,7 +80,7 @@ The control tower returns explicit outcomes such as:
 - `PASS`;
 - `CHANGES REQUIRED`;
 - `BLOCKED` / `AUTHORITY GAP` where applicable;
-- `READY FOR MERGE AUTHORIZATION` after exact-head review passes.
+- `EXACT-HEAD REVIEW PASSED` after exact-head review passes.
 
 The control tower MUST NOT silently replace user semantic approval. A material JIP change still requires explicit user approval.
 
@@ -142,20 +142,20 @@ For material product/domain work, use this sequence unless a higher-authority ru
 5.  Decision classification
 6.  Resolve blocking authority gaps, if any
 7.  Draft JIP
-8.  Independent control-tower review
+8.  Independent non-author planning review and orchestrator gate
 9.  Explicit user JIP approval
 10. Optional to-spec
 11. to-tickets
 12. Plane reconciliation
 13. Planning PR
-14. Independent control-tower planning review
-15. Mandatory merge gate and orchestrator merge under standing delegation
+14. Independent non-author planning review and orchestrator gate
+15. Mandatory merge gate and merge under Merge authority
 16. Post-merge main verification
 17. First dependency-clear child may become READY
 18. Implement exactly one READY item with TDD
 19. Implementation PR
-20. Independent exact-head control-tower review
-21. Mandatory merge gate and orchestrator merge under standing delegation
+20. Independent exact-head review and orchestrator gate
+21. Mandatory merge gate and merge under Merge authority
 22. Post-merge main verification
 23. Advance the next dependency-clear item
 24. Final docs/handoff/closeout review
@@ -222,7 +222,7 @@ JIP states are:
 
 The planning agent MUST NOT convert `DRAFT` to `APPROVED` on its own.
 
-The control tower independently reviews the draft packet before recommending approval.
+A non-author independently reviews the draft packet before the orchestrator recommends approval. The orchestrator separately verifies the packet, including when it authored it.
 
 Only explicit user acceptance makes a JIP `APPROVED`.
 
@@ -260,7 +260,7 @@ Children should include, as applicable:
 
 Plane tickets MUST NOT invent or override semantics.
 
-After `to-tickets`, all implementation children remain non-READY until independent control-tower review of the packet and dependency graph passes.
+After `to-tickets`, all implementation children remain non-READY until independent non-author review and orchestrator review of the packet and dependency graph pass.
 
 ## Stage 6 — Planning PR
 
@@ -279,9 +279,9 @@ Before handoff:
 
 The planning agent stops after opening the PR and reconciling Plane.
 
-The control tower independently reviews the exact PR head and returns `PASS` or `CHANGES REQUIRED`.
+The non-author reviewer independently reviews the exact PR head and returns `PASS` or `CHANGES REQUIRED`. The orchestrator separately applies the Master Gate.
 
-The orchestrator may merge under the standing delegation only after the mandatory merge gate passes.
+Merge follows Merge authority after the mandatory merge gate passes.
 
 ## Stage 7 — Post-merge readiness gate
 
@@ -304,7 +304,7 @@ The `[JIP]` parent should reflect the current execution phase according to the p
 
 Only a work item that is all of the following may enter implementation:
 
-- belongs to the approved current JIP;
+- belongs to a current, explicitly owner-approved JIP;
 - independently reviewed;
 - freshness-checked;
 - dependency-clear;
@@ -330,7 +330,7 @@ Any material discovery that changes authority, scope, a locked decision, depende
 
 Before PR handoff, the implementation agent follows the repository implementation/verification skills and reports exact evidence.
 
-The control tower independently reviews:
+The non-author reviewer independently reviews the exact candidate, and the orchestrator separately verifies:
 
 - current canonical authority;
 - approved JIP/spec;
@@ -405,14 +405,16 @@ Nonmaterial reference movement does not automatically stale a packet when the re
 
 ## Merge authority
 
-On 2026-12-03 the owner granted Claude Opus, as Development Orchestrator and sole operational Master Gate, standing authorization to manage and prioritize Plane, delegate planning, implementation, testing and review to specialists, approve or reject candidates, formally approve PRs where GitHub permits, merge eligible PRs, reconcile merged main, close completed tickets and JIPs, and continue the loop. The owner may revoke or narrow this delegation at any time.
+On 2026-12-03 the owner granted Claude Opus, as Development Orchestrator and sole operational Master Gate, standing authorization to create, prioritize, update and close Plane work items; manage native dependencies and blockers; promote eligible items from Backlog or Planning to READY; delegate planning, implementation, testing and review to specialist subagents; approve or reject implementation candidates and coordinate corrections within approved scope; formally approve PRs where GitHub permits; merge eligible PRs under the mandatory gate; reconcile merged main; close completed tickets and JIPs when their completion requirements are satisfied; and continue the development loop. The owner may revoke or narrow this delegation at any time.
+
+Claude Opus is the only agent with delegated merge authority. The owner retains merge authority subject to the applicable gate. An agent may not merge a PR it authored. For every exact PR candidate, a fresh non-author GPT-6.2 Sol reviewer must review it and independently re-verify resolved blocking findings; substituting another reviewer requires explicit owner authorization. The orchestrator’s personal verification is a separate, additional gate. If the orchestrator authored the candidate, it refers the merge to the owner after all gates pass.
 
 The mandatory merge gate requires all of the following:
 
 - Approved scope and governing authority and decisions are current, and blocking dependencies are resolved.
 - A fresh independent GPT-6.2 Sol review by a non-author is complete; blocking findings are resolved and independently re-verified.
-- The orchestrator personally inspected the complete exact PR diff and independently verified governing authority, JIP, spec and Plane ticket.
-- All required CI checks are green for the exact candidate, and required tests, security audits, migration and generated-code checks pass.
+- The orchestrator personally inspected the complete exact PR diff and independently verified governing authority, JIP, spec and Plane ticket where applicable.
+- Repository-required checks are `CI / bootstrap`, `CI / check_types`, and `Authority checks / validate` when triggered by its workflow paths, plus any check required by the governing JIP or by GitHub. Verify each applicable repository-required job succeeded for the exact candidate, including when GitHub does not enforce it. A failed, pending, missing or skipped required job blocks the delegated merge. Any exception requires a separate recorded owner decision and must comply with GitHub protections. Required tests, security audits, migration and generated-code checks must also pass.
 - The candidate is mergeable against current main, with no unresolved security, authority, correctness or integration blocker. Documentation obligations are satisfied or explicitly tracked for post-merge closeout.
 
 Green CI or a clean subagent review alone is not approval. If the head changes, or main advances in a way that invalidates the candidate, re-verify. Never bypass branch protection, required checks or required approvals.

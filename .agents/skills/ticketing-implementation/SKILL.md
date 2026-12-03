@@ -27,4 +27,4 @@ If any gate is unclear or fails, do not start implementation. Stop when authorit
 ## Hand off for review
 
 10. Before PR handoff, load `ticketing-verification` and complete its checklist. Report the exact Plane item, governing approved JIP/spec when applicable, branch, PR, diff, and verification evidence.
-11. The implementation agent cannot approve its own JIP/spec, declare its work independently reviewed, or merge. A control-tower `PASS` is not merge authorization. Leave the PR open and wait for explicit user merge authorization after independent review.
+11. The implementation agent cannot approve its own JIP/spec, declare its work independently reviewed, or merge. Hand the packet or exact PR head to the owner-designated orchestrator. The author leaves the PR open. Review and merge authority follow `planning/WORKFLOW.md`.

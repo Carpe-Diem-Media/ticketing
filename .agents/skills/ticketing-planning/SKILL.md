@@ -23,8 +23,8 @@ This skill guides the planning agent as author and planner. Root `AGENTS.md` def
 ## Draft, review, and approve
 
 8. Author a narrow, self-contained JIP for the selected increment. Include the applicable authority snapshot, decisions, scope, non-goals, dependencies, acceptance evidence, and other required JIP fields from root `AGENTS.md`. Set its state to `DRAFT`.
-9. Hand the draft to ChatGPT acting as the independent control tower. Wait for its review. A planning agent cannot approve its own JIP, treat its Grill as approval, or change `DRAFT` to `APPROVED`.
-10. After a control-tower `PASS`, present the JIP to the user for explicit approval. Only the user's explicit acceptance makes it `APPROVED`. A review `PASS` is not user approval or merge authorization.
+9. Hand the packet or exact PR head to the owner-designated orchestrator. The author leaves the PR open. Review and merge authority follow `planning/WORKFLOW.md`. A planning agent cannot approve its own JIP, treat its Grill as approval, or change `DRAFT` to `APPROVED`.
+10. After a control-tower `PASS`, present the JIP to the user for explicit approval. Only the user's explicit acceptance makes it `APPROVED`. A review `PASS` is not user approval.
 11. If a derivative spec materially helps, create it only from the approved JIP. Keep it subordinate to authority and the JIP, and submit it for independent review and explicit user acceptance. Never self-approve a spec. If it would change a locked JIP decision, stop and return to JIP review and approval.
 
 ## Create tickets and reconcile Plane
@@ -35,7 +35,7 @@ This skill guides the planning agent as author and planner. Root `AGENTS.md` def
 ## Open the planning PR and stop
 
 14. Open a planning-only PR for the approved planning artifacts. Verify its base and head, exact diff, changed-file scope, applicable planning and authority checks, and fresh exact-head CI. Do not include product implementation.
-15. Reconcile Plane with the PR and its exact head, then hand the open PR to the independent control tower for review. Stop. A control-tower `PASS` does not authorize a merge; the user retains merge authorization. Do not merge, advance implementation readiness, or begin product implementation while planning review or approval is pending.
+15. Reconcile Plane with the PR and its exact head. Hand the packet or exact PR head to the owner-designated orchestrator. The author leaves the PR open. Review and merge authority follow `planning/WORKFLOW.md`. Do not merge, advance implementation readiness, or begin product implementation while planning review or approval is pending.
 
 ## Stop conditions
 
