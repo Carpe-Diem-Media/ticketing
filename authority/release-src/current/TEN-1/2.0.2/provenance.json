@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "1dc6827d434a57c0ab6271b23934069926e467a4",
+  "candidate_preparation_base_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
+  "provenance_statement": "TEN-1@2.0.2 is a candidate successor of installed TEN-1@2.0.1 prepared from its exact release ZIP. TICK-88: Classify public.oban_jobs as internal framework queue infrastructure and require the corresponding OBQC-1 safeguards.",
+  "source_bundle_path": "contracts/TEN-1/TEN-1_bundle_v2.0.1.zip",
+  "source_zip_sha256": "d115fc5102abc37cf259c9e78dfe28d22f2603374cd8cb9f859c36112ecee476",
+  "source_zip_bytes": 89281,
+  "source_version": "2.0.1",
+  "source_members": [
+    {
+      "tracked_source_path": "contract.json",
+      "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
+      "sha256": "d1ab080fd02272e60d259eb944975e29418e730136358d83cf28c1f55a79f61a",
+      "bytes": 48701
+    },
+    {
+      "tracked_source_path": "test-gates.json",
+      "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
+      "sha256": "17669337eb1992766a376bf2ce2474b24f1ab1b775821db25cf552d8d25d8f4e",
+      "bytes": 42756
+    }
+  ],
+  "origin_members": [
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.1/TEN-1_Contract_v2.0.1.json",
+      "sha256": "48fbbf7c2324fdf9526b6a958d46338fce453ef28b6001da66309a690dfc2d72",
+      "bytes": 46935
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.1/TEN-1_Test_Gates_v2.0.1.json",
+      "sha256": "63f23cf27fca20f5dfef93606c438fcc9c6e6af5b5c58edd90602081cbb7790e",
+      "bytes": 41205
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.1/bundle.manifest.json",
+      "sha256": "1b726d726a53550a545b1941fa9deb2585384394c410f2e6403b6646ef88dde4",
+      "bytes": 623
+    }
+  ]
+}

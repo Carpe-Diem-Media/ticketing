@@ -1,0 +1,14 @@
+{
+  "doc_id": "TEN-1",
+  "version": "2.0.2",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-03T13:18:14Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure and require the corresponding OBQC-1 safeguards.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.0.1",
+    "source_zip_sha256": "d115fc5102abc37cf259c9e78dfe28d22f2603374cd8cb9f859c36112ecee476"
+  }
+}

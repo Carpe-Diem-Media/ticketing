@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "OBQC-1",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "doc_id": "OBQC-1-GATE",
   "gates": [
@@ -44,7 +44,7 @@
       "assertions": [
         {
           "details": {
-            "bundle_id": "OBQC-1_bundle_v2.2.0"
+            "bundle_id": "OBQC-1_bundle_v2.3.0"
           },
           "mode": "automated",
           "type": "require_bundle_files_match_manifest"
@@ -71,7 +71,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "2.2.0",
+            "equals": "2.3.0",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -117,7 +117,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.2.0",
+            "equals": "2.3.0",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -135,7 +135,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.2.0",
+            "equals": "2.3.0",
             "json_pointer": "/contract_ref/version"
           },
           "mode": "automated",
@@ -285,13 +285,74 @@
           }
         }
       ]
+    },
+    {
+      "id": "OBQC1-QUEUE-STORAGE-001",
+      "level": "P0",
+      "must": true,
+      "description": "Verify internal queue claims, tenant-partitioned uniqueness, persisted data minimization, replication safety and the tenant boundary at worker execution.",
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "OBQC-1-QUEUE-STORAGE-001",
+            "json_pointer": "/rules/23/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/durable_outbox_dispatch",
+            "equals": "read_from_primary"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/high_value_flows",
+            "equals": "read_from_primary"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/replication_safety/defaults/other_idempotent_flows",
+            "equals": "include_payload_in_args"
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Under the constrained runtime role, prove the stock Basic engine can claim jobs by queue and state across two organizations before a worker sets tenant context. Verify role ownership and DDL, superuser, and BYPASSRLS restrictions.",
+              "Through the approved enqueue path and the stock Basic engine, submit equivalent unique jobs in two organizations with the same worker, queue and logical job inputs apart from tenant identity. Prove the enqueues create distinct jobs and neither suppresses nor replaces the other. Exercise the same-tenant conflict path to prove uniqueness is active. When the approved job configuration uses replacement on conflict, exercise it and verify the other organization's row is unchanged.",
+              "With stock Basic uniqueness locking enabled, use overlapping transactions to force distinct unique predicates from two organizations to contend for the same advisory lock key through the approved enqueue path. Verify from persisted rows that every accepted durable outbox enqueue commits with a delivery job for the matching organization and outbox event. If the enqueue cannot establish that the matching job has been persisted, verify that the outbox transaction rolls back and leaves no committed outbox event for that enqueue. Cover the case where Basic reports a successful conflict without inserting a job.",
+              "Verify that durable outbox jobs carry the certified framework tenant and only org_id and outbox_event_id as Ticketing payload inputs. For fresh writes, verify those jobs read from the primary and never persist event bodies.",
+              "Verify that a non-outbox job triggered by a fresh write uses a minimal payload subset only when OBQC-1-QUEUE-STORAGE-001, OBQC-1-PAYLOAD-001 and all applicable job-specific rules permit it. Verify the primary-read path when a permitted payload subset cannot be used. Verify that the payload-in-args path cannot persist secrets, raw PII, event bodies, business records or permission snapshots.",
+              "For a fresh-write export job, submit an otherwise acceptable minimal subset with a non-ID argument below the DATA-1 cap, then submit IDs-only arguments above 2,048 bytes but within the generic OBQC-1 limit. Verify neither argument set persists and the replication default cannot override either restriction.",
+              "Exercise Oban execution and persistence on both the retry and discard paths. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into failure data, including the exception and associated meta and tags. Inspect persisted args, meta, tags, errors and attempt records for each path. Verify that no injected data persists. On each path, verify that the persisted job error conforms to ERR-1 and contains code, category, retryable, request_id and occurred_at with values that match the classified failure. Inspect the actual error and attempt records written by Basic, including formatted error text, for raw exceptions and stack traces. Verify that neither persists and that Oban records the expected retry or discard outcome under the applicable retry policy.",
+              "Confirm that tenant-facing paths cannot query the table or expose job rows, job IDs or queue activity.",
+              "Prove missing, invalid, and mismatched tenant identity fail before governed Ash access. For valid identity, verify transaction-local app.current_org_id and single-organization access."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-10-30T11:03:05Z",
-  "last_updated_utc": "2026-10-30T10:19:32Z",
+  "generated_at_utc": "2026-12-03T13:30:26Z",
+  "last_updated_utc": "2026-12-03T13:30:26Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "OBQC-1 Test Gates v2.2.0",
-  "version": "2.2.0"
+  "title": "OBQC-1 Test Gates v2.3.0",
+  "version": "2.3.0"
 }

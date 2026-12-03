@@ -707,29 +707,29 @@
     {
       "artifacts": [
         {
-          "bytes": 46554,
-          "path": "OBQC-1_bundle_v2.2.0/OBQC-1_Contract_v2.2.0.json",
-          "sha256": "5875ceb178aa543dfc187ccc7d69513fb98620c1975dbecf7a00afcab6cf0a6e"
+          "bytes": 50749,
+          "path": "OBQC-1_bundle_v2.3.0/OBQC-1_Contract_v2.3.0.json",
+          "sha256": "af05e8ee15f5b0403d757dced88d849f08ac8f0a6cf02638b0d1086b5670ef72"
         },
         {
-          "bytes": 9081,
-          "path": "OBQC-1_bundle_v2.2.0/OBQC-1_Test_Gates_v2.2.0.json",
-          "sha256": "cd86d010cd0e9355d4c99067356b0f695e87b0b295974f0f996b055eea730f94"
+          "bytes": 14244,
+          "path": "OBQC-1_bundle_v2.3.0/OBQC-1_Test_Gates_v2.3.0.json",
+          "sha256": "72038b7b9f68a265aea9f3fb50c4eb4dc9509e2e4d16b7924e8f9d1150f1beb7"
         },
         {
-          "bytes": 626,
-          "path": "OBQC-1_bundle_v2.2.0/bundle.manifest.json",
-          "sha256": "70f63012124caecbc71b95eed84f990705bff9990e1bbc956aeea6394053bcec"
+          "bytes": 627,
+          "path": "OBQC-1_bundle_v2.3.0/bundle.manifest.json",
+          "sha256": "82eeb4d27e1b23a2991a1d6d960e4c003af16e6fd65aae0a8639f6743567516f"
         }
       ],
-      "bundle_sha256": "7e960ab94980a74876afa1008da164e9b774a300762b4b19e3d7c2dbe66d0532",
+      "bundle_sha256": "b6019063d36d7909b44d88ebbae036b249b1820691a93311dc708474d78f4abf",
       "doc_id": "OBQC-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
         "explicit validated successor candidate for OBQC-1"
       ],
-      "version": "2.2.0",
-      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.2.0.zip"
+      "version": "2.3.0",
+      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.3.0.zip"
     },
     {
       "artifacts": [
@@ -1382,29 +1382,29 @@
     {
       "artifacts": [
         {
-          "bytes": 46935,
-          "path": "TEN-1_bundle_v2.0.1/TEN-1_Contract_v2.0.1.json",
-          "sha256": "48fbbf7c2324fdf9526b6a958d46338fce453ef28b6001da66309a690dfc2d72"
+          "bytes": 48701,
+          "path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
+          "sha256": "d1ab080fd02272e60d259eb944975e29418e730136358d83cf28c1f55a79f61a"
         },
         {
-          "bytes": 41205,
-          "path": "TEN-1_bundle_v2.0.1/TEN-1_Test_Gates_v2.0.1.json",
-          "sha256": "63f23cf27fca20f5dfef93606c438fcc9c6e6af5b5c58edd90602081cbb7790e"
+          "bytes": 42756,
+          "path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
+          "sha256": "17669337eb1992766a376bf2ce2474b24f1ab1b775821db25cf552d8d25d8f4e"
         },
         {
           "bytes": 623,
-          "path": "TEN-1_bundle_v2.0.1/bundle.manifest.json",
-          "sha256": "1b726d726a53550a545b1941fa9deb2585384394c410f2e6403b6646ef88dde4"
+          "path": "TEN-1_bundle_v2.0.2/bundle.manifest.json",
+          "sha256": "044f728dcf1dd1681947e8009d5d66402fa9e1ffb9d9abc265a1d708cdc93eaa"
         }
       ],
-      "bundle_sha256": "d115fc5102abc37cf259c9e78dfe28d22f2603374cd8cb9f859c36112ecee476",
+      "bundle_sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
       "doc_id": "TEN-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
-        "preserved from validated current CANON pin"
+        "explicit validated successor candidate for TEN-1"
       ],
-      "version": "2.0.1",
-      "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.0.1.zip"
+      "version": "2.0.2",
+      "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.0.2.zip"
     },
     {
       "artifacts": [
@@ -1534,29 +1534,34 @@
   "dependency_floors": {},
   "doc_id": "CANON-1",
   "emits_events": false,
-  "generated_at_utc": "2026-10-30T11:03:05Z",
+  "generated_at_utc": "2026-12-03T13:30:26Z",
   "generation": {
     "generation_inputs": {
-      "active_manifest_sha256": "a96395058325e0cf4fba5c80542c8c7428d4795772bc9d7a7575d95eeec07ce0",
-      "base_canon_version": "2.0.19",
-      "base_canon_zip_sha256": "c71252750b6d179d7614125eacf56d4d8314c1080181ee134da47d8ff7977c11",
+      "active_manifest_sha256": "0c110b2237e186cbf402521e983374f64dc2d5d09b34ae3335cd0e833f611317",
+      "base_canon_version": "2.0.20",
+      "base_canon_zip_sha256": "a34a927e62aa15c6e12f4d17afc405cdc15117364edc33dfddbd6f3d2acc65b4",
       "candidate_releases": [
         {
           "doc_id": "OBQC-1",
-          "sha256": "7e960ab94980a74876afa1008da164e9b774a300762b4b19e3d7c2dbe66d0532",
-          "version": "2.2.0"
+          "sha256": "b6019063d36d7909b44d88ebbae036b249b1820691a93311dc708474d78f4abf",
+          "version": "2.3.0"
+        },
+        {
+          "doc_id": "TEN-1",
+          "sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
+          "version": "2.0.2"
         }
       ],
-      "dependency_closure_sha256": "c4f63a3ac1c1315488a73a0a42fbb8131531fb0b96209c8fcd05eb420571a062",
-      "generator_commit": "51c47fe7a10b3a04b95a1b7fe85999217e660449",
+      "dependency_closure_sha256": "43f5134479c8eb7cb5934e63f883725d9d01397dcfcf58e981054fe6d0776c74",
+      "generator_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
       "generator_version": "2.0.0",
       "manifest_validation_status": "VALID",
       "superseded_identity_defects": []
     },
     "generator": "tools/generate_canon.py",
-    "generator_commit": "51c47fe7a10b3a04b95a1b7fe85999217e660449",
+    "generator_commit": "9edfd3f43af61c6c476263552a1488fcf6cb2224",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "5b0546b3ea288e02df037408f993e1fd9b9928861d070d0bf2b3540d96eface9"
+    "resolved_selection_sha256": "d87ed0c1dd91f64743388078efe075ef1bd60fca588d786bd962276f568221b6"
   },
   "not_current_versions": [
     {
@@ -1573,12 +1578,12 @@
   "status": "active",
   "suite_closure": {
     "below_minimum_edges": 0,
-    "dependency_edge_count": 729,
+    "dependency_edge_count": 731,
     "invalid_dependency_records": 0,
     "unresolved_required_edges": 0
   },
   "suite_schema": "CS-0@3.0.1",
   "summary": "Generated exact-hash pinset for the resolved current ticketing contract suite.",
   "title": "CANON-1 Contract Suite Canonical Index",
-  "version": "2.0.20"
+  "version": "2.0.21"
 }

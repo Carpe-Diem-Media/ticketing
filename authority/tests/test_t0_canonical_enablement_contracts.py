@@ -519,7 +519,8 @@ def test_t0_planning_snapshot_matches_current_installed_authority() -> None:
     assert len(canon["canonical_bundles"]) == 56
     assert f"**Authority snapshot:** CANON-1 {canon['version']}" in tracer
     assert f"CANON-1 {canon['version']} pins {len(canon['canonical_bundles'])} CANON members" in tracer
-    assert "**Contracts baseline:** `51c47fe7a10b3a04b95a1b7fe85999217e660449`" in tracer
+    generation_commit = canon["generation"]["generator_commit"]
+    assert f"- **CANON generation commit:** `{generation_commit}`" in tracer.splitlines()
     assert "**Implementation baseline:** `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`" in tracer
     snapshot_versions = {row["doc_id"]: row["version"] for row in canon["canonical_bundles"]}
     snapshot_versions["CANON-1"] = canon["version"]
@@ -972,3 +973,11 @@ def test_installed_tax_rounding_modes_drive_arithmetic_and_keep_t0_lock() -> Non
         "mode": "automated",
         "type": "property_tests",
     } in p0_gate["assertions"]
+
+
+def test_queue_infrastructure_contracts_require_both_successors() -> None:
+    tenancy_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("TEN-1")["dependencies"]}
+    queue_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("OBQC-1")["dependencies"]}
+
+    assert tenancy_floors.get("OBQC-1") == "2.3.0"
+    assert queue_floors.get("TEN-1") == "2.0.2"
