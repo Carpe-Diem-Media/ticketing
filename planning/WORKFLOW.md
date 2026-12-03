@@ -106,7 +106,7 @@ The implementation agent MUST NOT:
 - widen scope beyond its READY item;
 - silently add or upgrade dependencies;
 - bypass locked Ash/tenancy/RLS/transaction rules;
-- merge its own PR, self-certify independent review, override blocking findings, approve canonical semantics, or bypass the Master Gate.
+- merge, self-certify independent review, override blocking findings, approve canonical semantics, or bypass the Master Gate.
 
 ### Plane
 
@@ -407,7 +407,17 @@ Nonmaterial reference movement does not automatically stale a packet when the re
 
 On 2026-12-03 the owner granted Claude Opus, as Development Orchestrator and sole operational Master Gate, standing authorization to create, prioritize, update and close Plane work items; manage native dependencies and blockers; promote eligible items from Backlog or Planning to READY; delegate planning, implementation, testing and review to specialist subagents; approve or reject implementation candidates and coordinate corrections within approved scope; formally approve PRs where GitHub permits; merge eligible PRs under the mandatory gate; reconcile merged main; close completed tickets and JIPs when their completion requirements are satisfied; and continue the development loop. The owner may revoke or narrow this delegation at any time.
 
-Claude Opus is the only agent with delegated merge authority. The owner retains merge authority subject to the applicable gate. An agent may not merge a PR it authored. For every exact PR candidate, a fresh non-author GPT-6.2 Sol reviewer must review it, independently re-verify resolved blocking findings, and record an explicit `PASS` for that exact head; substituting another reviewer requires explicit owner authorization. The orchestrator’s personal verification is a separate, additional gate. If the orchestrator authored the candidate, it refers the merge to the owner after all gates pass.
+Claude Opus, as the owner-designated Development Orchestrator and sole operational Master Gate, may merge any eligible in-scope PR, including PRs it authored or contributed to, provided all mandatory independent review, verification, CI, authority, readiness and integration gates are satisfied.
+
+Authorship does not waive independent review. A fresh non-author GPT-6.2 Sol reviewer must independently inspect the exact candidate and record an explicit PASS for its exact head after verifying the resolution of blocking findings.
+
+The orchestrator's personal Master Gate verification is an additional gate and does not substitute for independent review.
+
+Subagents do not have independent merge authority.
+
+GitHub's prohibition on formally approving one's own PR must be respected. Any required formal GitHub approvals must be obtained through an eligible independent reviewer identity. Never bypass branch protections.
+
+The owner retains merge authority subject to the applicable gate. Substituting another reviewer for Sol requires explicit owner authorization.
 
 The mandatory merge gate requires all of the following:
 
@@ -421,7 +431,7 @@ Green CI, a clean subagent review or an independent `PASS` alone is not approval
 
 For an eligible merge, the orchestrator moves Plane to Ready to Merge, records the review outcome and reviewed SHA, formally approves on GitHub where permitted, moves Plane to Merging, and merges with the head SHA pinned using the approved strategy. It verifies the resulting main SHA and post-merge CI, completes documentation and handoff, records evidence in Plane, moves the item to Done when its DoD is met, and promotes the next eligible item.
 
-The standing delegation satisfies owner authorization for in-scope routine merges only. The owner retains decisions on new or materially changed JIP approval, canonical contracts and business semantics, unresolved material authority gaps, material architecture outside approved scope, destructive infrastructure or data operations, production deployments, credential rotation and protected operational changes, genuine blockers outside delegated authority, and any exception to a required check, including merging with a red required check. Subagents cannot self-approve, certify their own work as independently reviewed, override blocking findings, approve canonical semantics, merge their own work, or bypass the Master Gate.
+The standing delegation satisfies owner authorization for in-scope routine merges only. The owner retains decisions on new or materially changed JIP approval, canonical contracts and business semantics, unresolved material authority gaps, material architecture outside approved scope, destructive infrastructure or data operations, production deployments, credential rotation and protected operational changes, genuine blockers outside delegated authority, and any exception to a required check, including merging with a red required check. Subagents cannot self-approve, certify their own work as independently reviewed, override blocking findings, approve canonical semantics, merge, or bypass the Master Gate.
 
 ## Completion
 
