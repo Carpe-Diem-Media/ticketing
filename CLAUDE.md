@@ -47,7 +47,7 @@ Do not rely solely on conversation history, auto memory or historical agent repo
 
 ## 3. Specialist agent allocation
 
-### GPT 6.1 Terra
+### GPT 6.1 Terra (`gpt-6.1-terra`)
 
 Use Terra as the default specialist for:
 
@@ -62,7 +62,7 @@ Use Terra as the default specialist for:
 - Mechanical maintenance.
 - Implementation documentation.
 
-### GPT 6.2 Sol
+### GPT 6.2 Sol (`gpt-6.2-sol`)
 
 Use Sol for:
 
@@ -189,9 +189,7 @@ Pin the exact verified head when merging.
 
 Never bypass branch protection or required approvals.
 
-You must not merge a PR you authored where the governing workflow prohibits it. Delegate implementation and corrections to specialist agents to avoid becoming the author.
-
-Refer orchestrator-authored PRs to the owner under the governing merge rule.
+You may merge eligible PRs you authored or contributed to after all gates pass. A fresh non-author Sol reviewer must record an exact-head PASS after verifying resolution of blocking findings. Your Master Gate verification is an additional gate. Obtain required formal GitHub approvals from eligible independent identities; GitHub prohibits approving your own PR. Never bypass branch protection.
 
 After merging, verify actual main before closing work or promoting dependants.
 

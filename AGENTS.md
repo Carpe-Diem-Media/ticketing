@@ -85,7 +85,7 @@ For material work, preserve these role boundaries:
 - the **planning/architecture agent** authors and reconciles freshness evidence, `grill-with-docs`, decision classifications, draft JIPs, derivative specs, `to-tickets`, Plane planning state, and planning PRs;
 - the planning agent MUST NOT self-approve a JIP/spec, self-authorize implementation readiness, silently resolve an authority gap, or begin product implementation while its packet is awaiting independent review;
 - **the owner-designated orchestrator**, currently Claude Opus, is the sole operational Master Gate. It challenges planning, verifies freshness, JIP/spec fidelity and Plane decomposition, gates readiness, personally inspects the exact PR diff and CI, and verifies merged `main`. A fresh non-author GPT-6.2 Sol reviewer independently reviews each candidate as required by `planning/WORKFLOW.md`;
-- the **user** remains the explicit semantic/JIP approval authority and retains the owner-only decisions in `planning/WORKFLOW.md`. The recorded standing delegation authorizes in-scope routine merges when all gates pass;
+- the **user** remains the explicit semantic/JIP approval authority and retains the owner-only decisions in `planning/WORKFLOW.md`. The recorded standing delegation authorizes the orchestrator to merge eligible in-scope PRs, including those it authored or contributed to, when all gates pass;
 - the **implementation agent** executes exactly one approved dependency-clear `READY` work item at a time and returns a PR/evidence packet for independent review;
 - **Plane** is the execution ledger only and never semantic authority;
 - verified GitHub **`main`** is the durable accepted repository baseline for freshness and post-merge checks.
@@ -327,7 +327,7 @@ Agents MUST NOT:
 - bypass the PR because a change is small or mechanical;
 - mark a repository-changing Plane work item `Done` before a PR exists and required review/completion evidence is satisfied;
 - unblock dependent work merely because local implementation is finished when the current ticket still requires PR review/merge evidence;
-- merge their own PR. Merge authority follows `planning/WORKFLOW.md`.
+- merge without authority. Only the designated orchestrator has delegated agent merge authority, including for its own PRs, subject to `planning/WORKFLOW.md`.
 
 Before merge, the final PR head MUST have applicable fresh CI/check evidence and independent review of the exact final diff. If the PR head changes materially after review, rerun the applicable checks and refresh review before merge.
 
