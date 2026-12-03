@@ -30,11 +30,11 @@ The path-filtered [authority workflow](../../../.github/workflows/authority.yml)
 
 `mix hex.audit` is part of the ordinary `mix check` gate and therefore part of application CI. A dependency baseline subject to a known Hex security advisory is not an acceptable green baseline. Security-driven dependency movement still follows the repository's JIT/JIP prerequisite discipline; the audit gate does not authorize unrelated upgrades or feature adoption.
 
-JIP-T0-01 v0.1.5 historically established Ash 3.37.2, AshPostgres 2.15.2, and transitive `ash_sql` 0.8.4. SEC-04 and subsequent prerequisite work superseded those versions. JIP-T0-01 v0.1.6 did not change dependencies. Downgrading to the advisory-affected Ash 3.36.1 / AshPostgres 2.15.1 combination is not an accepted rollback path.
+JIP-T0-01 v0.1.5 historically established Ash 3.37.2, AshPostgres 2.15.2, and transitive `ash_sql` 0.8.4. A later dependency refresh (commit `2fa4a87`) moved them to Ash 3.37.6, AshPostgres 2.16.0, and `ash_sql` 0.8.9; SEC-04 then moved Ash to 3.39.0. JIP-T0-01 v0.1.6 did not change dependencies. Downgrading to the advisory-affected Ash 3.36.1 / AshPostgres 2.15.1 combination is not an accepted rollback path.
 
-JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26 advisory set. JIP-T0-SEC-03 v0.1.0 supersedes that version as current runtime state after the October 28 Bandit advisory and the Tidewave advisory. The current requirements/resolutions are:
+JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26 advisory set. JIP-T0-SEC-03 v0.1.0 superseded that version after the October 28 Bandit advisory and the Tidewave advisory. A later dependency refresh (commit `2fa4a87`) moved Bandit to 1.15.0. The current requirements/resolutions are:
 
-- Bandit requirement `>= 1.14.1 and < 2.0.0-0`, locked 1.14.1;
+- Bandit requirement `>= 1.15.0 and < 2.0.0-0`, locked 1.15.0;
 - Tidewave requirement `>= 0.9.2 and < 1.0.0`, locked 0.9.2 and `only: :dev`.
 
 The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved in SEC-03. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
@@ -150,7 +150,7 @@ The merged-main run verified:
 - Partitioned PostgreSQL 18 Repo smoke: 18 passed.
 - Dialyzer: `Total errors: 0, Skipped: 0, Unnecessary Skips: 0`.
 
-That remains the reviewed merged implementation evidence for the current dependency-security gate; TICK-26 changes no dependency versions.
+That is historical merged implementation evidence for SEC-03; later dependency changes have their own verification evidence.
 
 ## Historical SEC-01 evidence
 

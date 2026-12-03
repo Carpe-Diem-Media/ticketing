@@ -24,7 +24,7 @@
 | ash_sql | 0.8.9 (transitive) |
 | SimpleSat | 0.1.4 |
 | Postgrex | 0.22.4 |
-| Bandit | 1.14.1 |
+| Bandit | 1.15.0 |
 
 The root application namespace is `Ticketing`. Its OTP application identity is `:ticketing`.
 
@@ -57,10 +57,10 @@ The existing JIP posture still defers Ash Signals, Temporal Resources, AshStateM
 Bandit is Ticketing's production/runtime HTTP server. The direct dependency requirement is:
 
 ```elixir
-{:bandit, ">= 1.14.1 and < 2.0.0-0"}
+{:bandit, ">= 1.15.0 and < 2.0.0-0"}
 ```
 
-The current lock resolves Bandit 1.14.1. JIP-T0-SEC-01 historically moved Bandit from 1.13.1 to 1.14.0 in PR #47. A newly published advisory then made 1.14.0 invalid as the current security baseline; JIP-T0-SEC-03 moved Bandit from 1.14.0 to 1.14.1 in PR #51. SEC-01 remains historical evidence and SEC-03 governs the current secure runtime baseline.
+The current lock resolves Bandit 1.15.0. JIP-T0-SEC-01 historically moved Bandit from 1.13.1 to 1.14.0 in PR #47. A newly published advisory then made 1.14.0 invalid as the current security baseline; JIP-T0-SEC-03 moved Bandit from 1.14.0 to 1.14.1 in PR #51. A later dependency refresh (commit `2fa4a87`) moved Bandit to 1.15.0. SEC-01 and SEC-03 remain historical security evidence.
 
 PR #51 changed only the Bandit and Tidewave declarations/resolutions. No Plug, Phoenix, LiveView, Thousand Island, WebSock, Ash, database, frontend, or product/domain dependency moved. Bandit 1.14.0 and earlier advisory-affected releases are not accepted rollback targets.
 
@@ -84,9 +84,9 @@ UsageRules is available in DEV and TEST. It supplies version-matched package gui
 | --- | --- |
 | Phoenix LiveView | 1.2.15 |
 | Phoenix HTML | 4.4.0 |
-| Tailwind Elixir wrapper | 0.5.1 |
+| Tailwind Elixir wrapper | 0.5.2 (requirement `~> 0.5.2`) |
 | Tailwind CSS binary | 4.3.5 |
-| esbuild Elixir wrapper | 0.10.0 |
+| esbuild Elixir wrapper | 0.10.1 (requirement `~> 0.10.1`) |
 | esbuild binary | 0.28.2 |
 | Heroicons | v2.2.0 |
 | Vendored DaisyUI plugin | 5.0.35 |
