@@ -126,6 +126,20 @@ defmodule Ticketing.Outbox.EventDescriptorTest do
              EventDescriptor.digests(descriptor, @context, %{"event_id" => "event-0001"})
   end
 
+  for {label, payload} <- [
+        {"nil", nil},
+        {"array", []},
+        {"missing fields", %{}},
+        {"unsupported value", %{"event_id" => "event-1", "version" => 9_007_199_254_740_993}}
+      ] do
+    test "missing required context takes precedence over #{label} payload" do
+      assert {:ok, descriptor} = EventDescriptor.register(descriptor(@published_type), @registry)
+
+      assert {:error, :EVT_CONTEXT_MISSING} =
+               EventDescriptor.digests(descriptor, %{}, unquote(Macro.escape(payload)))
+    end
+  end
+
   test "binds dedupe digests to the event type and shares ordering streams across types" do
     assert {:ok, published} = EventDescriptor.register(descriptor(@published_type), @registry)
     assert {:ok, archived} = EventDescriptor.register(descriptor(@archived_type), @registry)

@@ -74,14 +74,11 @@ defmodule Ticketing.Outbox.EventDescriptor do
   def digests(%__MODULE__{}, context, _payload) when not is_map(context) or is_struct(context),
     do: {:error, :EVT_CONTEXT_MISSING}
 
-  def digests(%__MODULE__{}, _context, payload) when not is_map(payload) or is_struct(payload),
-    do: {:error, :ERR_VALIDATION}
-
   def digests(%__MODULE__{} = descriptor, context, payload) do
     with :ok <- validate_registered_descriptor(descriptor),
+         :ok <- validate_context(descriptor, context),
          :ok <- validate_payload(descriptor, payload),
          :ok <- validate_field_aliases(context, payload),
-         :ok <- validate_context(descriptor, context),
          {:ok, ordered_dedupe_fields} <-
            ordered_values(descriptor.dedupe_key_fields, context, payload),
          {:ok, ordered_fields} <- ordered_values(descriptor.ordering_key_fields, context, payload),
@@ -326,7 +323,8 @@ defmodule Ticketing.Outbox.EventDescriptor do
   end
 
   defp validate_payload(descriptor, payload) do
-    if not is_struct(payload) and match?({:ok, _}, CanonicalJSON.encode(payload)) and
+    if is_map(payload) and not is_struct(payload) and
+         match?({:ok, _}, CanonicalJSON.encode(payload)) and
          Enum.all?(descriptor.required_data_keys, &match?({:ok, _}, fetch_field(payload, &1))) do
       :ok
     else
