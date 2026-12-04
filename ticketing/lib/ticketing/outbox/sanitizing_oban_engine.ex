@@ -1,0 +1,537 @@
+defmodule Ticketing.Outbox.SanitizingObanEngine do
+  @moduledoc """
+  The Ticketing queue engine for Oban 2.24.2.
+
+  Only the engine mutates queue execution metadata. Fetch writes the execution token
+  in the claim update. All worker acknowledgements fence on that token. Upgrading
+  Oban requires re-qualifying the fetch query and the acknowledgement callbacks.
+
+  Instance capabilities are supplied by trusted configuration. The signer is used
+  only in the fresh insertion callback. The verifier and evidence reader are used at
+  acknowledgement, including from the detached producer task. The reader receives
+  validated tenant, event, execution token and request IDs plus the remaining time
+  in milliseconds. It must finish its authorized primary read before returning
+  `{:ok, :ordinary, classification}`, `{:ok, :committed_recovery, classification}` or
+  `:unknown`. Ordinary evidence requires verified transaction end or non-entry and
+  the absence of a matching committed non-retryable recovery. Classification
+  contains the ERR-1 `code` and `retryable` fields.
+  """
+
+  @behaviour Oban.Engine
+
+  import Ecto.Query
+
+  alias Ecto.Changeset
+  alias Oban.Engines.Basic
+  alias Oban.Job
+  alias Oban.Repo
+
+  @ack_budget 30_000
+  @recovery_delays {15, 30, 60, 300, 900, 3_600}
+  @err_categories %{
+    "ERR_VALIDATION" => {"validation", false},
+    "ERR_BAD_REQUEST" => {"validation", false},
+    "ERR_UNAUTHENTICATED" => {"authn", false},
+    "ERR_FORBIDDEN" => {"authz", false},
+    "ERR_NOT_FOUND" => {"not_found", false},
+    "ERR_CONFLICT" => {"conflict", true},
+    "ERR_PRECONDITION" => {"conflict", false},
+    "ERR_RATE_LIMITED" => {"rate_limited", true},
+    "ERR_TIMEOUT" => {"timeout", true},
+    "ERR_UNAVAILABLE" => {"unavailable", true},
+    "ERR_THIRD_PARTY" => {"third_party", true},
+    "ERR_INTERNAL" => {"internal", true}
+  }
+
+  @doc false
+  def with_insertion_context(context, run) when is_function(run, 0) do
+    key = {__MODULE__, :insert_context}
+    previous = Process.put(key, context)
+
+    try do
+      run.()
+    after
+      if is_nil(previous), do: Process.delete(key), else: Process.put(key, previous)
+    end
+  end
+
+  @impl true
+  defdelegate init(conf, opts), to: Basic
+  @impl true
+  defdelegate put_meta(conf, meta, key, value), to: Basic
+  @impl true
+  defdelegate check_meta(conf, meta, running), to: Basic
+  @impl true
+  defdelegate refresh(conf, meta), to: Basic
+  @impl true
+  defdelegate shutdown(conf, meta), to: Basic
+  @impl true
+  defdelegate stage_jobs(conf, queryable, opts), to: Basic
+  @impl true
+  defdelegate check_available(conf), to: Basic
+
+  @impl true
+  def fetch_jobs(_conf, %{paused: true} = meta, _running), do: {:ok, {meta, []}}
+
+  def fetch_jobs(_conf, %{limit: limit} = meta, running) when map_size(running) >= limit,
+    do: {:ok, {meta, []}}
+
+  def fetch_jobs(conf, meta, running) do
+    demand = meta.limit - map_size(running)
+    queue = meta.queue
+    by = [meta.node, meta.uuid]
+    now = DateTime.utc_now()
+
+    ready =
+      from job in Job,
+        where: job.queue == ^queue and job.state == "available",
+        order_by: [job.priority, job.scheduled_at, job.id],
+        limit: ^demand,
+        lock: "FOR UPDATE SKIP LOCKED",
+        select: %{id: job.id}
+
+    # Materialization preserves demand even if the planner reorders the UPDATE.
+    claimed =
+      Job
+      |> with_cte("ready_jobs", as: ^ready, materialized: true)
+      |> join(:inner, [job], ready in fragment(~s("ready_jobs")), on: ready.id == job.id)
+      |> where([job], job.attempt < job.max_attempts)
+      |> select([job], job)
+      |> update([job],
+        set: [
+          state: "executing",
+          attempted_at: ^now,
+          attempted_by: ^by,
+          meta: fragment("jsonb_set(?, '{execution_token}', to_jsonb(uuidv7()::text))", job.meta)
+        ],
+        inc: [attempt: 1]
+      )
+
+    Repo.transaction(conf, fn ->
+      {_count, jobs} = Repo.update_all(conf, claimed, [])
+      # The executor and the producer's saved execution receive the same reference.
+      # The atom key and deadline are local to these structs and never enter PostgreSQL.
+      jobs =
+        Enum.map(jobs, fn job ->
+          %{job | meta: Map.put(job.meta, :ack_deadline, :atomics.new(1, signed: true))}
+        end)
+
+      {meta, jobs}
+    end)
+  end
+
+  @impl true
+  def complete_job(conf, job), do: acknowledge(conf, job, :complete, nil)
+
+  @impl true
+  def snooze_job(conf, job, seconds) when seconds in 0..30,
+    do: acknowledge(conf, job, :snooze, seconds)
+
+  def snooze_job(_conf, _job, _seconds), do: emit(:snooze, :unconfirmed)
+
+  @impl true
+  def error_job(conf, job, seconds), do: acknowledge(conf, job, :retry, seconds)
+
+  @impl true
+  def discard_job(conf, job), do: acknowledge(conf, job, :discard, nil)
+
+  @impl true
+  def cancel_job(conf, %Job{unsaved_error: error} = job) when is_map(error),
+    do: acknowledge(conf, job, :cancel, nil)
+
+  def cancel_job(_conf, _job), do: emit(:cancel, :stale)
+
+  @impl true
+  def insert_job(conf, changeset, opts) do
+    context = Process.delete({__MODULE__, :insert_context})
+
+    with nil <- Changeset.get_change(changeset, :replace),
+         nil <- Changeset.get_field(changeset, :id),
+         0 <- Changeset.get_field(changeset, :attempt),
+         true <- Changeset.get_field(changeset, :state) in ["available", "scheduled"],
+         false <- Keyword.has_key?(opts, :on_conflict),
+         "integrations" <- Changeset.get_field(changeset, :queue),
+         true <- protected_uniqueness?(Changeset.get_change(changeset, :unique)),
+         {:ok, args} <- Jason.encode(Changeset.get_field(changeset, :args)),
+         true <- byte_size(args) < 8_192,
+         {:ok, %{org_id: org_id, event_id: event_id}} <- references(Jason.decode!(args)),
+         %{org_id: ^org_id, event_id: ^event_id, request_id: request_id} <- context,
+         true <- valid_request_id?(request_id),
+         %{sign: signer} when is_function(signer, 1) <- capability(conf) do
+      cleaned =
+        changeset
+        |> Changeset.put_change(:attempted_by, nil)
+        |> Changeset.put_change(:meta, %{})
+        |> Changeset.put_change(:tags, [])
+        |> Changeset.put_change(:errors, [])
+
+      bind_insert_transaction(conf, cleaned, opts, request_id, signer)
+    else
+      _invalid -> {:error, :unbound_job}
+    end
+  end
+
+  defp bind_insert_transaction(conf, changeset, opts, request_id, signer) do
+    insert = fn -> insert_bound(conf, changeset, opts, request_id, signer) end
+
+    case Repo.transaction(conf, insert, retry: 0) do
+      {:ok, result} -> result
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp insert_bound(conf, changeset, opts, request_id, signer) do
+    case Basic.insert_job(conf, changeset, opts) do
+      {:ok, %Job{id: id, conflict?: false} = job} when is_integer(id) ->
+        sign_bound_job(conf, job, request_id, signer)
+
+      _unconfirmed ->
+        {:error, :new_row_unconfirmed}
+    end
+  end
+
+  defp protected_uniqueness?(%{fields: fields, keys: [], period: :infinity, states: states}) do
+    Enum.sort(fields) == [:args, :queue, :worker] and
+      Enum.sort(states) == Enum.sort(Job.unique_states(:incomplete))
+  end
+
+  defp protected_uniqueness?(_unique), do: false
+
+  defp sign_bound_job(conf, job, request_id, signer) do
+    with {:ok, signature} when is_binary(signature) <-
+           signer.(binding_input(conf, job, request_id)),
+         binding = %{
+           "request_id" => request_id,
+           "signature" => Base.url_encode64(signature, padding: false)
+         },
+         query =
+           from(row in Job,
+             where: row.id == ^job.id and row.state in ["available", "scheduled"],
+             select: row
+           ),
+         {1, [bound]} <-
+           Repo.update_all(conf, query, set: [meta: %{"request_binding" => binding}]) do
+      {:ok, bound}
+    else
+      _unknown -> Repo.rollback(conf, :signing_failed)
+    end
+  end
+
+  @impl true
+  def insert_all_jobs(_conf, _changesets, _opts), do: []
+
+  @impl true
+  def cancel_all_jobs(_conf, _queryable), do: {:ok, []}
+  @impl true
+  def delete_job(_conf, _job), do: :ok
+  @impl true
+  def delete_all_jobs(_conf, _queryable), do: {:ok, []}
+  @impl true
+  def retry_job(_conf, _job), do: :ok
+  @impl true
+  def retry_all_jobs(_conf, _queryable), do: {:ok, []}
+  @impl true
+  def update_job(_conf, _job, _changes), do: {:error, :protected_job}
+  @impl true
+  def prune_jobs(_conf, _queryable, _opts), do: {:ok, []}
+  @impl true
+  def rescue_jobs(_conf, _queryable, _opts), do: {:ok, []}
+
+  defp acknowledge(conf, job, action, seconds) do
+    case execution_token(job) do
+      nil ->
+        emit(action, :stale)
+
+      token ->
+        deadline = acknowledgement_deadline(job)
+
+        result =
+          bounded(deadline, fn ->
+            acknowledge_current(conf, job, token, action, seconds, deadline)
+          end)
+
+        emit(action, result)
+    end
+  end
+
+  defp acknowledge_current(conf, job, token, action, seconds, deadline) do
+    case read_execution(conf, job, token, deadline) do
+      {:ok, stored} -> apply_ack(conf, job, stored, token, action, seconds, deadline)
+      outcome -> outcome
+    end
+  end
+
+  defp execution_token(%Job{meta: %{"execution_token" => token}}) when is_binary(token), do: token
+  defp execution_token(_job), do: nil
+
+  defp acknowledgement_deadline(%Job{meta: %{ack_deadline: clock}}) do
+    deadline = System.monotonic_time(:millisecond) + @ack_budget
+
+    case :atomics.compare_exchange(clock, 1, 0, deadline) do
+      :ok -> deadline
+      existing -> existing
+    end
+  end
+
+  defp acknowledgement_deadline(_job), do: System.monotonic_time(:millisecond)
+
+  defp remaining(deadline), do: max(0, deadline - System.monotonic_time(:millisecond))
+
+  defp bounded(deadline, operation) do
+    if remaining(deadline) > 0 do
+      task = Task.async(fn -> attempt(operation) end)
+
+      case Task.yield(task, remaining(deadline)) || Task.shutdown(task, :brutal_kill) do
+        {:ok, :retry} ->
+          Process.sleep(min(100, remaining(deadline)))
+          bounded(deadline, operation)
+
+        {:ok, outcome} ->
+          outcome
+
+        _uncertain ->
+          :unconfirmed
+      end
+    else
+      :unconfirmed
+    end
+  end
+
+  defp attempt(operation) do
+    operation.()
+  rescue
+    _error -> :retry
+  catch
+    :exit, _reason -> :retry
+  end
+
+  defp read_execution(conf, job, token, deadline) do
+    query =
+      from current in Job,
+        where: current.id == ^job.id,
+        select: %{
+          state: current.state,
+          meta: current.meta,
+          errors: current.errors,
+          args: current.args,
+          queue: current.queue
+        }
+
+    case Repo.one(conf, query, timeout: max(1, remaining(deadline))) do
+      %{meta: %{"execution_token" => ^token}} = stored -> {:ok, stored}
+      nil -> :unconfirmed
+      _different_execution -> :stale
+    end
+  end
+
+  defp apply_ack(conf, job, stored, token, action, seconds, deadline)
+       when action in [:complete, :snooze] do
+    changes = change(action, seconds, nil)
+    persist(conf, job, stored, token, action, changes, nil, deadline)
+  end
+
+  defp apply_ack(conf, job, stored, token, action, seconds, deadline) do
+    with true <- stored.queue == job.queue and stored.args == job.args,
+         {:ok, request_id} <- verify_binding(conf, job, stored.meta),
+         {:ok, refs} <- references(stored.args),
+         %{read_evidence: read} when is_function(read, 2) <- capability(conf),
+         identity = Map.merge(refs, %{execution_token: token, request_id: request_id}),
+         {:ok, action, record} <-
+           classify(read.(identity, remaining(deadline)), action, request_id),
+         {:ok, seconds} <- backoff(action, job.attempt, seconds) do
+      changes = change(action, seconds, record)
+      persist(conf, job, stored, token, action, changes, record, deadline)
+    else
+      :unknown -> :retry
+      _invalid -> :unconfirmed
+    end
+  end
+
+  defp verify_binding(conf, job, %{
+         "request_binding" => %{"request_id" => request_id, "signature" => encoded}
+       }) do
+    with true <- valid_request_id?(request_id),
+         {:ok, signature} <- Base.url_decode64(encoded, padding: false),
+         %{verify: verify} when is_function(verify, 2) <- capability(conf),
+         true <- verify.(binding_input(conf, job, request_id), signature) do
+      {:ok, request_id}
+    else
+      _unverified -> :error
+    end
+  end
+
+  defp verify_binding(_conf, _job, _meta), do: :error
+
+  defp binding_input(conf, job, request_id) do
+    :erlang.term_to_binary(
+      {:ticketing_outbox_request_v1, conf.prefix, job.queue, job.id, request_id}
+    )
+  end
+
+  defp valid_request_id?(request_id) do
+    is_binary(request_id) and byte_size(request_id) in 1..128 and
+      Regex.match?(~r/\A[a-zA-Z0-9._-]+\z/, request_id)
+  end
+
+  defp capability(conf), do: Application.get_env(:ticketing, __MODULE__, %{})[conf.name]
+
+  defp references(
+         %{
+           "tenant" => org_id,
+           "primary_key" => %{"id" => event_id} = primary_key,
+           "metadata" => metadata,
+           "action_arguments" =>
+             %{
+               "ticketing_payload" =>
+                 %{
+                   "version" => 1,
+                   "args" => %{"org_id" => org_id, "outbox_event_id" => event_id} = args
+                 } = payload
+             } = arguments
+         } = outer
+       )
+       when map_size(outer) == 4 and map_size(primary_key) == 1 and
+              map_size(metadata) == 0 and map_size(arguments) == 1 and
+              map_size(payload) == 2 and map_size(args) == 2 do
+    with {:ok, ^org_id} <- Ecto.UUID.cast(org_id),
+         {:ok, ^event_id} <- Ecto.UUID.cast(event_id) do
+      {:ok, %{org_id: org_id, event_id: event_id}}
+    end
+  end
+
+  defp references(_args), do: :invalid
+
+  defp classify({:ok, :committed_recovery, %{retryable: false} = error}, _action, request_id),
+    do: error_record(error, :discard, request_id)
+
+  defp classify({:ok, :ordinary, %{retryable: true} = error}, action, request_id),
+    do: error_record(error, action, request_id)
+
+  defp classify({:ok, :ordinary, %{retryable: false} = error}, action, request_id)
+       when action in [:discard, :cancel],
+       do: error_record(error, action, request_id)
+
+  defp classify(:unknown, _action, _request_id), do: :unknown
+  defp classify(_invalid, _action, _request_id), do: :invalid
+
+  defp error_record(%{code: code, retryable: retryable}, action, request_id)
+       when is_boolean(retryable) do
+    case Map.fetch(@err_categories, code) do
+      {:ok, {category, default_retryable}} when default_retryable or not retryable ->
+        now = DateTime.utc_now()
+
+        error = %{
+          "code" => code,
+          "category" => category,
+          "retryable" => retryable,
+          "request_id" => request_id,
+          "occurred_at" =>
+            DateTime.to_iso8601(%{now | microsecond: {elem(now.microsecond, 0), 6}})
+        }
+
+        {:ok, action, error}
+
+      _invalid ->
+        :invalid
+    end
+  end
+
+  defp backoff(:retry, attempt, seconds) when attempt in 1..6 do
+    base = elem(@recovery_delays, attempt - 1)
+
+    if is_integer(seconds) and seconds in base..(base + div(base, 10)),
+      do: {:ok, seconds},
+      else: {:ok, Oban.Backoff.jitter(base, mode: :inc)}
+  end
+
+  defp backoff(:retry, _attempt, _seconds), do: :invalid
+  defp backoff(_action, _attempt, seconds), do: {:ok, seconds}
+
+  defp change(:complete, _, _), do: [state: "completed", completed_at: DateTime.utc_now()]
+  defp change(:discard, _, _), do: [state: "discarded", discarded_at: DateTime.utc_now()]
+  defp change(:cancel, _, _), do: [state: "cancelled", cancelled_at: DateTime.utc_now()]
+
+  defp change(:retry, seconds, _),
+    do: [state: "retryable", scheduled_at: DateTime.add(DateTime.utc_now(), seconds)]
+
+  defp change(:snooze, seconds, _),
+    do: [state: "scheduled", scheduled_at: DateTime.add(DateTime.utc_now(), seconds)]
+
+  defp persist(conf, job, %{state: "executing"}, token, action, changes, error, deadline) do
+    query =
+      from current in Job,
+        where:
+          current.id == ^job.id and current.state == "executing" and
+            fragment("?->>'execution_token' = ?", current.meta, ^token)
+
+    case remaining(deadline) do
+      0 ->
+        :unconfirmed
+
+      timeout ->
+        case Repo.update_all(conf, ack_update(query, changes, action, error), [],
+               timeout: timeout
+             ) do
+          {1, _} -> :applied
+          {0, _} -> :retry
+        end
+    end
+  end
+
+  defp persist(_conf, job, stored, _token, action, changes, error, _deadline) do
+    matches_state =
+      stored.state == changes[:state] or
+        (stored.state == "available" and action in [:retry, :snooze])
+
+    if matches_state and matches_record?(stored.errors, job.errors, error),
+      do: :applied,
+      else: :unconfirmed
+  end
+
+  defp matches_record?(_stored, _prior, nil), do: true
+
+  defp matches_record?(stored, prior, expected) do
+    case Enum.split(stored, length(prior)) do
+      {^prior, [last]} ->
+        Map.drop(last, ["occurred_at"]) == Map.drop(expected, ["occurred_at"]) and
+          Regex.match?(~r/\.\d{6}Z$/, last["occurred_at"] || "")
+
+      _uncertain ->
+        false
+    end
+  end
+
+  defp ack_update(query, changes, :snooze, _error) do
+    update(query, [job],
+      set: ^changes,
+      set: [
+        meta:
+          fragment(
+            "jsonb_set(?, '{snoozed}', to_jsonb(coalesce((?->>'snoozed')::int, 0) + 1))",
+            job.meta,
+            job.meta
+          )
+      ],
+      inc: [attempt: -1]
+    )
+  end
+
+  defp ack_update(query, changes, _action, nil), do: update(query, set: ^changes)
+
+  defp ack_update(query, changes, _action, error) do
+    update(query, [job],
+      set: ^changes,
+      set: [errors: fragment("? || ?", job.errors, ^[error])]
+    )
+  end
+
+  defp emit(action, outcome) do
+    :telemetry.execute(
+      [:ticketing, :outbox, :queue_acknowledgement],
+      %{count: 1},
+      %{action: action, outcome: outcome}
+    )
+
+    :ok
+  end
+end
