@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.0.2"
+    "version": "2.1.0"
   },
   "doc_id": "TEN-1-GATE",
   "gates": [
@@ -1252,16 +1252,57 @@
           }
         }
       ]
+    },
+    {
+      "id": "TEN-1-GATE-147",
+      "level": "P0",
+      "must": true,
+      "title": "Outbox reconciler registration read and revocation",
+      "description": "Verify TEN-1-OUTBOX-REGISTRY-001 under the real governed scope and database transaction boundaries.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/21/rule_id",
+            "equals": "TEN-1-OUTBOX-REGISTRY-001"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/postgresrls/table_requirements/when_app_currentorg_id_is_null",
+            "equals": "deny_all_rows_except_ten_1_outbox_registry_001_read_and_reject_all_tenant_scoped_writes"
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Through the governed Ash action, use the separately authorized reconciler context in global_ops. Run against PostgreSQL as the real constrained runtime role with FORCE RLS active and app.current_org_id unset. With multiple active registrations present, verify the database allows only the single registration authorized for the pass and the action returns only the required registration information. Verify allowed and denied reads are audited and audit exposure is restricted.",
+              "Test the governed read with missing, revoked, stale and unverifiable authority and with user, tenant or unrelated global_ops context. Verify denial without a tenant key or registration status. Compare responses for existing and absent registrations. Verify no caller-selected tenant lookup, public or user-facing entry point, listing, count or tenant business join and no global allowlist change.",
+              "With app.current_org_id unset, exercise other Ash read actions and all write actions on the registration store, plus tenant business reads and writes. Verify the ordinary missing-tenant guard still rejects each, including for the reconciler.",
+              "Using raw SQL test fixtures as the same constrained role with app.current_org_id unset, verify the database denies registration row and count disclosure without the authorized read transaction. Include an attempt with forged caller-set context and an attempt in a separate transaction after the authorized read. During the authorized transaction, prove RLS permits no second registration or tenant business row. In both authorized and unauthorized contexts, prove tenant-scoped INSERT, UPDATE and DELETE cannot change any registration or tenant business row. Verify persisted rows after the attempts.",
+              "Verify the reconciler sets explicit org scope and normal tenant enforcement before any tenant outbox access. Remove or revoke a registration between passes and repeat after restart. Verify a cached registration or wake cannot enable another tenant pass.",
+              "Race registration changes and revocation against a reconciler write using overlapping transactions. Verify that the write transaction rechecks current authority, rejects a stale or revoked registration when the change wins, and preserves the committed write when it wins first. Verify the same guard rejects missing or unverifiable authorization."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-12-03T13:18:14Z",
-  "last_updated_utc": "2026-12-03T13:18:14Z",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "TEN-1 Test Gates (Self-Validation) (v1.7.7)",
-  "updated_at_utc": "2026-12-03T13:18:14Z",
-  "version": "2.0.2",
+  "title": "TEN-1 Test Gates v2.1.0",
+  "updated_at_utc": "2026-12-04T04:52:44Z",
+  "version": "2.1.0",
   "authority_review_gates": [
     {
       "id": "TEN-1-FPP-CORRECTION-REVIEW",

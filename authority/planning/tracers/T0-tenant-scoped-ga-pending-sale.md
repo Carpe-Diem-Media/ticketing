@@ -1,11 +1,11 @@
 # T0: Tenant-scoped GA pending sale
 
 - **Roadmap status:** NEXT
-- **CANON generation commit:** `9edfd3f43af61c6c476263552a1488fcf6cb2224`
+- **CANON generation commit:** `2e50ccc30d519ed28979e89752d3d7366b0aa616`
 - **Implementation baseline:** `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`
 - **Implementation repository:** `JCSchoeman96/ticketing`
 - **Phoenix application directory:** `ticketing/`
-- **Authority snapshot:** CANON-1 2.0.21, read from the active manifest and verified against installed CANON pins
+- **Authority snapshot:** CANON-1 2.0.22, read from the active manifest and verified against installed CANON pins
 
 ## Scope
 
@@ -17,16 +17,16 @@ B0 is COMPLETE. The implementation repository is `JCSchoeman96/ticketing`; its P
 
 ## Current authority snapshot
 
-Versions come from `contracts/manifest.json`. CANON-1 2.0.21 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
+Versions come from `contracts/manifest.json`. CANON-1 2.0.22 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
 
 | Authority | Version | Membership | T0 use |
 |---|---:|---|---|
-| CANON-1 | 2.0.21 | CANON_INDEX | Current suite membership and pins |
+| CANON-1 | 2.0.22 | CANON_INDEX | Current suite membership and pins |
 | V42-0 | 1.8.2 | CANON_MEMBER | Constitutional contract baseline |
 | CS-0 | 3.0.1 | CANON_MEMBER | Contract and test-gate structure |
 | BP-0 | 3.0.1 | CANON_MEMBER | Bundle posture |
 | EVT-2 | 3.1.0 | CANON_MEMBER | Event/Occurrence authority and tenant-scoped Occurrence admission policy |
-| TEN-1 | 2.0.2 | CANON_MEMBER | Membership proof before tenant context and hide-existence boundaries |
+| TEN-1 | 2.1.0 | CANON_MEMBER | Membership proof before tenant context and hide-existence boundaries |
 | IAM-1 | 4.2.0 | CANON_MEMBER | Trusted active Session, organizer persona, and org_owner/org_admin admission-policy capability |
 | IAM-2 | 1.5.0 | CANON_MEMBER | Authorization policy posture where applicable |
 | OFFER-1 | 2.0.0 | CANON_MEMBER | Offer, Product, ProductRevision, quote, and line claims |
@@ -39,7 +39,7 @@ Versions come from `contracts/manifest.json`. CANON-1 2.0.21 pins 56 CANON membe
 | ERR-1 | 2.0.1 | CANON_MEMBER | Registered error codes and subcodes, including EVT admission-policy failures |
 | OBS-1 | 2.9.1 | CANON_MEMBER | Required logs, spans, metrics, and alerts; stable policy-management operation ID |
 | EVT-1 | 3.0.0 | CANON_MEMBER | Registered event vocabulary |
-| OBQC-1 | 2.3.0 | CANON_MEMBER | AshOban job-envelope compatibility (TICK-65) and durable outbox queue storage (TICK-88) |
+| OBQC-1 | 2.4.0 | CANON_MEMBER | AshOban job-envelope compatibility (TICK-65) and durable outbox queue storage (TICK-88) |
 | LOCKS-1 | 3.0.0 | CANON_MEMBER | Durable idempotency identity, request hash, replay, and concurrency |
 | EXT-1 | 2.1.7 | DEPENDENCY_ONLY | Accepted dependency only |
 

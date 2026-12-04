@@ -1,0 +1,14 @@
+{
+  "doc_id": "TEN-1",
+  "version": "2.1.0",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-89: Define the outbox reconciler's narrow governed registration read and transactionally fenced revocation.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.0.2",
+    "source_zip_sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e"
+  }
+}
