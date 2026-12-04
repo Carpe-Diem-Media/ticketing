@@ -129,6 +129,16 @@ defmodule Ticketing.Outbox.OutboxEvent do
     ordering_key_sha256 ordering_sequence retention_deadline_at_utc
   )a
 
+  @delivery_fields [
+    :request_id,
+    :state,
+    :ordering_key_sha256,
+    :ordering_sequence,
+    :claim_generation,
+    :source,
+    :event_type
+  ]
+
   actions do
     action :deliver_event do
       description "Admit a tenant-bound delivery job and claim its pending stream head."
@@ -145,6 +155,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       description "Bind a pending event to one fetched execution and its original lease."
       public? false
       accept []
+      action_select @delivery_fields
       atomic_upgrade_with :read_for_claim
       require_atomic? true
 
@@ -188,6 +199,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       description "Record delivery under the original live execution and generation."
       public? false
       accept []
+      action_select [:outbox_event_id, :org_id]
       atomic_upgrade_with :read_for_claim
       require_atomic? true
 
@@ -214,6 +226,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       description "Release the original live claim for ordinary retry of the same job."
       public? false
       accept []
+      action_select [:outbox_event_id, :org_id]
       atomic_upgrade_with :read_for_claim
       require_atomic? true
 
@@ -280,6 +293,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       description "Persist the immutable envelope in the governed enqueue transaction."
       public? false
       accept []
+      action_select @envelope_fields
       argument :envelope, :map, allow_nil?: false
 
       change fn changeset, _context ->
@@ -386,6 +400,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
 
     attribute :data, :map do
+      select_by_default? false
       allow_nil? false
       writable? false
     end
@@ -537,7 +552,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
   defp claim_head(refs, execution, opts) do
     with {:ok, %__MODULE__{request_id: request_id} = event} when request_id == refs.request_id <-
-           read_claim_event(refs, opts),
+           read_delivery_entry(opts),
          {:ok, %OutboxStreamCursor{} = cursor} <-
            OutboxStreamCursor
            |> Ash.Query.filter(ordering_key_sha256 == ^event.ordering_key_sha256)
@@ -549,10 +564,19 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
   end
 
+  defp read_delivery_entry(opts) do
+    __MODULE__
+    |> Ash.Query.for_read(:read_for_delivery_recovery, %{}, opts)
+    |> Ash.Query.select(@delivery_fields)
+    |> Ash.Query.lock(:for_update)
+    |> Ash.read_one()
+  end
+
   defp read_claim_event(refs, opts) do
     __MODULE__
     |> Ash.Query.filter(outbox_event_id == ^refs.event_id)
     |> Ash.Query.for_read(:read_for_claim, %{}, opts)
+    |> Ash.Query.select(@delivery_fields)
     |> Ash.Query.lock(:for_update)
     |> Ash.read_one()
   end
@@ -570,6 +594,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
   defp admit_head(%{state: "pending"} = event, cursor, execution, opts)
        when event.ordering_sequence == cursor.last_delivered_sequence + 1 do
     arguments = Map.put(execution, :generation, event.claim_generation)
+
     Ash.update(event, arguments, Keyword.put(opts, :action, :claim_pending))
   end
 
@@ -636,6 +661,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
                lease_expires_at_utc > fragment("(clock_timestamp() AT TIME ZONE 'UTC')")
            )
            |> Ash.Query.for_read(:read_for_claim, %{}, opts)
+           |> Ash.Query.select(@delivery_fields)
            |> Ash.read_one() do
       {:ok, live}
     else
