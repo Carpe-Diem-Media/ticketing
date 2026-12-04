@@ -45,7 +45,8 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
       refute Ash.Resource.Info.multitenancy_global?(resource)
     end
 
-    assert Ash.Resource.Info.actions(OutboxEvent) == []
+    assert [%{name: :persist_pending, type: :create, public?: false, accept: []}] =
+             Ash.Resource.Info.actions(OutboxEvent)
 
     for resource <- [OutboxDedupeKey, OutboxStreamCursor],
         action <- Ash.Resource.Info.actions(resource) do

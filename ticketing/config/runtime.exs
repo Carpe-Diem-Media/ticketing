@@ -27,6 +27,22 @@ if config_env() != :dev do
 end
 
 if config_env() == :prod do
+  # Key validation is part of the future outbox activation gate. Queue
+  # supervision remains disabled until the rollout is approved.
+  if System.get_env("TICKETING_OUTBOX_ENABLED") == "true" do
+    {signing_material, verification_keys} =
+      Ticketing.Outbox.JobKeyring.load_references!(
+        System.get_env("TICKETING_OUTBOX_JOB_SIGNING_KEY_REF"),
+        System.get_env("TICKETING_OUTBOX_JOB_VERIFY_KEYSET_REF")
+      )
+
+    config :ticketing, :outbox_job_signing, %{Oban => signing_material}
+
+    config :ticketing, Ticketing.Outbox.SanitizingObanEngine, %{
+      Oban => %{verify: verification_keys}
+    }
+  end
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

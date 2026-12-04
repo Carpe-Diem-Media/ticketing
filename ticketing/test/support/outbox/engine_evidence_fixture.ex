@@ -1,6 +1,7 @@
 defmodule Ticketing.Outbox.EngineEvidenceFixture do
   @moduledoc false
 
+  alias Ticketing.Outbox.JobKeyring
   alias Ticketing.Repo
 
   defmodule Worker do
@@ -22,11 +23,13 @@ defmodule Ticketing.Outbox.EngineEvidenceFixture do
 
   def signing_material do
     {public_key, private_key} = :crypto.generate_key(:eddsa, :ed25519)
+    id = JobKeyring.key_id(public_key)
+    keyset = %{id => public_key}
 
-    signer = fn input -> {:ok, :crypto.sign(:eddsa, :none, input, [private_key, :ed25519])} end
+    signer = fn input -> JobKeyring.sign({id, private_key}, input) end
 
-    verifier = fn input, signature ->
-      :crypto.verify(:eddsa, :none, input, signature, [public_key, :ed25519])
+    verifier = fn input, key_id, signature ->
+      JobKeyring.verify(keyset, input, key_id, signature)
     end
 
     {signer, verifier}
