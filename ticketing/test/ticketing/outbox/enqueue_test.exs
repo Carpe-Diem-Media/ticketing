@@ -240,67 +240,52 @@ defmodule Ticketing.Outbox.EnqueueTest do
     end)
   end
 
-  test "Basic advisory-lock contention with the generated job rolls back all four writes",
-       input do
-    owner = self()
-    reject_signing_attempts()
+  @tag :committed
+  test "two tenant enqueues collide on Basic's lock and only the winner commits", input do
+    # These two v1 envelopes hash to 73_790_540 under the locked Basic 2.24.2 profile.
+    winner = collision_input(input, "01962a76-c000-7000-8000-000000000087")
+    loser = collision_input(input, "01962a76-c000-7000-8000-000000000088")
+    winner_event = "01962a76-c000-7000-8000-000000002595"
+    loser_event = "01962a76-c000-7000-8000-00000000780c"
 
-    install_metadata_reader(fn event ->
-      changeset =
-        AshOban.build_trigger(event, :deliver_event,
-          tenant: event.org_id,
-          action_arguments: %{
-            ticketing_payload: %{
-              version: 1,
-              args: %{org_id: event.org_id, outbox_event_id: event.outbox_event_id}
-            }
-          },
-          unique: @unique
-        )
+    on_exit(fn -> cleanup(winner.org) end)
+    on_exit(fn -> cleanup(loser.org) end)
 
-      id = {__MODULE__, make_ref()}
-      :ok = :telemetry.attach(id, [:ticketing, :repo, :query], &__MODULE__.observe_lock/4, owner)
+    existing = seed_existing_enqueue(loser)
+    session = :trace.session_create(:outbox_basic_conflict, self(), [])
+    :trace.function(session, {Basic, :insert_job, 3}, [{:_, [], [{:return_trace}]}], [])
+    handler = {__MODULE__, make_ref()}
 
-      try do
-        on_separate_connection(fn ->
-          assert {:error, :probe} =
-                   Repo.transaction(fn ->
-                     assert {:ok, %Job{id: id}} = Basic.insert_job(Oban.config(), changeset, [])
-                     assert is_integer(id)
-                     Repo.rollback(:probe)
-                   end)
-        end)
+    :ok =
+      :telemetry.attach(handler, [:ticketing, :repo, :query], &__MODULE__.observe_lock/4, self())
 
-        assert_received {:lock_key, lock_key}
-
-        task =
-          Task.async(fn ->
-            unboxed(fn ->
-              Repo.transaction(fn ->
-                assert %{rows: [[true]]} =
-                         Repo.query!("SELECT pg_try_advisory_xact_lock($1)", [lock_key])
-
-                send(owner, :lock_held)
-                receive do: (:release -> :ok)
-              end)
-            end)
-          end)
-
-        send(owner, {:holder, task})
-        assert_receive :lock_held, 1_000
-        %{}
-      after
-        :telemetry.detach(id)
-      end
-    end)
+    first = contend(winner, winner_event, :winner, session)
+    second = contend(loser, loser_event, :loser, session)
 
     try do
-      assert_failed_enqueue(input)
-      refute_received :unexpected_signing
+      assert_collision_overlap(first.pid, second.pid, loser.org, loser_event)
+      send(first.pid, :finish_insert)
+
+      assert_receive {:enqueue_returned, :winner, winner_backend, {:ok, event}}, 3_000
+      assert event.outbox_event_id == winner_event
+      assert_receive {:enqueue_returned, :loser, loser_backend, {:error, :ERR_INTERNAL}}, 3_000
+
+      on_separate_connection(fn ->
+        assert backend_pid() not in [winner_backend, loser_backend]
+        assert counts(winner) == [1, 1, 1, 1]
+        assert [job] = jobs(winner)
+        assert job.args == expected_args(event)
+        assert_binding(job, event)
+        assert persisted_effects(loser) == existing
+      end)
     after
-      assert_received {:holder, task}
-      send(task.pid, :release)
-      assert {:ok, :ok} = Task.await(task)
+      send(first.pid, :finish_insert)
+      send(second.pid, :begin_enqueue)
+      Enum.each([first, second], &send(&1.pid, :release_checkout))
+      Task.await(first)
+      Task.await(second)
+      :trace.session_destroy(session)
+      :telemetry.detach(handler)
     end
   end
 
@@ -377,11 +362,6 @@ defmodule Ticketing.Outbox.EnqueueTest do
     assert_binding(inserted, fresh_event)
   end
 
-  def observe_lock(_, _, %{query: "SELECT pg_try_advisory_xact_lock($1)", params: [key]}, owner),
-    do: send(owner, {:lock_key, key})
-
-  def observe_lock(_, _, _, _), do: :ok
-
   test "cross-tenant requests fail closed before persistence", input do
     assert {:error, :ERR_NOT_FOUND} =
              enqueue(input, tenant: input.org, actor: %{org_id: Ash.UUIDv7.generate()})
@@ -409,6 +389,91 @@ defmodule Ticketing.Outbox.EnqueueTest do
     assert {:error, :EVT_CONTEXT_MISSING} = enqueue(%{input | context: context})
     assert counts(input) == [0, 0, 0, 0]
   end
+
+  defp collision_input(input, org),
+    do: %{input | org: org, context: %{input.context | "org_id" => org}}
+
+  defp seed_existing_enqueue(loser) do
+    on_separate_connection(fn ->
+      assert counts(loser) == [0, 0, 0, 0]
+      payload = Map.new(loser.payload, fn {field, _} -> {field, "existing"} end)
+      assert {:ok, _} = enqueue(%{loser | payload: payload})
+      persisted_effects(loser)
+    end)
+  end
+
+  defp persisted_effects(input) do
+    in_org(input.org, fn ->
+      %{rows: [snapshot]} =
+        Repo.query!("""
+        SELECT (SELECT jsonb_agg(to_jsonb(d) ORDER BY event_type, dedupe_key_sha256) FROM outbox_dedupe_keys AS d),
+               (SELECT jsonb_agg(to_jsonb(c) ORDER BY ordering_key_sha256) FROM outbox_stream_cursors AS c),
+               (SELECT jsonb_agg(to_jsonb(e) ORDER BY outbox_event_id) FROM outbox_events AS e)
+        """)
+
+      {snapshot, jobs(input)}
+    end)
+  end
+
+  defp contend(input, event_id, role, session) do
+    owner = self()
+
+    Task.async(fn ->
+      unboxed(fn ->
+        Process.put({Outbox, :fixture_event_id}, event_id)
+        Process.put({__MODULE__, :contender}, role)
+        :trace.process(session, self(), true, [:call, :arity])
+
+        await_enqueue_start(role)
+
+        backend = backend_pid()
+        result = enqueue(input)
+        send(owner, {:enqueue_returned, role, backend, result})
+        receive do: (:release_checkout -> :ok)
+      end)
+    end)
+  end
+
+  defp await_enqueue_start(:loser), do: receive(do: (:begin_enqueue -> :ok))
+  defp await_enqueue_start(:winner), do: :ok
+
+  defp backend_pid do
+    %{rows: [[pid]]} = Repo.query!("SELECT pg_backend_pid()")
+    pid
+  end
+
+  defp assert_collision_overlap(winner, loser, org, event_id) do
+    assert_receive {:advisory_lock, :winner, key, true}, 3_000
+    send(loser, :begin_enqueue)
+
+    assert_receive {:advisory_lock, :loser, ^key, false}, 3_000
+
+    assert_receive {:trace, ^loser, :return_from, {Basic, :insert_job, 3},
+                    {:ok, %Job{id: nil, conflict?: true, args: args}}},
+                   3_000
+
+    assert args.primary_key == %{org_id: org, outbox_event_id: event_id}
+    refute_received {:enqueue_returned, :winner, _, _}
+    assert winner != loser
+  end
+
+  def observe_lock(
+        _,
+        _,
+        %{
+          query: "SELECT pg_try_advisory_xact_lock($1)",
+          params: [key],
+          result: {:ok, %{rows: [[locked]]}}
+        },
+        owner
+      ) do
+    if role = Process.get({__MODULE__, :contender}) do
+      send(owner, {:advisory_lock, role, key, locked})
+      if role == :winner and locked, do: receive(do: (:finish_insert -> :ok))
+    end
+  end
+
+  def observe_lock(_, _, _, _), do: :ok
 
   defp enqueue(input, opts \\ nil) do
     Outbox.enqueue(input.descriptor, input.context, input.payload, opts || options(input))

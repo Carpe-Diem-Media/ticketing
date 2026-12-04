@@ -119,7 +119,7 @@ defmodule Ticketing.Outbox do
     event_time = context["event_time_utc"]
 
     Map.merge(digests, %{
-      outbox_event_id: Ash.UUIDv7.generate(),
+      outbox_event_id: generate_event_id(),
       cloud_event_id: Ash.UUIDv7.generate(),
       specversion: "1.0",
       source: context["source"],
@@ -134,6 +134,16 @@ defmodule Ticketing.Outbox do
       dedupe_window_seconds: descriptor.dedupe_window_seconds,
       retention_deadline_at_utc: DateTime.add(event_time, @retention_days, :day)
     })
+  end
+
+  if Mix.env() == :test do
+    # The Basic collision fixture controls the two event IDs in its own enqueue
+    # processes. Release builds always use the normal UUIDv7 generator.
+    defp generate_event_id do
+      Process.delete({__MODULE__, :fixture_event_id}) || Ash.UUIDv7.generate()
+    end
+  else
+    defp generate_event_id, do: Ash.UUIDv7.generate()
   end
 
   defp insert_initial_job(event, tenant) do
