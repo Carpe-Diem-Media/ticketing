@@ -242,11 +242,12 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
   @tag :committed
   test "two tenant enqueues collide on Basic's lock and only the winner commits", input do
-    # These two v1 envelopes hash to 73_790_540 under the locked Basic 2.24.2 profile.
     winner = collision_input(input, "01962a76-c000-7000-8000-000000000087")
     loser = collision_input(input, "01962a76-c000-7000-8000-000000000088")
-    winner_event = "01962a76-c000-7000-8000-000000002595"
-    loser_event = "01962a76-c000-7000-8000-00000000780c"
+    collision = EnqueueFixture.basic_collision(Oban.config(), winner.org, loser.org, @unique)
+
+    assert {expected_key, winner_event, loser_event} = collision,
+           "The loaded Basic build produced no collision in the bounded fixture search"
 
     on_exit(fn -> cleanup(winner.org) end)
     on_exit(fn -> cleanup(loser.org) end)
@@ -263,7 +264,7 @@ defmodule Ticketing.Outbox.EnqueueTest do
     second = contend(loser, loser_event, :loser, session)
 
     try do
-      assert_collision_overlap(first.pid, second.pid, loser.org, loser_event)
+      assert_collision_overlap(second.pid, expected_key, loser.org, loser_event)
       send(first.pid, :finish_insert)
 
       assert_receive {:enqueue_returned, :winner, winner_backend, {:ok, event}}, 3_000
@@ -442,11 +443,14 @@ defmodule Ticketing.Outbox.EnqueueTest do
     pid
   end
 
-  defp assert_collision_overlap(winner, loser, org, event_id) do
-    assert_receive {:advisory_lock, :winner, key, true}, 3_000
+  defp assert_collision_overlap(loser, expected_key, org, event_id) do
+    assert_receive {:advisory_lock, :winner, winner_key, true}, 3_000
+    assert winner_key == expected_key
     send(loser, :begin_enqueue)
 
-    assert_receive {:advisory_lock, :loser, ^key, false}, 3_000
+    assert_receive {:advisory_lock, :loser, loser_key, locked?}, 3_000
+    assert loser_key == expected_key
+    refute locked?
 
     assert_receive {:trace, ^loser, :return_from, {Basic, :insert_job, 3},
                     {:ok, %Job{id: nil, conflict?: true, args: args}}},
@@ -454,7 +458,6 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
     assert args.primary_key == %{org_id: org, outbox_event_id: event_id}
     refute_received {:enqueue_returned, :winner, _, _}
-    assert winner != loser
   end
 
   def observe_lock(
