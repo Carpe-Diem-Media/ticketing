@@ -258,7 +258,7 @@ defmodule Ticketing.Events.CreateEventTest do
              normalized_query = String.downcase(query)
 
              String.contains?(normalized_query, "identity_sessions") and
-               String.contains?(normalized_query, "now() at time zone 'utc'")
+               String.contains?(normalized_query, "clock_timestamp() at time zone 'utc'")
            end)
 
     assert event_count(@org_id, "expired-session") == 0

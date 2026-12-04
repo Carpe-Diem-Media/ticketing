@@ -4,6 +4,7 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
   alias Ticketing.Identity
   alias Ticketing.Identity.Actor
   alias Ticketing.Identity.OwnerFixtures
+  alias Ticketing.Platform.TenantContext
 
   @org_a "11111111-1111-4111-8111-111111111111"
 
@@ -91,6 +92,59 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
                ),
              "expected session liveness failure for #{label} session"
     end
+  end
+
+  test "session expiring during a transaction fails the liveness read" do
+    user_id = Ecto.UUID.generate()
+    session_id = Ecto.UUID.generate()
+    OwnerFixtures.insert_user!(%{id: user_id})
+    actor = Actor.authenticated(user_id)
+
+    assert {:ok, :checked} =
+             Repo.transaction(fn ->
+               TenantContext.put_current_org!(@org_a)
+
+               %{rows: [[expires_at]]} =
+                 Ecto.Adapters.SQL.query!(
+                   Repo,
+                   "SELECT clock_timestamp() + interval '200 milliseconds'",
+                   []
+                 )
+
+               OwnerFixtures.insert_session!(%{
+                 id: session_id,
+                 org_id: @org_a,
+                 user_id: user_id,
+                 expires_at_utc: expires_at
+               })
+
+               assert %{rows: [[true]]} =
+                        Ecto.Adapters.SQL.query!(Repo, "SELECT now() < $1::timestamptz", [
+                          expires_at
+                        ])
+
+               Ecto.Adapters.SQL.query!(
+                 Repo,
+                 "SELECT pg_sleep(GREATEST(EXTRACT(EPOCH FROM ($1::timestamptz - clock_timestamp())), 0) + 0.01)",
+                 [expires_at]
+               )
+
+               assert %{rows: [[true]]} =
+                        Ecto.Adapters.SQL.query!(
+                          Repo,
+                          "SELECT clock_timestamp() > $1::timestamptz",
+                          [expires_at]
+                        )
+
+               assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{} | _]}} =
+                        Identity.read_session_for_liveness(session_id,
+                          tenant: @org_a,
+                          actor: actor,
+                          authorize?: true
+                        )
+
+               :checked
+             end)
   end
 
   test "revoked or inactive OrgRoleAssignment fails active role read" do
