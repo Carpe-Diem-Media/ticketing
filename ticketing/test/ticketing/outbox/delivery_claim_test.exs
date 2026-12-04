@@ -278,6 +278,53 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
              end)
   end
 
+  for {fault, mutation} <- [
+        expiry: """
+        UPDATE outbox_events SET lease_expires_at_utc = clock_timestamp() - interval '1 second'
+        WHERE org_id = NEW.org_id AND outbox_event_id = NEW.event_id;
+        """,
+        stale_cursor: """
+        UPDATE outbox_stream_cursors SET last_delivered_sequence = 1
+        WHERE org_id = NEW.org_id;
+        """
+      ] do
+    test "#{fault} during the effect aborts delivery and cursor advance" do
+      {event, job, conf} = delivery_fixture()
+
+      # Inject the fault after the real Ash effect writes, on the same backend.
+      Repo.query!("""
+      CREATE FUNCTION pg_temp.inject_delivery_fault() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        #{unquote(mutation)}
+        RETURN NEW;
+      END;
+      $$
+      """)
+
+      Repo.query!("""
+      CREATE TRIGGER inject_delivery_fault
+      AFTER INSERT ON delivery_claim_test_effects
+      FOR EACH ROW EXECUTE FUNCTION pg_temp.inject_delivery_fault()
+      """)
+
+      assert %{state: :failure} = execute(conf, job)
+      assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+
+      assert %{rows: [[0]]} =
+               Repo.query!("SELECT last_delivered_sequence FROM outbox_stream_cursors")
+
+      assert %{rows: [["claimed", nil, 120]]} =
+               Repo.query!(
+                 """
+                 SELECT state, delivered_at_utc,
+                        extract(epoch from lease_expires_at_utc - claimed_at_utc)::int
+                 FROM outbox_events WHERE outbox_event_id::text = $1::text
+                 """,
+                 [event.outbox_event_id]
+               )
+    end
+  end
+
   test "a blocked successor snoozes while another stream can deliver" do
     {head, first_job, conf} = delivery_fixture()
     input = Ticketing.Outbox.EnqueueFixture.input()
