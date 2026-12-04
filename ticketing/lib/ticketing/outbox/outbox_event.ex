@@ -52,6 +52,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
       check_constraint :registry_version_sha, "outbox_events_registry_digest_format",
         check: "registry_version_sha ~ '^[0-9a-f]{64}$'"
+
+      check_constraint :retention_deadline_at_utc,
+                       "outbox_events_retention_deadline_after_event_time",
+                       check: "retention_deadline_at_utc > event_time_utc"
     end
 
     custom_statements do
@@ -185,6 +189,11 @@ defmodule Ticketing.Outbox.OutboxEvent do
       allow_nil? false
       writable? false
       constraints min: 1
+    end
+
+    attribute :retention_deadline_at_utc, :utc_datetime_usec do
+      allow_nil? false
+      writable? false
     end
 
     attribute :state, :string do

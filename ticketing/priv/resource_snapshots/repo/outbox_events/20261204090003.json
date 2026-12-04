@@ -218,6 +218,18 @@
     },
     {
       "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "retention_deadline_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
       "default": "\"pending\"",
       "generated?": false,
       "precision": null,
@@ -550,6 +562,14 @@
       "base_filter": null,
       "check": "registry_version_sha ~ '^[0-9a-f]{64}$'",
       "name": "outbox_events_registry_digest_format"
+    },
+    {
+      "attribute": [
+        "retention_deadline_at_utc"
+      ],
+      "base_filter": null,
+      "check": "retention_deadline_at_utc > event_time_utc",
+      "name": "outbox_events_retention_deadline_after_event_time"
     }
   ],
   "create_table_options": null,
@@ -632,7 +652,7 @@
     }
   ],
   "has_create_action": false,
-  "hash": "A008653D18BFB63D84F4E6C6255E6CCDCE1434DBAAE7193F6C8C3337B321352B",
+  "hash": "D4A24574C8BAABFF0A2DF742498B95D12FE4CC0DF95905B46E03429D9049DE9F",
   "identities": [
     {
       "all_tenants?": false,

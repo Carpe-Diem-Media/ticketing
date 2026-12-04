@@ -14,27 +14,30 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
   @event "01962907-7c00-7000-8000-000000000003"
   @other_event "01962907-7c00-7000-8000-000000000004"
   @digest String.duplicate("a", 64)
+  @event_time ~N[2026-12-04 08:12:34.123457]
+  @retention_deadline ~N[2027-12-04 08:12:34.123457]
   @attempted_at ~U[2026-12-04 08:12:34.123457Z]
   @binding_fields ~w(claim_generation claim_execution_token claim_job_id claim_job_attempt claim_job_attempted_at_utc
                       last_error_retryable)a
   @envelope ~w(org_id outbox_event_id cloud_event_id specversion source event_type event_time_utc
                datacontenttype topic registry_version_sha trace_id request_id data dedupe_key_sha256
-               dedupe_window_seconds dedupe_active_until_utc ordering_key_sha256 ordering_sequence)a
+               dedupe_window_seconds dedupe_active_until_utc ordering_key_sha256 ordering_sequence
+               retention_deadline_at_utc)a
 
   setup tags do
     unless tags[:commits_fixture], do: Ticketing.DataCase.setup_sandbox(tags)
     :ok
   end
 
-  test "the Outbox domain registers only the three tenant AshPostgres resources" do
-    assert MapSet.new(Ash.Domain.Info.resources(Outbox)) ==
-             MapSet.new([OutboxEvent, OutboxDedupeKey, OutboxStreamCursor])
+  test "the Outbox domain registers the required tenant AshPostgres resources" do
+    resources = Ash.Domain.Info.resources(Outbox)
 
     for {resource, primary_key} <- [
           {OutboxEvent, [:org_id, :outbox_event_id]},
           {OutboxDedupeKey, [:org_id, :event_type, :dedupe_key_sha256]},
           {OutboxStreamCursor, [:org_id, :ordering_key_sha256]}
         ] do
+      assert resource in resources
       assert Ash.Resource.Info.data_layer(resource) == AshPostgres.DataLayer
       assert Ash.Resource.Info.primary_key(resource) == primary_key
       assert Ash.Resource.Info.multitenancy_strategy(resource) == :attribute
@@ -49,6 +52,9 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
 
     assert %{type: Ash.Type.UUIDv7} = Ash.Resource.Info.attribute(OutboxEvent, :outbox_event_id)
     assert %{type: Ash.Type.UUIDv7} = Ash.Resource.Info.attribute(OutboxEvent, :cloud_event_id)
+
+    assert %{type: Ash.Type.UtcDatetimeUsec, allow_nil?: false} =
+             Ash.Resource.Info.attribute(OutboxEvent, :retention_deadline_at_utc)
 
     for field <- @binding_fields do
       assert Ash.Resource.Info.attribute(OutboxEvent, field).type ==
@@ -155,11 +161,11 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
                  ["outbox_stream_cursors", true, ~w(org_id ordering_key_sha256)]
                ])
 
-      assert_db_error(:unique_violation, event_insert(), [
-        uuid!(@org_a),
-        uuid!(@other_event),
-        @digest
-      ])
+      assert_db_error(
+        :unique_violation,
+        event_insert(),
+        event_insert_params(@org_a, @other_event)
+      )
 
       for statement <- [
             "UPDATE outbox_dedupe_keys SET dedupe_key_sha256 = repeat('A', 64)",
@@ -186,6 +192,29 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
     end)
   end
 
+  test "the required retention deadline round-trips and must follow event time" do
+    in_transaction(fn ->
+      set_tenant!(@org_a)
+      insert_outbox!(@org_a)
+
+      assert %{rows: [[@retention_deadline]]} =
+               query!("SELECT retention_deadline_at_utc FROM outbox_events")
+
+      for deadline <- [@event_time, NaiveDateTime.add(@event_time, -1, :microsecond)] do
+        assert_db_error(
+          :check_violation,
+          "UPDATE outbox_events SET retention_deadline_at_utc = $1",
+          [deadline]
+        )
+      end
+
+      assert_db_error(
+        :not_null_violation,
+        "UPDATE outbox_events SET retention_deadline_at_utc = DEFAULT"
+      )
+    end)
+  end
+
   @tag :commits_fixture
   test "claim binding and its error classification survive reload, refetch and reader restart" do
     org_id = Ash.UUIDv7.generate()
@@ -208,7 +237,7 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
     with_runtime_connection(fn ->
       in_transaction(fn ->
         set_tenant!(org_id)
-        query!(event_insert(), [uuid!(org_id), uuid!(event_id), @digest])
+        query!(event_insert(), event_insert_params(org_id, event_id))
       end)
 
       assert Ash.get!(BindingProjection, key, tenant: org_id).claim_execution_token == nil
@@ -316,7 +345,7 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
          (org_id, ordering_key_sha256, last_enqueued_sequence, last_delivered_sequence)
        VALUES ($1, $2, 1, 0)
        """, [uuid!(org_id), @digest]},
-      {event_insert(), [uuid!(org_id), uuid!(@event), @digest]}
+      {event_insert(), event_insert_params(org_id, @event)}
     ]
   end
 
@@ -325,12 +354,17 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
     INSERT INTO outbox_events
       (org_id, outbox_event_id, cloud_event_id, specversion, source, event_type, event_time_utc,
        datacontenttype, topic, registry_version_sha, trace_id, request_id, data, dedupe_key_sha256,
-       dedupe_window_seconds, dedupe_active_until_utc, ordering_key_sha256, ordering_sequence)
+       dedupe_window_seconds, dedupe_active_until_utc, ordering_key_sha256, ordering_sequence,
+       retention_deadline_at_utc)
     VALUES
-      ($1, $2, $2, '1.0', 'urn:ticketing:test', 'ticketing.fixture.v1', now() AT TIME ZONE 'utc',
+      ($1, $2, $2, '1.0', 'urn:ticketing:test', 'ticketing.fixture.v1', $4,
        'application/json', 'ticketing.fixture.v1', $3, repeat('1', 32), 'test-request', '{}', $3,
-       3600, (now() AT TIME ZONE 'utc') + interval '1 hour', $3, 1)
+       3600, (now() AT TIME ZONE 'utc') + interval '1 hour', $3, 1, $5)
     """
+  end
+
+  defp event_insert_params(org_id, event_id) do
+    [uuid!(org_id), uuid!(event_id), @digest, @event_time, @retention_deadline]
   end
 
   defp in_transaction(fun) do

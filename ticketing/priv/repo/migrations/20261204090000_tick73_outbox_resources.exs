@@ -67,6 +67,7 @@ defmodule Ticketing.Repo.Migrations.Tick73OutboxResources do
       add :dedupe_active_until_utc, :utc_datetime_usec, null: false
       add :ordering_key_sha256, :text, null: false
       add :ordering_sequence, :bigint, null: false
+      add :retention_deadline_at_utc, :utc_datetime_usec, null: false
       add :state, :text, null: false, default: "pending"
       add :claim_generation, :bigint, null: false, default: 0
       add :claim_execution_token, :uuid
@@ -160,6 +161,12 @@ defmodule Ticketing.Repo.Migrations.Tick73OutboxResources do
              """
            )
 
+    create constraint(:outbox_events, :outbox_events_retention_deadline_after_event_time,
+             check: """
+               retention_deadline_at_utc > event_time_utc
+             """
+           )
+
     create index(:outbox_events, [:org_id, :state, :lease_expires_at_utc])
 
     create index(:outbox_events, [:org_id, :state, :pending_head_deadline_at_utc])
@@ -238,6 +245,8 @@ defmodule Ticketing.Repo.Migrations.Tick73OutboxResources do
     drop_if_exists index(:outbox_events, [:org_id, :state, :pending_head_deadline_at_utc])
 
     drop_if_exists index(:outbox_events, [:org_id, :state, :lease_expires_at_utc])
+
+    drop_if_exists constraint(:outbox_events, :outbox_events_retention_deadline_after_event_time)
 
     drop_if_exists constraint(:outbox_events, :outbox_events_registry_digest_format)
 
