@@ -43,7 +43,13 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
       assert Ash.Resource.Info.multitenancy_strategy(resource) == :attribute
       assert Ash.Resource.Info.multitenancy_attribute(resource) == :org_id
       refute Ash.Resource.Info.multitenancy_global?(resource)
-      assert Ash.Resource.Info.actions(resource) == []
+    end
+
+    assert Ash.Resource.Info.actions(OutboxEvent) == []
+
+    for resource <- [OutboxDedupeKey, OutboxStreamCursor],
+        action <- Ash.Resource.Info.actions(resource) do
+      refute action.public?
     end
 
     for field <- @envelope do
@@ -189,6 +195,17 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
                         AND updated_at_utc = created_at_utc FROM #{table}
                  """)
       end
+    end)
+  end
+
+  test "purging an event preserves the stream's sequence" do
+    in_transaction(fn ->
+      set_tenant!(@org_a)
+      insert_outbox!(@org_a)
+      assert %{num_rows: 1} = query!("DELETE FROM outbox_events")
+
+      assert {:ok, %{last_enqueued_sequence: 2}} =
+               Outbox.allocate_sequence(@digest, tenant: @org_a, actor: %{org_id: @org_a})
     end)
   end
 

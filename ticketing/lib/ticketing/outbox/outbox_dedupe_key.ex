@@ -51,9 +51,44 @@ defmodule Ticketing.Outbox.OutboxDedupeKey do
     end
   end
 
-  # Governed actions are added with their concurrency and authorization rules.
   actions do
-    defaults []
+    create :reserve do
+      description "Reserve a dedupe key or replace its expired reservation."
+      public? false
+      accept [:active_until_utc, :reserved_outbox_event_id]
+      argument :event_type, :string, allow_nil?: false
+
+      argument :dedupe_key_sha256, :string do
+        allow_nil? false
+        constraints min_length: 64, max_length: 64, match: ~r/\A[0-9a-f]{64}\z/
+      end
+
+      upsert? true
+      upsert_fields [:active_until_utc, :reserved_outbox_event_id]
+
+      # The incoming row's generated timestamp is PostgreSQL transaction time.
+      upsert_condition expr(active_until_utc <= upsert_conflict(:created_at_utc))
+
+      change set_attribute(:event_type, arg(:event_type))
+      change set_attribute(:dedupe_key_sha256, arg(:dedupe_key_sha256))
+    end
+
+    read :read_for_outbox do
+      description "Inspect reservations within the private tenant context."
+      public? false
+      transaction? true
+    end
+  end
+
+  policies do
+    policy action([:reserve, :read_for_outbox]) do
+      forbid_unless context_equals([:private, :outbox_interaction?], true)
+
+      authorize_if matches(
+                     "actor belongs to the outbox tenant",
+                     &Ticketing.Outbox.tenant_actor?/2
+                   )
+    end
   end
 
   multitenancy do
