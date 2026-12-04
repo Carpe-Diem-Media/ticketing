@@ -22,6 +22,7 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     def stop_span, do: :ok
     def get_span_context, do: nil
     def set_span_context(_), do: :ok
+    def set_error(_), do: :ok
 
     def set_metadata([:authorization, :authorize_related], %{action: :read_for_delivery_recovery}) do
       fault = Process.get({__MODULE__, :fault}) || Application.get_env(:ticketing, __MODULE__)
@@ -47,12 +48,13 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     assert trigger.on_error_fails_job?
     refute trigger.trigger_once?
     assert trigger.actor_persister == :none
+    assert trigger.shared_context == [:job]
     assert trigger.queue == :integrations
     assert trigger.max_attempts == 7
   end
 
   test "the generated timer and retry schedule use the approved bounds" do
-    assert DeliverEventWorker.timeout(%Job{}) == 50_000
+    assert DeliverEventWorker.timeout(%Job{}) == 49_000
     :rand.seed(:exsss, {76, 50, 60})
 
     for {base, attempt} <- Enum.with_index([15, 30, 60, 300, 900, 3600], 1) do
@@ -377,11 +379,12 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert_receive {:trace_ts, ^timer_server, :call,
                         {:erlang, :start_timer,
                          [
-                           timeout_at,
+                           _timeout_at,
                            ^timer_server,
                            {:apply_once, {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}},
                            [abs: true]
-                         ]}, _installed_at}
+                         ]}, installed_at},
+                       3_000
 
         assert_receive {:trace_ts, ^timer_server, :call,
                         {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}, signal_at},
@@ -389,13 +392,11 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
 
         assert_receive {:trace_ts, ^pid, :exit, %Oban.TimeoutError{}, stopped}, 5_000
         assert_receive {:ack_entry, ack}, 5_000
-        assert elapsed_ms(fetched, timer_set) in 0..5_000
-        # OTP uses an absolute millisecond deadline based on its rounded start
-        # time. Compare the signal on that same clock without adding slack.
-        armed_at = timeout_at - 50_000
-        signal_ms = System.convert_time_unit(signal_at, :native, :millisecond)
-        assert (signal_ms - armed_at) in 49_990..50_000
-        assert signal_at <= stopped and stopped <= ack
+        assert fetched <= installed_at and installed_at <= timer_set
+        assert installed_at - fetched <= System.convert_time_unit(5, :second, :native)
+        assert signal_at - installed_at >= System.convert_time_unit(49, :second, :native)
+        assert signal_at - installed_at <= System.convert_time_unit(50, :second, :native)
+        assert timer_set <= signal_at and signal_at <= stopped and stopped <= ack
         assert ack - signal_at <= System.convert_time_unit(5, :second, :native)
         assert ack - fetched <= System.convert_time_unit(60, :second, :native)
         assert_receive {:job_finished, :failure}, 3_000
@@ -409,74 +410,200 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       end
     end
 
-    test "a raised read fault reaches generated logs and Oban telemetry as a bounded error", %{
-      input: input
-    } do
-      unboxed(fn ->
-        {event, job} = enqueue_and_fetch(input)
-        observe_exceptions()
-        enable_fault_tracer()
-        marker = "synthetic-secret-PII-event-body-permission-snapshot"
-
-        Process.put({FaultTracer, :fault}, fn -> raise marker end)
-
-        {%{state: :failure, stacktrace: []}, log} = with_log(fn -> execute(job) end)
-        assert log =~ "ERR_INTERNAL"
-        refute log =~ marker
-        refute log =~ "FaultTracer"
-        assert_received {:oban_exception, %{error: error, stacktrace: [], state: :failure}}
-        assert Exception.message(error) =~ "ERR_INTERNAL"
-        refute inspect(error, limit: :infinity) =~ marker
-        assert event_state(event)["state"] == "pending"
-        assert_cleared_context()
-      end)
+    for fault <- [:returned, :raised, :final_error] do
+      @tag :delivery_diagnostics
+      test "accepted #{fault} failures export only bounded diagnostics", %{input: input} do
+        unboxed(fn -> assert_delivery_diagnostics(input, unquote(fault)) end)
+      end
     end
+  end
 
-    test "the generated final-error failure logs and reraises only the safe classification", %{
-      input: input
-    } do
-      unboxed(fn ->
-        {event, job} = enqueue_and_fetch(input)
-        observe_exceptions()
-        marker = "synthetic-private-business-record"
+  defp assert_delivery_diagnostics(input, fault) do
+    sensitive = %{
+      secret: "fixture-secret-outbox-delivery",
+      pii: "outbox-fixture-private@example.invalid",
+      event_body: "fixture-event-body-outbox-delivery",
+      business_record: "fixture-business-record-outbox-delivery",
+      permissions: "fixture-permission-snapshot-outbox-delivery",
+      raw_stack: "fixture_raw_delivery_fault.ex"
+    }
 
-        in_org(input.org, fn ->
-          Repo.query!("UPDATE outbox_events SET request_id = $1", [marker])
+    body = sensitive |> Map.drop([:raw_stack]) |> Map.values() |> Enum.join(" ")
+    payload = Map.new(input.payload, fn {key, _} -> {key, body} end)
+    actor = %{org_id: input.org, permission_snapshot: sensitive.permissions}
+    {handler, events} = attach_delivery_diagnostics()
+
+    try do
+      {{event, inserted, job, result}, log} =
+        with_log([level: :warning], fn ->
+          {event, inserted} = enqueue_job(%{input | payload: payload}, actor)
+          configure_diagnostic_fault(fault, input.org, inserted.id, sensitive)
+          job = fetch_job(input.org)
+          {event, inserted, job, execute_diagnostic_job(job)}
         end)
 
-        {%{state: :exhausted, stacktrace: []}, log} =
-          with_log(fn -> execute(%{job | attempt: 7}) end)
-
-        assert log =~ "Error handler failed"
-        assert log =~ "ERR_INTERNAL"
-        refute log =~ marker
-        refute log =~ "delivery_entry.ex:"
-
-        assert_received {:oban_exception,
-                         %{
-                           error: error,
-                           stacktrace: [],
-                           state: :discard,
-                           job: %Job{args: args},
-                           reason: error
-                         }}
-
-        assert Exception.message(error) =~ "ERR_INTERNAL"
-        refute inspect(error, limit: :infinity) =~ marker
-        assert args == job.args
-        assert Map.get(error, :changeset) == nil
-        assert Map.get(error, :query) == nil
-        assert Map.get(error, :action_input) == nil
-        assert Map.get(error, :context, %{}) == %{}
-
-        assert [%Ash.Error.Unknown.UnknownError{error: "ERR_INTERNAL"}] =
-                 error.errors
-
-        assert map_size(event.data) > 0
-        assert event_state(event)["state"] == "pending"
-        assert_cleared_context()
-      end)
+      diagnostics = receive_delivery_diagnostics()
+      assert_safe_outputs(log, [{:stored_job, inserted} | diagnostics], sensitive)
+      assert Enum.all?(events, fn event -> Enum.any?(diagnostics, &(elem(&1, 0) == event)) end)
+      assert log =~ "job:start"
+      assert log =~ "job:exception"
+      assert_safe_delivery_failure(fault, result, job, log, diagnostics)
+      assert event.data == payload
+      assert event_state(event)["state"] == "pending"
+      assert_cleared_context()
+    after
+      :telemetry.detach(handler)
+      Oban.Telemetry.detach_default_logger(oban_name: Oban)
     end
+  end
+
+  defp configure_diagnostic_fault(:returned, _org, _job_id, _sensitive), do: :ok
+
+  defp configure_diagnostic_fault(:raised, _org, _job_id, sensitive) do
+    enable_fault_tracer()
+
+    Process.put({FaultTracer, :fault}, fn ->
+      send(self(), :raised_delivery_fixture)
+      message = Enum.join(Map.values(sensitive), " ")
+      stack = [{FaultTracer, :fixture, 0, [file: ~c"fixture_raw_delivery_fault.ex", line: 1]}]
+      reraise RuntimeError.exception(message), stack
+    end)
+  end
+
+  defp configure_diagnostic_fault(:final_error, org, job_id, _sensitive) do
+    in_org(org, fn ->
+      # A different valid request ID reaches the non-stale final-error update.
+      Repo.query!("UPDATE outbox_events SET request_id = $1", [Ash.UUIDv7.generate()])
+    end)
+
+    Repo.update_all(from(row in Job, where: row.id == ^job_id), set: [attempt: 6])
+  end
+
+  defp execute_diagnostic_job(job) do
+    Process.put({__MODULE__, :diagnose_delivery}, true)
+
+    try do
+      execute(job)
+    after
+      Process.delete({__MODULE__, :diagnose_delivery})
+    end
+  end
+
+  defp attach_delivery_diagnostics do
+    handler = {__MODULE__, make_ref()}
+
+    events = [
+      [:ticketing, :repo, :query],
+      [:oban, :engine, :insert_job, :start],
+      [:oban, :engine, :insert_job, :stop],
+      [:oban, :engine, :fetch_jobs, :start],
+      [:oban, :engine, :fetch_jobs, :stop],
+      [:oban, :job, :start],
+      [:oban, :job, :exception]
+    ]
+
+    :ok =
+      :telemetry.attach_many(handler, events, &__MODULE__.observe_delivery_diagnostic/4, self())
+
+    :ok =
+      Oban.Telemetry.attach_default_logger(
+        oban_name: Oban,
+        events: [:job],
+        level: :warning,
+        encode: false
+      )
+
+    {handler, events}
+  end
+
+  def observe_delivery_diagnostic([:ticketing, :repo, :query] = event, _, metadata, owner)
+      when owner == self() do
+    # Observe framework inserts and every delivery query. Producer fixture writes
+    # are outside the trigger diagnostics and include the event body by design.
+    if metadata.options[:oban_conf] || Process.get({__MODULE__, :diagnose_delivery}) do
+      send(owner, {:delivery_diagnostic, event, metadata})
+    end
+  end
+
+  def observe_delivery_diagnostic(event, _, metadata, owner) when owner == self(),
+    do: send(owner, {:delivery_diagnostic, event, metadata})
+
+  def observe_delivery_diagnostic(_, _, _, _), do: :ok
+
+  defp receive_delivery_diagnostics do
+    receive do
+      {:delivery_diagnostic, event, metadata} ->
+        [{event, metadata} | receive_delivery_diagnostics()]
+    after
+      0 -> []
+    end
+  end
+
+  defp assert_safe_outputs(log, diagnostics, sensitive) do
+    {key_id, seed} = Application.fetch_env!(:ticketing, :outbox_job_signing)[Oban]
+    public_key = Application.fetch_env!(:ticketing, SanitizingObanEngine)[Oban].verify[key_id]
+
+    protected =
+      Map.to_list(sensitive) ++
+        Enum.map(key_encodings(seed), &{:signing_key, &1}) ++
+        Enum.map(key_encodings(public_key), &{:verification_key, &1})
+
+    outputs = [
+      {:log, log}
+      | Enum.map(diagnostics, fn {event, meta} -> {event, :erlang.term_to_binary(meta)} end)
+    ]
+
+    leaks =
+      for {channel, output} <- outputs,
+          {label, secret} <- protected,
+          String.contains?(output, secret),
+          uniq: true,
+          do: {channel, label}
+
+    assert leaks == []
+  end
+
+  defp key_encodings(key) do
+    [
+      key,
+      inspect(key),
+      Base.encode64(key),
+      Base.url_encode64(key, padding: false),
+      Base.encode16(key, case: :lower),
+      Base.encode16(key, case: :upper)
+    ]
+  end
+
+  defp assert_safe_delivery_failure(fault, result, job, log, diagnostics) do
+    code = if fault == :returned, do: "ERR_UNAVAILABLE", else: "ERR_INTERNAL"
+    state = if fault == :final_error, do: :exhausted, else: :failure
+    published_state = if fault == :final_error, do: :discard, else: :failure
+
+    assert log =~ code
+    if fault == :raised, do: assert_received(:raised_delivery_fixture)
+    if fault == :final_error, do: assert(log =~ "Error handler failed")
+    assert %{state: ^state, stacktrace: []} = result
+
+    assert [{_, metadata}] = Enum.filter(diagnostics, &match?({[:oban, :job, :exception], _}, &1))
+    assert metadata.state == published_state
+    assert metadata.stacktrace == []
+    assert is_nil(metadata.result)
+    assert metadata.job.args == job.args
+    assert metadata.reason == metadata.error
+
+    assert %Ash.Error.Unknown{
+             changeset: nil,
+             query: nil,
+             action_input: nil,
+             stacktrace: %Splode.Stacktrace{stacktrace: []},
+             errors: [
+               %Ash.Error.Unknown.UnknownError{
+                 error: ^code,
+                 value: nil,
+                 stacktrace: %Splode.Stacktrace{stacktrace: []}
+               }
+             ]
+           } = metadata.error
   end
 
   defp assert_generated_cancellation(input, final_read) do
@@ -663,11 +790,13 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     {event, fetch_job(input.org)}
   end
 
-  defp enqueue_job(input) do
+  defp enqueue_job(input), do: enqueue_job(input, %{org_id: input.org})
+
+  defp enqueue_job(input, actor) do
     assert {:ok, event} =
              Outbox.enqueue(input.descriptor, input.context, input.payload,
                tenant: input.org,
-               actor: %{org_id: input.org}
+               actor: actor
              )
 
     assert %Job{} =
@@ -827,10 +956,6 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
 
   def observe_dispatch(_, _, _, _), do: :ok
 
-  defp observe_exceptions do
-    attach([:oban, :job, :exception], &__MODULE__.observe_exception/4)
-  end
-
   defp attach(event, handler) do
     id = {__MODULE__, make_ref()}
     :ok = :telemetry.attach(id, event, handler, self())
@@ -851,11 +976,6 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
   end
 
   def observe_query(_, _, _, _), do: :ok
-
-  def observe_exception(_, _, meta, owner) when owner == self(),
-    do: send(owner, {:oban_exception, meta})
-
-  def observe_exception(_, _, _, _), do: :ok
 
   defp unboxed(fun), do: Sandbox.unboxed_run(Repo, fun)
 

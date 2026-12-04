@@ -100,7 +100,8 @@ defmodule Ticketing.Outbox.OutboxEvent do
         use_tenant_from_record? false
         queue :integrations
         max_attempts 7
-        timeout 50_000
+        # Leave one second for timer dispatch within the approved 50-second phase.
+        timeout 49_000
         actor_persister :none
         on_error_fails_job? true
         trigger_once? false
