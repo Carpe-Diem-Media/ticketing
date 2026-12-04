@@ -496,7 +496,179 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       refute_receive {:performing, _, _}, 50
       :ok = stop_supervised(conf.name)
     end
+
+    @tag timeout: 40_000
+    test "#{route} leaves a sustained discard write failure unconfirmed at the deadline", %{
+      conf: conf
+    } do
+      route = unquote(route)
+      conf = %{conf | prefix: "pg_temp"}
+      EngineEvidenceFixture.repeat_fetch_timestamp()
+      EngineEvidenceFixture.fail_discard(:sustained)
+      {signer, verifier} = EngineEvidenceFixture.signing_material()
+      owner = self()
+      first_read = :atomics.new(1, [])
+
+      install_callbacks(conf, %{
+        sign: signer,
+        verify: verifier,
+        read_evidence: fn _, remaining ->
+          if :atomics.compare_exchange(first_read, 1, 0, 1) == :ok do
+            send(owner, {:first_evidence, remaining})
+          end
+
+          {:ok, :committed_recovery, %{code: "ERR_VALIDATION", retryable: false}}
+        end
+      })
+
+      install_worker(
+        fn job ->
+          send(owner, {:performing, self(), job})
+          fixture_result(route)
+        end,
+        unquote(timeout)
+      )
+
+      attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+      start_queue(prefix: "pg_temp")
+      assert {:ok, inserted} = insert_bound(conf)
+      assert_receive {:performing, worker, execution}, 2_000
+      assert_receive {:first_evidence, remaining}, 2_000
+      assert remaining in 29_000..30_000
+      deadline = :atomics.get(execution.meta.ack_deadline, 1)
+
+      assert_receive {:ack, acknowledger, :unconfirmed}, 31_500
+      assert worker == acknowledger == unquote(executor_ack?)
+      assert abs(System.monotonic_time(:millisecond) - deadline) < 1_000
+
+      # The trigger increments only after validating the structured, ID-bound candidate.
+      assert %{rows: [[attempts]]} =
+               Repo.query!("SELECT last_value FROM pg_temp.tick72_discard_attempts")
+
+      assert attempts > 1
+
+      assert %{state: "executing", attempt: 1, errors: [], discarded_at: nil} =
+               Repo.get!(Job, inserted.id, prefix: "pg_temp")
+
+      refute_receive {:performing, _, _}, 50
+      refute_receive {:ack, _, _}, 50
+      :ok = stop_supervised(conf.name)
+    end
   end
+
+  for source <- [:missing_worker, :timeout_setup], limit <- [1, 7] do
+    @tag capture_log: true
+    test "#{source} stores an ID-bound ERR-1 record before perform with attempt limit #{limit}",
+         %{
+           conf: conf
+         } do
+      limit = unquote(limit)
+      owner = self()
+      {signer, verifier} = EngineEvidenceFixture.signing_material()
+
+      install_callbacks(conf, %{
+        sign: signer,
+        verify: verifier,
+        read_evidence: fn identity, remaining ->
+          send(owner, {:pre_action_read, identity, remaining})
+          {:ok, :ordinary, %{code: "ERR_INTERNAL", retryable: true}}
+        end
+      })
+
+      worker = pre_action_worker(unquote(source), owner)
+      attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+      refs = EngineEvidenceFixture.refs()
+      assert {:ok, inserted} = insert_refs(conf, refs, worker: worker, max_attempts: limit)
+      start_queue()
+      assert_receive {:pre_action_read, identity, remaining}, 2_000
+      assert remaining in 1..30_000
+      assert identity.request_id == refs.request_id
+      assert identity.event_id == refs.event_id
+      assert identity.org_id == refs.org_id
+      assert_receive {:ack, _, :applied}, 2_000
+      assert %{attempt: 1, errors: [error]} = job = Repo.get!(Job, inserted.id)
+      assert job.meta["execution_token"] == identity.execution_token
+      refute_receive :unexpected_perform, 50
+      assert_pre_action_record(job, error, limit, refs.request_id)
+      :ok = stop_supervised(conf.name)
+    end
+  end
+
+  for binding_case <- [:valid, :missing, :forged, :copied] do
+    @tag capture_log: true
+    test "malformed args with a #{binding_case} binding never reach governed lookup", %{
+      conf: conf
+    } do
+      owner = self()
+      {signer, verifier} = EngineEvidenceFixture.signing_material()
+
+      install_callbacks(conf, %{
+        sign: signer,
+        verify: fn input, signature ->
+          verified = verifier.(input, signature)
+          send(owner, {:binding_verified, verified})
+          verified
+        end,
+        read_evidence: fn _, _ -> send(owner, :unexpected_governed_read) end
+      })
+
+      worker = pre_action_worker(:timeout_setup, owner)
+      attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+      assert {:ok, inserted} = insert_bound(conf, worker: worker, max_attempts: 1)
+      original = Repo.get!(Job, inserted.id)
+      meta = corrupt_binding(original.meta, unquote(binding_case), conf)
+      malformed = Map.delete(original.args, "tenant")
+      Repo.update!(Ecto.Changeset.change(original, %{args: malformed, meta: meta}))
+
+      start_queue()
+      assert_receive {:ack, _, :unconfirmed}, 2_000
+      assert_binding_check(unquote(binding_case))
+      refute_receive :unexpected_governed_read, 50
+      refute_receive :unexpected_perform, 50
+      assert %{state: "executing", attempt: 1, errors: []} = Repo.get!(Job, inserted.id)
+      :ok = stop_supervised(conf.name)
+    end
+  end
+
+  defp pre_action_worker(:missing_worker, _owner), do: "Ticketing.Outbox.MissingFixtureWorker"
+
+  defp pre_action_worker(:timeout_setup, owner) do
+    install_worker(fn _job -> send(owner, :unexpected_perform) end, fn _job ->
+      raise "synthetic timeout setup failure"
+    end)
+
+    Worker
+  end
+
+  defp assert_pre_action_record(job, error, limit, request_id) do
+    assert job.state == if(limit == 1, do: "discarded", else: "retryable")
+
+    {occurred_at, record} = Map.pop!(error, "occurred_at")
+
+    assert record == %{
+             "code" => "ERR_INTERNAL",
+             "category" => "internal",
+             "retryable" => true,
+             "request_id" => request_id
+           }
+
+    assert occurred_at =~ ~r/\.\d{6}Z$/
+  end
+
+  defp corrupt_binding(meta, :valid, _conf), do: meta
+  defp corrupt_binding(meta, :missing, _conf), do: Map.delete(meta, "request_binding")
+
+  defp corrupt_binding(meta, :forged, _conf),
+    do: put_in(meta, ["request_binding", "signature"], "Zm9yZ2Vk")
+
+  defp corrupt_binding(meta, :copied, conf) do
+    assert {:ok, donor} = insert_bound(conf, schedule_in: 600)
+    Map.put(meta, "request_binding", donor.meta["request_binding"])
+  end
+
+  defp assert_binding_check(:missing), do: refute_receive({:binding_verified, _}, 20)
+  defp assert_binding_check(:valid), do: assert_receive({:binding_verified, true})
+  defp assert_binding_check(_invalid), do: assert_receive({:binding_verified, false})
 
   defp fixture_result(:executor), do: {:error, :fixture}
   defp fixture_result(:producer_timeout), do: receive(do: (:finish -> :ok))

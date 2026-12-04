@@ -75,13 +75,33 @@ defmodule Ticketing.Outbox.EngineEvidenceFixture do
   end
 
   def fail_first_discard do
+    fail_discard(:once)
+  end
+
+  def fail_discard(mode) when mode in [:once, :sustained] do
     Repo.query!("CREATE TEMP SEQUENCE tick72_discard_attempts")
 
     Repo.query!("""
     CREATE FUNCTION pg_temp.fail_first_discard() RETURNS trigger
     LANGUAGE plpgsql AS $$
+    DECLARE
+      entry jsonb;
+      attempt bigint;
     BEGIN
-      IF NEW.state = 'discarded' AND nextval('pg_temp.tick72_discard_attempts') = 1 THEN
+      IF NEW.state <> 'discarded' THEN
+        RETURN NEW;
+      END IF;
+
+      entry := NEW.errors[array_length(NEW.errors, 1)];
+      IF (entry - 'occurred_at') IS DISTINCT FROM jsonb_build_object(
+           'code', 'ERR_VALIDATION', 'category', 'validation', 'retryable', false,
+           'request_id', NEW.meta->'request_binding'->>'request_id'
+         ) OR coalesce(entry->>'occurred_at', '') !~ '[.][0-9]{6}Z$' THEN
+        RAISE EXCEPTION 'discard candidate lacks the expected ERR-1 record';
+      END IF;
+
+      attempt := nextval('pg_temp.tick72_discard_attempts');
+      IF attempt = 1 OR TG_ARGV[0] = 'sustained' THEN
         RAISE EXCEPTION 'synthetic pre-commit failure' USING ERRCODE = '40001';
       END IF;
       RETURN NEW;
@@ -92,7 +112,7 @@ defmodule Ticketing.Outbox.EngineEvidenceFixture do
     Repo.query!("""
     CREATE TRIGGER fail_first_discard
     AFTER UPDATE OF state ON pg_temp.oban_jobs
-    FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_first_discard()
+    FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_first_discard('#{mode}')
     """)
   end
 end

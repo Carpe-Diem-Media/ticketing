@@ -63,6 +63,7 @@ defmodule Ticketing.Outbox.ObanTopologyTest do
       Application.put_env(:ticketing, Worker, %{timeout: :infinity, perform: perform})
       on_exit(fn -> Application.delete_env(:ticketing, Worker) end)
       watch_plugin_ticks()
+      watch_predicate_clocks()
       start_supervised!({Oban, Keyword.put(config, :queues, integrations: 5)})
 
       sonar = Registry.whereis(Oban, Oban.Sonar)
@@ -75,7 +76,7 @@ defmodule Ticketing.Outbox.ObanTopologyTest do
       assert %{limit: 5} = Oban.check_queue(queue: :integrations)
 
       # A fixture job has no governed lookup and exercises only snooze and completion.
-      now = DateTime.utc_now()
+      now = db_utc()
 
       inserted =
         Repo.insert!(%Job{
@@ -94,7 +95,30 @@ defmodule Ticketing.Outbox.ObanTopologyTest do
       assert second.meta["snoozed"] == 1
       assert first.attempt == second.attempt
       refute first.meta["execution_token"] == second.meta["execution_token"]
-      assert DateTime.diff(second.attempted_at, second.scheduled_at, :millisecond) in 0..30_000
+      assert_receive {:writer_bracket, ^id, writer_before, writer_after}, 2_000
+      assert_receive {:stager_bracket, ^id, "scheduled", _, _, _}, 2_000
+
+      assert_receive {:stager_bracket, ^id, "scheduled", stage_before, eligibility, stage_after},
+                     2_000
+
+      assert_receive {:staging_visible, ^id, _}, 2_000
+      assert_receive {:staging_visible, ^id, stage_visible}, 2_000
+      assert_receive {:fetch_visible, ^id, _, _}, 2_000
+      token = second.meta["execution_token"]
+      assert_receive {:fetch_visible, ^id, ^token, fetch_visible}, 2_000
+
+      # Use the full DB sampling interval in the worst direction for each predicate.
+      assert DateTime.compare(writer_before, writer_after) in [:lt, :eq]
+      assert DateTime.compare(stage_before, stage_after) in [:lt, :eq]
+      writer_ahead = max(0, DateTime.diff(second.scheduled_at, writer_before, :microsecond))
+      stager_behind = max(0, DateTime.diff(stage_after, eligibility, :microsecond))
+      assert writer_ahead + stager_behind <= 30_000_000
+      assert DateTime.compare(second.scheduled_at, eligibility) in [:lt, :eq]
+      assert DateTime.compare(stage_after, stage_visible) in [:lt, :eq]
+      # The notification and visibility observation can race the fetch. Either
+      # observation gives an upper bound through the transition, including launch.
+      progressed = later(stage_visible, fetch_visible)
+      assert DateTime.diff(progressed, writer_before, :microsecond) in 0..30_000_000
       assert_receive {^ack, :applied}, 2_000
       assert %{state: "completed"} = Repo.get!(Job, id)
       :ok = stop_supervised(Oban)
@@ -107,8 +131,74 @@ defmodule Ticketing.Outbox.ObanTopologyTest do
     on_exit(fn -> :telemetry.detach(id) end)
   end
 
-  def observe_plugin(_event, _measurements, metadata, owner),
-    do: send(owner, {:plugin_tick, metadata})
+  def observe_plugin(_event, _measurements, metadata, owner) do
+    send(owner, {:plugin_tick, metadata})
+
+    for %{id: id} <- Map.get(metadata, :staged_jobs, []) do
+      send(owner, {:staging_visible, id, db_utc()})
+    end
+  end
+
+  defp watch_predicate_clocks do
+    id = {__MODULE__, make_ref()}
+
+    events = [
+      [:oban, :engine, :snooze_job, :start],
+      [:oban, :engine, :snooze_job, :stop],
+      [:oban, :engine, :stage_jobs, :start],
+      [:oban, :engine, :stage_jobs, :stop],
+      [:oban, :engine, :fetch_jobs, :stop],
+      [:ticketing, :repo, :query]
+    ]
+
+    :ok = :telemetry.attach_many(id, events, &__MODULE__.observe_clock/4, self())
+    on_exit(fn -> :telemetry.detach(id) end)
+  end
+
+  def observe_clock([:oban, :engine, :snooze_job, :start], _, _, _) do
+    Process.put({__MODULE__, :writer_before}, db_utc())
+  end
+
+  def observe_clock([:oban, :engine, :snooze_job, :stop], _, %{job: job}, owner) do
+    before = Process.delete({__MODULE__, :writer_before})
+    send(owner, {:writer_bracket, job.id, before, db_utc()})
+  end
+
+  def observe_clock([:oban, :engine, :stage_jobs, :start], _, _, _) do
+    Process.put({__MODULE__, :stage_before}, db_utc())
+  end
+
+  def observe_clock([:ticketing, :repo, :query], _, %{cast_params: params, query: sql}, _)
+      when is_list(params) do
+    if Process.get({__MODULE__, :stage_before}) && String.starts_with?(sql, "UPDATE") do
+      cutoff = Enum.find(params, &match?(%DateTime{}, &1))
+      Process.put({__MODULE__, :eligibility}, cutoff)
+    end
+  end
+
+  def observe_clock([:oban, :engine, :stage_jobs, :stop], _, %{jobs: jobs}, owner) do
+    before = Process.delete({__MODULE__, :stage_before})
+    eligibility = Process.delete({__MODULE__, :eligibility})
+
+    for %{id: id, state: state} <- jobs do
+      send(owner, {:stager_bracket, id, state, before, eligibility, db_utc()})
+    end
+  end
+
+  def observe_clock([:oban, :engine, :fetch_jobs, :stop], _, %{jobs: jobs}, owner) do
+    for job <- jobs do
+      send(owner, {:fetch_visible, job.id, job.meta["execution_token"], db_utc()})
+    end
+  end
+
+  def observe_clock(_event, _measurements, _metadata, _owner), do: :ok
+
+  defp db_utc do
+    %{rows: [[utc]]} = Repo.query!("SELECT clock_timestamp()")
+    utc
+  end
+
+  defp later(first, second), do: if(DateTime.after?(first, second), do: first, else: second)
 
   defp watch_completion do
     id = {__MODULE__, make_ref()}
