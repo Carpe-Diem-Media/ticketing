@@ -114,6 +114,45 @@ defmodule Ticketing.Outbox.EnqueueTest do
     end)
   end
 
+  test "both persisted dedupe deadlines equal transaction time plus the registered window",
+       input do
+    window = input.descriptor.dedupe_window_seconds
+
+    assert {:ok, :ok} =
+             Ash.transact(
+               OutboxEvent,
+               fn ->
+                 assert {:ok, event} = enqueue(input)
+
+                 expected =
+                   Repo.query!(
+                     """
+                     SELECT (transaction_timestamp() AT TIME ZONE 'UTC') + make_interval(secs => $1)
+                     """,
+                     [window * 1.0]
+                   )
+
+                 assert %{rows: [[deadline]]} = expected
+
+                 assert %{rows: [[^deadline, ^deadline]]} =
+                          Repo.query!(
+                            """
+                            SELECT reservation.active_until_utc, event.dedupe_active_until_utc
+                            FROM outbox_dedupe_keys AS reservation
+                            JOIN outbox_events AS event
+                              ON event.org_id = reservation.org_id
+                             AND event.outbox_event_id = reservation.reserved_outbox_event_id
+                            WHERE event.outbox_event_id = $1::text::uuid
+                            """,
+                            [event.outbox_event_id]
+                          )
+
+                 :ok
+               end,
+               tenant: input.org
+             )
+  end
+
   test "a producer rollback after the job insert removes all four effects", input do
     assert {:error, _rollback} =
              Ash.transact(

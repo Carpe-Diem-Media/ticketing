@@ -61,16 +61,20 @@ defmodule Ticketing.Outbox do
     with :ok <- validate_enqueue_context(context, opts),
          {:ok, digests} <- EventDescriptor.digests(descriptor, context, payload),
          params = event_params(descriptor, context, payload, digests),
-         {:ok, _reservation} <-
+         {:ok, reservation} <-
            reserve_dedupe(
              params.event_type,
              params.dedupe_key_sha256,
-             params.dedupe_active_until_utc,
+             params.dedupe_window_seconds,
              params.outbox_event_id,
              opts
            ),
          {:ok, cursor} <- allocate_sequence(params.ordering_key_sha256, opts),
-         envelope = Map.put(params, :ordering_sequence, cursor.last_enqueued_sequence),
+         envelope =
+           Map.merge(params, %{
+             ordering_sequence: cursor.last_enqueued_sequence,
+             dedupe_active_until_utc: reservation.active_until_utc
+           }),
          {:ok, event} <-
            Ash.create(OutboxEvent, %{envelope: envelope}, action_options(opts, :persist_pending)),
          :ok <- insert_initial_job(event, opts[:tenant]) do
@@ -128,7 +132,6 @@ defmodule Ticketing.Outbox do
       request_id: context["request_id"],
       data: payload,
       dedupe_window_seconds: descriptor.dedupe_window_seconds,
-      dedupe_active_until_utc: DateTime.add(DateTime.utc_now(), descriptor.dedupe_window_seconds),
       retention_deadline_at_utc: DateTime.add(event_time, @retention_days, :day)
     })
   end
@@ -163,19 +166,19 @@ defmodule Ticketing.Outbox do
   end
 
   @doc """
-  Reserves a validated EVT-1 identity for the proposed event until its supplied deadline.
+  Reserves a validated EVT-1 identity for the proposed event.
 
   The caller supplies the event type and digest from descriptor validation and
-  the deadline for that descriptor's window. PostgreSQL determines whether an
-  existing reservation has expired.
+  the descriptor's window in seconds. PostgreSQL uses transaction time to
+  determine whether an existing reservation has expired and to set the new deadline.
   """
-  @spec reserve_dedupe(String.t(), String.t(), DateTime.t(), String.t(), keyword()) ::
+  @spec reserve_dedupe(String.t(), String.t(), pos_integer(), String.t(), keyword()) ::
           {:ok, OutboxDedupeKey.t()} | {:error, term()}
-  def reserve_dedupe(event_type, digest, active_until, event_id, opts) do
+  def reserve_dedupe(event_type, digest, window_seconds, event_id, opts) do
     params = %{
       event_type: event_type,
       dedupe_key_sha256: digest,
-      active_until_utc: active_until,
+      window_seconds: window_seconds,
       reserved_outbox_event_id: event_id
     }
 
