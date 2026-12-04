@@ -263,7 +263,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   defp execution_token(%Job{meta: %{"execution_token" => token}}) when is_binary(token), do: token
   defp execution_token(_job), do: nil
 
-  defp acknowledgement_deadline(%Job{meta: %{ack_deadline: clock}}) when is_reference(clock) do
+  defp acknowledgement_deadline(%Job{meta: %{ack_deadline: clock}}) do
     deadline = System.monotonic_time(:millisecond) + @ack_budget
 
     case :atomics.compare_exchange(clock, 1, 0, deadline) do

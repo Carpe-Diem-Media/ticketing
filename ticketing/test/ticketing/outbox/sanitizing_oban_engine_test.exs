@@ -296,6 +296,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     assert :atomics.get(execution.meta.ack_deadline, 1) == deadline
     assert discarded == Repo.get!(Job, inserted.id)
     refute_receive {:performing, _, _}, 50
+    :ok = stop_supervised(conf.name)
   end
 
   test "producer shutdown with verified ordinary evidence writes exactly one cancellation", %{
@@ -329,6 +330,53 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     error_job = %{execution | unsaved_error: %{kind: :error, reason: :shutdown, stacktrace: []}}
     assert :ok = Engine.cancel_job(conf, error_job)
     assert cancelled == Repo.get!(Job, inserted.id)
+    :ok = stop_supervised(conf.name)
+  end
+
+  for max_attempts <- [1, 7] do
+    test "producer shutdown before perform cancels when the attempt limit is #{max_attempts}", %{
+      conf: conf
+    } do
+      owner = self()
+      {signer, verifier} = EngineEvidenceFixture.signing_material()
+
+      install_callbacks(conf, %{
+        sign: signer,
+        verify: verifier,
+        read_evidence: fn refs, _ ->
+          send(owner, {:pre_action_identity, refs})
+          {:ok, :ordinary, %{code: "ERR_UNAVAILABLE", retryable: true}}
+        end
+      })
+
+      perform = fn _ -> send(owner, :unexpected_perform) end
+
+      timeout = fn job ->
+        send(owner, {:before_perform, self(), job})
+        receive do: (:finish_timeout_setup -> :infinity)
+      end
+
+      install_worker(perform, timeout)
+      attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+      start_queue()
+      assert {:ok, inserted} = insert_bound(conf, max_attempts: unquote(max_attempts))
+      assert_receive {:before_perform, worker, execution}, 2_000
+
+      Process.exit(worker, :shutdown)
+
+      assert_receive {:pre_action_identity, %{execution_token: token, request_id: request_id}},
+                     2_000
+
+      assert token == execution.meta["execution_token"]
+      assert_receive {:ack, detached, :applied}, 2_000
+      refute detached == worker
+      refute_receive :unexpected_perform, 50
+
+      assert %{state: "cancelled", errors: [%{"request_id" => ^request_id}]} =
+               Repo.get!(Job, inserted.id)
+
+      :ok = stop_supervised(conf.name)
+    end
   end
 
   @tag timeout: 40_000
@@ -367,6 +415,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     assert abs(System.monotonic_time(:millisecond) - deadline) < 1_000
     assert %{state: "executing", errors: [], attempt: 1} = Repo.get!(Job, inserted.id)
     refute_receive {:performing, _, _}, 50
+    :ok = stop_supervised(conf.name)
   end
 
   test "public administrative operations cannot change an executing wrapper job", %{conf: conf} do
@@ -399,9 +448,13 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     send(worker, :finish)
     assert_receive {:ack, ^worker, :applied}, 2_000
     assert %{state: "completed"} = Repo.get!(Job, inserted.id)
+    :ok = stop_supervised(conf.name)
   end
 
-  for route <- [:executor, :producer_timeout] do
+  for {route, timeout, executor_ack?} <- [
+        {:executor, :infinity, true},
+        {:producer_timeout, 100, false}
+      ] do
     test "#{route} retries a pre-commit persistence fault with one stored discard", %{conf: conf} do
       route = unquote(route)
       conf = %{conf | prefix: "pg_temp"}
@@ -424,7 +477,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
         fixture_result(route)
       end
 
-      install_worker(perform, if(route == :executor, do: :infinity, else: 100))
+      install_worker(perform, unquote(timeout))
       attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
       start_queue(prefix: "pg_temp")
       assert {:ok, inserted} = insert_bound(conf)
@@ -432,7 +485,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       assert_receive :evidence_checked, 2_000
       assert_receive :evidence_checked, 2_000
       assert_receive {:ack, acknowledger, :applied}, 2_000
-      assert worker == acknowledger == (route == :executor)
+      assert worker == acknowledger == unquote(executor_ack?)
 
       assert %{state: "discarded", errors: [%{"code" => "ERR_VALIDATION"}]} =
                Repo.get!(Job, inserted.id, prefix: "pg_temp")
@@ -441,6 +494,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
                Repo.query!("SELECT last_value FROM pg_temp.tick72_discard_attempts")
 
       refute_receive {:performing, _, _}, 50
+      :ok = stop_supervised(conf.name)
     end
   end
 

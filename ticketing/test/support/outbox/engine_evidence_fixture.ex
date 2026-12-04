@@ -14,9 +14,9 @@ defmodule Ticketing.Outbox.EngineEvidenceFixture do
     end
 
     @impl true
-    def timeout(_job) do
+    def timeout(job) do
       %{timeout: timeout} = Application.fetch_env!(:ticketing, __MODULE__)
-      timeout
+      if is_function(timeout, 1), do: timeout.(job), else: timeout
     end
   end
 
