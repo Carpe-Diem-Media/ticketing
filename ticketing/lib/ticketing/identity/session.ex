@@ -59,7 +59,7 @@ defmodule Ticketing.Identity.Session do
                id == ^arg(:id) and
                  status == "active" and
                  is_nil(revoked_at_utc) and
-                 expires_at_utc > fragment("now() at time zone 'utc'")
+                 expires_at_utc > fragment("clock_timestamp() at time zone 'utc'")
              )
     end
   end
