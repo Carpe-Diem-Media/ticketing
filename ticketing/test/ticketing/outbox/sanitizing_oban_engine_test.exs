@@ -88,6 +88,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
         queue: :integrations,
         worker: "FixtureWorker",
         unique: @unique,
+        attempted_by: ["synthetic-attempt-owner"],
         tags: ["private-fixture-data"],
         meta: %{"fixture_secret" => "synthetic-secret", "execution_token" => "forged"}
       )
@@ -101,6 +102,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
     stored = Repo.get!(Job, inserted.id)
     assert stored.args == args
+    assert stored.attempted_by == nil
     assert stored.tags == []
     assert %{"request_binding" => %{"request_id" => request_id}} = stored.meta
     assert request_id == refs.request_id

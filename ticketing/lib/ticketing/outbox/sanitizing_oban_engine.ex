@@ -160,6 +160,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
          %{sign: signer} when is_function(signer, 1) <- capability(conf) do
       cleaned =
         changeset
+        |> Changeset.put_change(:attempted_by, nil)
         |> Changeset.put_change(:meta, %{})
         |> Changeset.put_change(:tags, [])
         |> Changeset.put_change(:errors, [])
