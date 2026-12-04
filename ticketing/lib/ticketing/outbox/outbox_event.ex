@@ -156,8 +156,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
   end
 
   policies do
-    policy action([:deliver_event, :read_for_delivery_recovery, :reject_delivery_recovery]) do
+    policy action([:deliver_event, :read_for_delivery_recovery]) do
       authorize_if AshOban.Checks.AshObanInteraction
+    end
+
+    policy action(:reject_delivery_recovery) do
+      forbid_if always()
     end
 
     policy action(:persist_pending) do

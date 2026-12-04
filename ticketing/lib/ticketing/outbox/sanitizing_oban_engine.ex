@@ -26,7 +26,10 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   alias Oban.Job
   alias Oban.Repo
   alias Ticketing.Outbox.{DeliveryBackoff, EventDescriptor, JobKeyring}
+  alias Ticketing.Outbox.Jobs.DeliverEventWorker
 
+  @delivery_worker inspect(DeliverEventWorker)
+  @claim_fields List.delete(Job.__schema__(:fields), :args)
   @ack_budget 30_000
   @err_categories %{
     "ERR_VALIDATION" => {"validation", false},
@@ -96,7 +99,17 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       |> with_cte("ready_jobs", as: ^ready, materialized: true)
       |> join(:inner, [job], ready in fragment(~s("ready_jobs")), on: ready.id == job.id)
       |> where([job], job.attempt < job.max_attempts)
-      |> select([job], job)
+      |> select([job], struct(job, ^@claim_fields))
+      |> select_merge([job], %{
+        args:
+          fragment(
+            "CASE WHEN ? = ? AND jsonb_typeof(?) IS DISTINCT FROM 'object' THEN NULL ELSE ? END",
+            job.worker,
+            ^@delivery_worker,
+            job.args,
+            job.args
+          )
+      })
       |> update([job],
         set: [
           state: "executing",
@@ -108,16 +121,38 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       )
 
     Repo.transaction(conf, fn ->
-      {_count, jobs} = Repo.update_all(conf, claimed, [])
-      # The executor and the producer's saved execution receive the same reference.
-      # The atom key and deadline are local to these structs and never enter PostgreSQL.
+      # RETURNING contains the stored arguments. Dispatch telemetry receives only
+      # the validated jobs below, and this query cannot export the untrusted rows.
+      {_count, jobs} = Repo.update_all(conf, claimed, [], log: false, telemetry_event: nil)
+      {dispatchable, rejected} = Enum.split_with(jobs, &dispatchable?/1)
+      report_rejected_dispatch(rejected)
+
+      # The executor and producer share a local acknowledgement deadline.
       jobs =
-        Enum.map(jobs, fn job ->
+        Enum.map(dispatchable, fn job ->
           %{job | meta: Map.put(job.meta, :ack_deadline, :atomics.new(1, signed: true))}
         end)
 
       {meta, jobs}
     end)
+  end
+
+  defp dispatchable?(%Job{worker: worker, args: args})
+       when worker == @delivery_worker,
+       do: match?({:ok, _refs}, delivery_references(args))
+
+  defp dispatchable?(_job), do: true
+
+  defp report_rejected_dispatch([]), do: :ok
+
+  defp report_rejected_dispatch(jobs) do
+    # The fetched execution stays unconfirmed. Malformed refs give no authority
+    # to look up a governed row or commit a queue acknowledgement.
+    :telemetry.execute(
+      [:ticketing, :outbox, :queue_dispatch],
+      %{count: length(jobs)},
+      %{outcome: :invalid_delivery_args}
+    )
   end
 
   @impl true
@@ -362,15 +397,8 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   @doc false
-  def delivery_identity(
-        %Job{
-          args: %{"primary_key" => %{"org_id" => _, "outbox_event_id" => _}} = args,
-          conf: %Oban.Config{engine: __MODULE__} = conf
-        } = job
-      ) do
-    with {:ok, %{org_id: org, event_id: event} = refs} <- references(args),
-         {:ok, ^org} <- Ash.Type.cast_input(:uuid_v7, org),
-         {:ok, ^event} <- Ash.Type.cast_input(:uuid_v7, event),
+  def delivery_identity(%Job{args: args, conf: %Oban.Config{engine: __MODULE__} = conf} = job) do
+    with {:ok, refs} <- delivery_references(args),
          {:ok, request_id} <- verify_binding(conf, job, job.meta) do
       {:ok, Map.put(refs, :request_id, request_id)}
     else
@@ -379,6 +407,18 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   def delivery_identity(_job), do: :error
+
+  defp delivery_references(%{"primary_key" => %{"org_id" => _, "outbox_event_id" => _}} = args) do
+    with {:ok, %{org_id: org, event_id: event} = refs} <- references(args),
+         {:ok, ^org} <- Ash.Type.cast_input(:uuid_v7, org),
+         {:ok, ^event} <- Ash.Type.cast_input(:uuid_v7, event) do
+      {:ok, refs}
+    else
+      _invalid -> :error
+    end
+  end
+
+  defp delivery_references(_args), do: :error
 
   defp verify_binding(conf, job, %{
          "request_binding" => %{

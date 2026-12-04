@@ -22,6 +22,7 @@ defmodule Ticketing.Outbox.DeliveryEntry do
       {:ok, %{org_id: org, event_id: event}} ->
         query
         |> Ash.Query.filter(org_id == ^org and outbox_event_id == ^event)
+        |> Ash.Query.select([:request_id])
         |> Ash.Query.around_transaction(&sanitize_read/2)
 
       :error ->
@@ -31,16 +32,17 @@ defmodule Ticketing.Outbox.DeliveryEntry do
 
   # TICK-78 owns the fenced recovery write. This action has no write path.
   def reject_recovery(changeset, _context) do
-    error =
-      case identity(changeset.context, changeset.tenant) do
-        {:ok, %{request_id: request_id}} when request_id == changeset.data.request_id ->
-          TriggerNoLongerApplies.exception([])
+    case identity(changeset.context, changeset.tenant) do
+      {:ok, %{request_id: request_id}} when request_id == changeset.data.request_id ->
+        Ash.Changeset.add_error(changeset, TriggerNoLongerApplies.exception([]))
 
-        _invalid ->
-          failure()
-      end
-
-    Ash.Changeset.add_error(changeset, error)
+      _invalid ->
+        # The update policy denies this action. Ash attaches the denied changeset
+        # before calling this hook. Replace that error before AshOban receives it.
+        Ash.Changeset.after_transaction(changeset, fn _changeset, {:error, _denial} ->
+          {:error, failure()}
+        end)
+    end
   end
 
   defp sanitize_read(query, read) do
@@ -61,7 +63,6 @@ defmodule Ticketing.Outbox.DeliveryEntry do
         tenant: refs.org_id,
         authorize?: true
       )
-      |> Ash.Query.select([:request_id])
       |> Ash.read_one()
 
     case result do
