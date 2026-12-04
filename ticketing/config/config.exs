@@ -70,11 +70,14 @@ config :ticketing, TicketingWeb.Endpoint,
 config :ticketing, Ticketing.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
+prototype_assets? = config_env() in [:dev, :test]
+css_entry = if prototype_assets?, do: "app_with_prototypes.css", else: "app.css"
+
 config :esbuild,
   version: "0.28.2",
   ticketing: [
     args:
-      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=. --define:PROTOTYPE_ASSETS=#{prototype_assets?}),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
@@ -84,7 +87,7 @@ config :tailwind,
   version: "4.3.5",
   ticketing: [
     args: ~w(
-      --input=assets/css/app.css
+      --input=assets/css/#{css_entry}
       --output=priv/static/assets/css/app.css
     ),
     cd: Path.expand("..", __DIR__)
