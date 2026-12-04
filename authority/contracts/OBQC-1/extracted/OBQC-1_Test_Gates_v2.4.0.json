@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "OBQC-1",
-    "version": "2.3.0"
+    "version": "2.4.0"
   },
   "doc_id": "OBQC-1-GATE",
   "gates": [
@@ -44,7 +44,7 @@
       "assertions": [
         {
           "details": {
-            "bundle_id": "OBQC-1_bundle_v2.3.0"
+            "bundle_id": "OBQC-1_bundle_v2.4.0"
           },
           "mode": "automated",
           "type": "require_bundle_files_match_manifest"
@@ -71,7 +71,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "2.3.0",
+            "equals": "2.4.0",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -117,7 +117,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.3.0",
+            "equals": "2.4.0",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -135,7 +135,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "2.3.0",
+            "equals": "2.4.0",
             "json_pointer": "/contract_ref/version"
           },
           "mode": "automated",
@@ -333,26 +333,82 @@
           "type": "acceptance_criteria",
           "details": {
             "criteria": [
-              "Under the constrained runtime role, prove the stock Basic engine can claim jobs by queue and state across two organizations before a worker sets tenant context. Verify role ownership and DDL, superuser, and BYPASSRLS restrictions.",
-              "Through the approved enqueue path and the stock Basic engine, submit equivalent unique jobs in two organizations with the same worker, queue and logical job inputs apart from tenant identity. Prove the enqueues create distinct jobs and neither suppresses nor replaces the other. Exercise the same-tenant conflict path to prove uniqueness is active. When the approved job configuration uses replacement on conflict, exercise it and verify the other organization's row is unchanged.",
-              "With stock Basic uniqueness locking enabled, use overlapping transactions to force distinct unique predicates from two organizations to contend for the same advisory lock key through the approved enqueue path. Verify from persisted rows that every accepted durable outbox enqueue commits with a delivery job for the matching organization and outbox event. If the enqueue cannot establish that the matching job has been persisted, verify that the outbox transaction rolls back and leaves no committed outbox event for that enqueue. Cover the case where Basic reports a successful conflict without inserting a job.",
+              "Under the constrained runtime role, prove the configured framework-owned engine wrapping Oban Basic 2.24.2 can claim jobs by queue and state across two organizations before a worker sets tenant context. Verify role ownership and DDL, superuser, and BYPASSRLS restrictions.",
+              "Through the approved enqueue path and the configured framework-owned engine wrapping Oban Basic 2.24.2, submit equivalent unique jobs in two organizations with the same worker, queue and logical job inputs apart from tenant identity. Prove the enqueues create distinct jobs and neither suppresses nor replaces the other. Exercise the same-tenant conflict path to prove uniqueness is active. When the approved job configuration uses replacement on conflict, exercise it and verify the other organization's row is unchanged.",
+              "With Basic 2.24.2 uniqueness locking enabled through the configured wrapper, use overlapping transactions to force distinct unique predicates from two organizations to contend for the same advisory lock key through the approved enqueue path. Verify from persisted rows that every accepted durable outbox enqueue commits with a delivery job for the matching organization and outbox event. If the enqueue cannot establish that the matching job has been persisted, verify that the outbox transaction rolls back and leaves no committed outbox event for that enqueue. Cover the case where Basic reports a successful conflict without inserting a job.",
               "Verify that durable outbox jobs carry the certified framework tenant and only org_id and outbox_event_id as Ticketing payload inputs. For fresh writes, verify those jobs read from the primary and never persist event bodies.",
               "Verify that a non-outbox job triggered by a fresh write uses a minimal payload subset only when OBQC-1-QUEUE-STORAGE-001, OBQC-1-PAYLOAD-001 and all applicable job-specific rules permit it. Verify the primary-read path when a permitted payload subset cannot be used. Verify that the payload-in-args path cannot persist secrets, raw PII, event bodies, business records or permission snapshots.",
               "For a fresh-write export job, submit an otherwise acceptable minimal subset with a non-ID argument below the DATA-1 cap, then submit IDs-only arguments above 2,048 bytes but within the generic OBQC-1 limit. Verify neither argument set persists and the replication default cannot override either restriction.",
-              "Exercise Oban execution and persistence on both the retry and discard paths. Inject synthetic secrets, raw PII, event bodies, business records and permission snapshots into failure data, including the exception and associated meta and tags. Inspect persisted args, meta, tags, errors and attempt records for each path. Verify that no injected data persists. On each path, verify that the persisted job error conforms to ERR-1 and contains code, category, retryable, request_id and occurred_at with values that match the classified failure. Inspect the actual error and attempt records written by Basic, including formatted error text, for raw exceptions and stack traces. Verify that neither persists and that Oban records the expected retry or discard outcome under the applicable retry policy.",
+              "Run OBQC1-ENGINE-ACK-001 through the same configured engine. Inspect persisted rows for all error-bearing paths.",
               "Confirm that tenant-facing paths cannot query the table or expose job rows, job IDs or queue activity.",
               "Prove missing, invalid, and mismatched tenant identity fail before governed Ash access. For valid identity, verify transaction-local app.current_org_id and single-organization access."
             ]
           }
         }
       ]
+    },
+    {
+      "id": "OBQC1-ASH-CAP-002",
+      "level": "P0",
+      "must": true,
+      "title": "Loaded AshOban capability checks",
+      "description": "Verify actual exports, compiled DSL entities, and the module-name verifier for the certified worker profile.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/ash_oban_integration/ash_oban_capabilities/module_name_verifier",
+            "equals": "AshOban.Verifiers.VerifyModuleNames"
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Load AshOban 0.10.3. Assert that AshOban exports build_trigger/3 and run_trigger/3.",
+              "Compile resource fixtures declaring trigger and schedule. Confirm the compiled AshOban.Trigger and AshOban.Schedule entities and check the generated workers against the existing profile.",
+              "Check that the extension registers AshOban.Verifiers.VerifyModuleNames. Compile a valid fixture with explicitly named generated modules and a fixture that violates the verifier's module-name requirements. Verify the expected verifier warning is emitted and causes the CI gate to fail.",
+              "Verify CI rejects an unprofiled loaded package version and fails if an expected export, entity, or verifier check fails."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "OBQC1-ENGINE-ACK-001",
+      "level": "P0",
+      "must": true,
+      "title": "Stored error and early discard through the configured engine",
+      "description": "Verify the real executor and monitored producer acknowledgement path through the framework-owned engine wrapping Oban Basic 2.24.2.",
+      "assertions": [
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Use the configured Oban instance with the wrapper loaded. Run retryable failure below the attempt limit and retryable failure at exhaustion. Verify the executor reaches the configured engine via error_job/3 and discard_job/2 respectively. Verify the persisted job states and actual stored error and attempt records.",
+              "For retry and discard, inject synthetic secrets, raw PII, event bodies, business records, permission snapshots, raw exceptions and stack traces into failure inputs, including metadata and tags. Inspect persisted args, meta, tags, errors and attempt records. Verify the injected data is absent and each error record has code, category, retryable, request_id and occurred_at as actual fields with the classified values. Verify ERR-1 time precision and propagated request correlation, including on the producer path. Exercise an error-bearing cancel separately and verify sanitization before storage.",
+              "Using the certified generated worker for durable outbox delivery below the attempt limit, commit a classified non-retryable failure for the original execution before the worker returns. Independently force hard exit, a monitored Oban.TimeoutError, and producer :shutdown. Follow Oban.Queues.Producer's monitored :DOWN path through Oban.Queues.Executor acknowledgement to the configured engine. Verify the engine consults committed evidence before error_job/3 would write retry or cancel_job/2 would write cancel. For each case verify the same job execution persists as discarded with the classified ERR-1 record and produces zero further delivery attempts.",
+              "Repeat with an ordinary early non-retryable failure and matching committed evidence. Verify a stale execution or evidence for another tenant, event or execution cannot authorize discard. Inspect persisted rows to distinguish an applied discard from a zero-row acknowledgement. Verify ordinary retry and shutdown behavior when a trusted evidence check establishes that there is no matching committed non-retryable disposition.",
+              "Verify trusted request_id correlation is available before governed access and during detached acknowledgement. Include malformed arguments, a missing worker, timeout setup failure and shutdown. Reject forged correlation and prove invalid tenant identity cannot trigger a governed lookup. A missing trusted correlation source or an unproven committed evidence path fails this gate.",
+              "On both the normal executor and detached producer acknowledgement paths, make the committed classification unavailable or indeterminate. Verify no acknowledgement state change, no fallback retry, cancel or completion, and zero further delivery attempts. Sustain the fault to the approved bound and verify the outcome remains unconfirmed.",
+              "On each path, inject a persistence failure before discard commits. Prove no partial error append or state change. Restore persistence within the bound and verify the same execution can commit one discard and one sanitized ERR-1 record. Sustain the failure in a separate run and verify termination at the bound, an unconfirmed outcome, and zero further delivery attempts.",
+              "On each path, commit discard and its error, then lose the reply and force re-entry on the same execution. Verify one persisted discard and exactly one matching ERR-1 record, with no new delivery. Distinguish the persisted proof from a callback return or zero-row write. If confirmation stays unavailable through the bound, verify the outcome stays unconfirmed and there is no fallback acknowledgement or delivery retry.",
+              "Verify the approved end-to-end acknowledgement bound on the actual framework paths, including any normal-to-detached handoff. Exercise sustained classification and persistence faults. Measure the combined sequence against the approved bound and verify the handoff does not renew it."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-12-03T13:30:26Z",
-  "last_updated_utc": "2026-12-03T13:30:26Z",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "OBQC-1 Test Gates v2.3.0",
-  "version": "2.3.0"
+  "title": "OBQC-1 Test Gates v2.4.0",
+  "version": "2.4.0"
 }

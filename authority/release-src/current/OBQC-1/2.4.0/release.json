@@ -1,0 +1,14 @@
+{
+  "doc_id": "OBQC-1",
+  "version": "2.4.0",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-89: Qualify the configured Basic wrapper's stored errors and early discard, and correct the AshOban capability gate.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.3.0",
+    "source_zip_sha256": "b6019063d36d7909b44d88ebbae036b249b1820691a93311dc708474d78f4abf"
+  }
+}

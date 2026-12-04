@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+  "candidate_preparation_base_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+  "source_bundle_path": "contracts/TEN-1/TEN-1_bundle_v2.0.2.zip",
+  "source_zip_sha256": "de97c82371627b195ea11a5ef85f91f45ffff78f2e9a7f8b96756eaaa1abdd6e",
+  "source_zip_bytes": 92598,
+  "source_version": "2.0.2",
+  "source_members": [
+    {
+      "tracked_source_path": "contract.json",
+      "source_member_path": "TEN-1_bundle_v2.1.0/TEN-1_Contract_v2.1.0.json",
+      "sha256": "1f1c9a0f69b79262d95c680999c101a3b07b3926e1f1237bc69d0af54578c5d6",
+      "bytes": 53773
+    },
+    {
+      "tracked_source_path": "test-gates.json",
+      "source_member_path": "TEN-1_bundle_v2.1.0/TEN-1_Test_Gates_v2.1.0.json",
+      "sha256": "348c692933a06d765ba2efa16aba9cbb8d9dfcedb222a57dce6e2512d48442f0",
+      "bytes": 46278
+    }
+  ],
+  "origin_members": [
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Contract_v2.0.2.json",
+      "sha256": "d1ab080fd02272e60d259eb944975e29418e730136358d83cf28c1f55a79f61a",
+      "bytes": 48701
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.2/TEN-1_Test_Gates_v2.0.2.json",
+      "sha256": "17669337eb1992766a376bf2ce2474b24f1ab1b775821db25cf552d8d25d8f4e",
+      "bytes": 42756
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.0.2/bundle.manifest.json",
+      "sha256": "044f728dcf1dd1681947e8009d5d66402fa9e1ffb9d9abc265a1d708cdc93eaa",
+      "bytes": 623
+    }
+  ],
+  "provenance_statement": "TEN-1@2.1.0 is a candidate successor of installed TEN-1@2.0.2, prepared from its exact release ZIP. TICK-89: Define the outbox reconciler's narrow governed registration read and transactionally fenced revocation."
+}

@@ -979,5 +979,5 @@ def test_queue_infrastructure_contracts_require_both_successors() -> None:
     tenancy_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("TEN-1")["dependencies"]}
     queue_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("OBQC-1")["dependencies"]}
 
-    assert tenancy_floors.get("OBQC-1") == "2.3.0"
-    assert queue_floors.get("TEN-1") == "2.0.2"
+    assert tenancy_floors.get("OBQC-1") == "2.4.0"
+    assert queue_floors.get("TEN-1") == "2.1.0"
