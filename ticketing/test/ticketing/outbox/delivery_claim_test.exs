@@ -1,6 +1,9 @@
 defmodule Ticketing.Outbox.DeliveryClaimTest do
   use ExUnit.Case, async: false
 
+  import Ecto.Query
+
+  alias Ecto.Adapters.SQL.Sandbox
   alias Ticketing.Outbox
   alias Ticketing.Outbox.OutboxStreamCursor
   alias Ticketing.Platform.TenantContext
@@ -11,8 +14,462 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   @worker %{private: %{outbox_interaction?: true, ash_oban?: true}}
 
   setup tags do
-    Ticketing.DataCase.setup_sandbox(tags)
+    unless tags[:unboxed], do: Ticketing.DataCase.setup_sandbox(tags)
     :ok
+  end
+
+  defmodule EffectDomain do
+    use Ash.Domain, validate_config_inclusion?: false
+
+    resources do
+      resource Ticketing.Outbox.DeliveryClaimTest.Effect
+    end
+  end
+
+  defmodule Effect do
+    use Ash.Resource,
+      domain: Ticketing.Outbox.DeliveryClaimTest.EffectDomain,
+      data_layer: AshPostgres.DataLayer,
+      authorizers: [Ash.Policy.Authorizer]
+
+    postgres do
+      table "delivery_claim_test_effects"
+      repo Ticketing.Repo
+    end
+
+    actions do
+      create :record do
+        accept [:event_id]
+        upsert? true
+        upsert_fields []
+      end
+    end
+
+    policies do
+      policy action(:record) do
+        authorize_if AshOban.Checks.AshObanInteraction
+      end
+    end
+
+    multitenancy do
+      strategy :attribute
+      attribute :org_id
+    end
+
+    attributes do
+      attribute :org_id, :uuid_v7, primary_key?: true, allow_nil?: false
+      attribute :event_id, :uuid_v7, primary_key?: true, allow_nil?: false
+    end
+  end
+
+  defmodule Handler do
+    def deliver(event, opts) do
+      case Ash.create(
+             Effect,
+             %{event_id: event.outbox_event_id},
+             Keyword.put(opts, :action, :record)
+           ) do
+        {:ok, _effect} -> Process.get({__MODULE__, :result}, :ok)
+        {:error, _reason} -> {:error, :retryable}
+      end
+    end
+  end
+
+  test "the fetched worker commits the effect, delivered event and contiguous cursor" do
+    {event, job, conf} = delivery_fixture()
+    org = event.org_id
+
+    assert %Oban.Queues.Executor{state: :success} =
+             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+
+    assert %{rows: [["delivered", 1, true, 120]]} =
+             Repo.query!(
+               """
+               SELECT state, claim_generation, claim_execution_token::text = $1::text,
+                      extract(epoch from lease_expires_at_utc - claimed_at_utc)::int
+               FROM outbox_events WHERE outbox_event_id::text = $2::text
+               """,
+               [job.meta["execution_token"], event.outbox_event_id]
+             )
+
+    assert %{rows: [[1]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+
+    assert %{rows: [[1]]} =
+             Repo.query!(
+               "SELECT last_delivered_sequence FROM outbox_stream_cursors WHERE org_id::text = $1::text",
+               [org]
+             )
+  end
+
+  test "delivery arms the database backstop before locking cursor then event" do
+    {_event, job, conf} = delivery_fixture()
+    assert %{rows: [["0"]]} = Repo.query!("SHOW transaction_timeout")
+
+    handler_id = {__MODULE__, make_ref()}
+
+    assert :ok =
+             :telemetry.attach(
+               handler_id,
+               [:ticketing, :repo, :query],
+               &__MODULE__.observe_lock_query/4,
+               self()
+             )
+
+    on_exit(fn -> :telemetry.detach(handler_id) end)
+
+    assert %{state: :success} = execute(conf, job)
+
+    for expected <- [:event, :backstop, :cursor, :event] do
+      assert_received {:delivery_lock, observed}
+      assert observed == expected
+    end
+
+    refute_received {:delivery_lock, _}
+  end
+
+  def observe_lock_query(_name, _measurements, %{query: query}, owner) do
+    if self() == owner do
+      case query do
+        "SET LOCAL transaction_timeout = '1500ms'" ->
+          send(owner, {:delivery_lock, :backstop})
+
+        query when is_binary(query) ->
+          if String.contains?(query, "FOR UPDATE") do
+            if String.contains?(query, "outbox_stream_cursors"),
+              do: send(owner, {:delivery_lock, :cursor}),
+              else: send(owner, {:delivery_lock, :event})
+          end
+
+        _query ->
+          :ok
+      end
+    end
+  end
+
+  def observe_lock_query(_name, _measurements, _metadata, _owner), do: :ok
+
+  test "retryable handler failure rolls back its effect and releases the live lease" do
+    {event, job, conf} = delivery_fixture()
+    Process.put({Handler, :result}, {:error, :retryable})
+
+    assert %Oban.Queues.Executor{state: :failure} =
+             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+
+    assert %{rows: [["pending", 1, nil, true]]} =
+             Repo.query!(
+               """
+               SELECT state, claim_generation, lease_expires_at_utc,
+                      retry_not_before_utc >= retry_released_at_utc + interval '15 seconds'
+               FROM outbox_events WHERE outbox_event_id::text = $1::text
+               """,
+               [event.outbox_event_id]
+             )
+
+    assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+
+    assert %{rows: [[0]]} =
+             Repo.query!(
+               "SELECT last_delivered_sequence FROM outbox_stream_cursors WHERE org_id::text = $1::text",
+               [event.org_id]
+             )
+
+    # TICK-78 wires the actual retry acknowledgement to governed evidence.
+    # Stage this same job to verify the next qualified fetch may dispatch.
+    assert %{num_rows: 1} =
+             Repo.query!(
+               "UPDATE oban_jobs SET state = 'available', scheduled_at = now() WHERE id = $1",
+               [job.id]
+             )
+
+    Process.delete({Handler, :result})
+    retry = fetch_delivery(conf, event.org_id)
+    assert retry.id == job.id
+    assert retry.attempt == job.attempt + 1
+    assert %{state: :success} = execute(conf, retry)
+
+    assert %{rows: [["delivered", 2, true]]} =
+             Repo.query!(
+               "SELECT state, claim_generation, claim_execution_token::text = $1::text FROM outbox_events WHERE outbox_event_id::text = $2::text",
+               [retry.meta["execution_token"], event.outbox_event_id]
+             )
+
+    assert %{rows: [[1]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+  end
+
+  test "post-claim snooze is rejected and a stale fence cannot write or advance the cursor" do
+    {event, job, conf} = delivery_fixture()
+    Process.put({Handler, :result}, {:snooze, 30})
+
+    assert %Oban.Queues.Executor{state: :failure} =
+             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+
+    org = event.org_id
+
+    for fence <- [
+          %{generation: 1, token: Ash.UUIDv7.generate()},
+          %{generation: 0, token: job.meta["execution_token"]},
+          %{generation: 1, token: nil}
+        ],
+        action <- [:deliver_claim, :release_claim] do
+      args = if action == :release_claim, do: Map.put(fence, :retry_delay, 15), else: fence
+
+      assert {:ok, {:error, %Ash.Error.Invalid{}}} =
+               in_org(org, fn ->
+                 Ash.update(event, args, action: action, tenant: org, context: @worker)
+               end)
+    end
+
+    assert %{rows: [["claimed", 1]]} =
+             Repo.query!(
+               "SELECT state, claim_generation FROM outbox_events WHERE outbox_event_id::text = $1::text",
+               [event.outbox_event_id]
+             )
+
+    assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+
+    assert %{rows: [[0]]} =
+             Repo.query!(
+               "SELECT last_delivered_sequence FROM outbox_stream_cursors WHERE org_id::text = $1::text",
+               [org]
+             )
+  end
+
+  test "a snoozed refetch with the same tuple uses the fresh execution token" do
+    {event, original, conf} = delivery_fixture()
+
+    assert :ok = Oban.Engine.snooze_job(conf, original, 30)
+
+    assert %{num_rows: 1} =
+             Repo.query!(
+               "UPDATE oban_jobs SET state = 'available', scheduled_at = now() WHERE id = $1 AND state = 'scheduled'",
+               [original.id]
+             )
+
+    refetched = fetch_delivery(conf, event.org_id)
+    assert refetched.id == original.id
+    assert refetched.attempt == original.attempt
+    refute refetched.meta["execution_token"] == original.meta["execution_token"]
+
+    # Equal timestamps are allowed across node clocks. The timestamp is diagnostic.
+    refetched = %{refetched | attempted_at: original.attempted_at}
+    assert :ok = Oban.Engine.complete_job(conf, original)
+    assert Repo.get!(Oban.Job, original.id).state == "executing"
+
+    Process.put({Handler, :result}, {:snooze, 30})
+
+    assert %Oban.Queues.Executor{state: :failure} =
+             conf
+             |> Oban.Queues.Executor.new(refetched, ack: false)
+             |> Oban.Queues.Executor.call()
+
+    assert %{rows: [["claimed", true]]} =
+             Repo.query!(
+               "SELECT state, claim_execution_token::text = $1::text FROM outbox_events WHERE outbox_event_id::text = $2::text",
+               [refetched.meta["execution_token"], event.outbox_event_id]
+             )
+
+    assert {:ok, {:error, %Ash.Error.Invalid{}}} =
+             in_org(event.org_id, fn ->
+               Ash.update(event, %{generation: 1, token: original.meta["execution_token"]},
+                 action: :deliver_claim,
+                 tenant: event.org_id,
+                 context: @worker
+               )
+             end)
+  end
+
+  test "a blocked successor snoozes while another stream can deliver" do
+    {head, first_job, conf} = delivery_fixture()
+    input = Ticketing.Outbox.EnqueueFixture.input()
+
+    context =
+      Map.merge(input.context, %{
+        "org_id" => head.org_id,
+        "source" => "/test/outbox/delivery-claim"
+      })
+
+    actor = %{org_id: head.org_id}
+
+    assert {:ok, successor} =
+             Outbox.enqueue(input.descriptor, context, Map.put(input.payload, "version", "next"),
+               tenant: head.org_id,
+               actor: actor
+             )
+
+    independent_payload = Map.put(input.payload, "event_id", "independent")
+
+    assert {:ok, other_head} =
+             Outbox.enqueue(
+               input.descriptor,
+               %{context | "request_id" => Ash.UUIDv7.generate()},
+               independent_payload,
+               tenant: head.org_id,
+               actor: actor
+             )
+
+    assert successor.ordering_sequence == 2
+    assert other_head.ordering_sequence == 1
+
+    assert {:ok, meta} = Oban.Engine.init(conf, queue: "integrations", limit: 10)
+    assert {:ok, {_, jobs}} = Oban.Engine.fetch_jobs(conf, meta, %{})
+    jobs_by_event = Map.new(jobs, &{&1.args["primary_key"]["outbox_event_id"], &1})
+
+    assert %{result: {:snooze, 30}} =
+             execute(conf, Map.fetch!(jobs_by_event, successor.outbox_event_id))
+
+    assert %{state: :success} =
+             execute(conf, Map.fetch!(jobs_by_event, other_head.outbox_event_id))
+
+    assert %{state: :success} = execute(conf, first_job)
+
+    assert %{state: :success} =
+             execute(conf, Map.fetch!(jobs_by_event, successor.outbox_event_id))
+
+    assert %{rows: [[1], [2]]} =
+             Repo.query!("SELECT last_delivered_sequence FROM outbox_stream_cursors ORDER BY 1")
+  end
+
+  @tag :unboxed
+  test "equal diagnostic tuples race for exactly one durable claim" do
+    config = Application.fetch_env!(:ticketing, Oban)
+    start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
+    input = Ticketing.Outbox.EnqueueFixture.input()
+
+    on_exit(fn ->
+      Sandbox.unboxed_run(Repo, fn ->
+        in_org(input.org, fn ->
+          Repo.delete_all(
+            from job in Oban.Job, where: fragment("?->>'tenant' = ?", job.args, ^input.org)
+          )
+
+          Repo.query!("DELETE FROM outbox_events")
+          Repo.query!("DELETE FROM outbox_dedupe_keys")
+          Repo.query!("DELETE FROM outbox_stream_cursors")
+        end)
+      end)
+    end)
+
+    {event, job} =
+      Sandbox.unboxed_run(Repo, fn ->
+        assert {:ok, event} =
+                 Outbox.enqueue(input.descriptor, input.context, input.payload,
+                   tenant: input.org,
+                   actor: %{org_id: input.org}
+                 )
+
+        {event, fetch_delivery(Oban.config(), input.org)}
+      end)
+
+    competitor = put_in(job.meta["execution_token"], Ash.UUIDv7.generate())
+    parent = self()
+
+    tasks =
+      for execution <- [job, competitor] do
+        Task.async(fn ->
+          Sandbox.unboxed_run(Repo, fn ->
+            send(parent, {:ready, self()})
+
+            receive do
+              :claim -> :ok
+            after
+              5_000 -> flunk("claim barrier was not released")
+            end
+
+            result =
+              Oban.config()
+              |> Oban.Queues.Executor.new(execution, ack: false)
+              |> Oban.Queues.Executor.call()
+
+            {execution.meta["execution_token"], result}
+          end)
+        end)
+      end
+
+    for task <- tasks do
+      pid = task.pid
+      assert_receive {:ready, ^pid}, 5_000
+    end
+
+    Enum.each(tasks, &send(&1.pid, :claim))
+    results = Task.await_many(tasks, 5_000)
+    assert [{winner, _}] = Enum.filter(results, fn {_, result} -> result.state == :failure end)
+
+    assert [{loser, _}] =
+             Enum.filter(results, fn {_, result} -> result.result == {:snooze, 30} end)
+
+    refute winner == loser
+
+    Sandbox.unboxed_run(Repo, fn ->
+      assert {:ok, %{rows: [["claimed", 1, 1, true]]}} =
+               in_org(input.org, fn ->
+                 Repo.query!(
+                   "SELECT state, claim_generation, attempt_count, claim_execution_token::text = $1::text FROM outbox_events",
+                   [winner]
+                 )
+               end)
+
+      for action <- [:deliver_claim, :release_claim] do
+        fence = %{generation: 1, token: loser}
+        args = if action == :release_claim, do: Map.put(fence, :retry_delay, 15), else: fence
+
+        assert {:ok, {:error, %Ash.Error.Invalid{}}} =
+                 in_org(input.org, fn ->
+                   Ash.update(event, args, action: action, tenant: input.org, context: @worker)
+                 end)
+      end
+    end)
+  end
+
+  defp execute(conf, job),
+    do: conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+
+  defp delivery_fixture do
+    config = Application.fetch_env!(:ticketing, Oban)
+    start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
+
+    Repo.query!("""
+    CREATE TEMP TABLE delivery_claim_test_effects (
+      org_id uuid NOT NULL, event_id uuid NOT NULL, PRIMARY KEY (org_id, event_id)
+    ) ON COMMIT DROP
+    """)
+
+    input = Ticketing.Outbox.EnqueueFixture.input()
+    ctx = Map.put(input.context, "source", "/test/outbox/delivery-claim")
+
+    assert {:ok, event} =
+             Outbox.enqueue(input.descriptor, ctx, input.payload,
+               tenant: input.org,
+               actor: %{org_id: input.org}
+             )
+
+    conf = Oban.config()
+    {event, fetch_delivery(conf, input.org), conf}
+  end
+
+  defp fetch_delivery(conf, org) do
+    assert {:ok, meta} = Oban.Engine.init(conf, queue: "integrations", limit: 10)
+    assert {:ok, {_, jobs}} = Oban.Engine.fetch_jobs(conf, meta, %{})
+    assert %Oban.Job{} = job = Enum.find(jobs, &(&1.args["tenant"] == org))
+    job
+  end
+
+  test "claim execution rejects an absent or malformed token" do
+    for meta <- [%{}, %{"execution_token" => "invalid"}] do
+      assert :error = Ticketing.Outbox.OutboxEvent.claim_execution(%Oban.Job{meta: meta})
+    end
+  end
+
+  test "claim execution carries the fetch token and diagnostic tuple" do
+    token = Ash.UUIDv7.generate()
+    fetched_at = ~U[2026-12-04 10:00:00.000001Z]
+
+    assert {:ok, %{token: ^token, job_id: 42, job_attempt: 1, job_attempted_at: ^fetched_at}} =
+             Ticketing.Outbox.OutboxEvent.claim_execution(%Oban.Job{
+               id: 42,
+               attempt: 1,
+               attempted_at: fetched_at,
+               meta: %{"execution_token" => token}
+             })
   end
 
   test "worker may acknowledge the next sequence with its tenant" do
