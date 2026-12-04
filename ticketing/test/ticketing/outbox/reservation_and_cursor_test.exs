@@ -351,16 +351,7 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
 
     tasks =
       for _ <- 1..2 do
-        Task.async(fn ->
-          unboxed(fn ->
-            in_org(org, fn now ->
-              %{rows: [[backend]]} = SQL.query!(Repo, "SELECT pg_backend_pid()")
-              send(parent, {:ready, self(), backend})
-              assert_receive :start, 5_000
-              fun.(now)
-            end)
-          end)
-        end)
+        Task.async(fn -> race_participant(parent, org, fun) end)
       end
 
     backends =
@@ -374,19 +365,32 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
     Task.await_many(tasks)
   end
 
+  defp race_participant(parent, org, fun) do
+    unboxed(fn ->
+      in_org(org, fn now ->
+        %{rows: [[backend]]} = SQL.query!(Repo, "SELECT pg_backend_pid()")
+        send(parent, {:ready, self(), backend})
+        assert_receive :start, 5_000
+        fun.(now)
+      end)
+    end)
+  end
+
   defp committed_org! do
     org = Ash.UUIDv7.generate()
 
     on_exit(fn ->
-      unboxed(fn ->
-        in_org(org, fn _now ->
-          SQL.query!(Repo, "DELETE FROM outbox_dedupe_keys")
-          SQL.query!(Repo, "DELETE FROM outbox_stream_cursors")
-        end)
-      end)
+      unboxed(fn -> delete_fixtures(org) end)
     end)
 
     org
+  end
+
+  defp delete_fixtures(org) do
+    in_org(org, fn _now ->
+      SQL.query!(Repo, "DELETE FROM outbox_dedupe_keys")
+      SQL.query!(Repo, "DELETE FROM outbox_stream_cursors")
+    end)
   end
 
   defp in_org(org, fun) do
