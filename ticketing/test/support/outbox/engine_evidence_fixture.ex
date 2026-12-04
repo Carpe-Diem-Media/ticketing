@@ -73,4 +73,26 @@ defmodule Ticketing.Outbox.EngineEvidenceFixture do
     FOR EACH ROW EXECUTE FUNCTION pg_temp.repeat_fetch_timestamp()
     """)
   end
+
+  def fail_first_discard do
+    Repo.query!("CREATE TEMP SEQUENCE tick72_discard_attempts")
+
+    Repo.query!("""
+    CREATE FUNCTION pg_temp.fail_first_discard() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.state = 'discarded' AND nextval('pg_temp.tick72_discard_attempts') = 1 THEN
+        RAISE EXCEPTION 'synthetic pre-commit failure' USING ERRCODE = '40001';
+      END IF;
+      RETURN NEW;
+    END;
+    $$
+    """)
+
+    Repo.query!("""
+    CREATE TRIGGER fail_first_discard
+    AFTER UPDATE OF state ON pg_temp.oban_jobs
+    FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_first_discard()
+    """)
+  end
 end

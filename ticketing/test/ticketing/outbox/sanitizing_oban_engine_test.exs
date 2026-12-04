@@ -3,6 +3,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Oban.{Config, Engine, Job}
+  alias Oban.Engines.Basic
   alias Ticketing.Outbox.{EngineEvidenceFixture, SanitizingObanEngine}
   alias Ticketing.Outbox.EngineEvidenceFixture.Worker
   alias Ticketing.Repo
@@ -105,6 +106,15 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     assert request_id == refs.request_id
     assert Map.keys(stored.meta) == ["request_binding"]
 
+    # The acknowledgement paths can resolve and use the verifier without the signer.
+    capabilities = Application.fetch_env!(:ticketing, SanitizingObanEngine)
+
+    Application.put_env(
+      :ticketing,
+      SanitizingObanEngine,
+      Map.update!(capabilities, conf.name, &Map.delete(&1, :sign))
+    )
+
     assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 1)
     assert {:ok, {_, [execution]}} = Engine.fetch_jobs(conf, meta, %{})
     assert :ok = Engine.error_job(conf, execution, 15)
@@ -127,6 +137,86 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
     assert :ok = Task.async(fn -> Engine.error_job(conf, execution, 15) end) |> Task.await()
     assert persisted == Repo.get!(Job, execution.id)
+  end
+
+  test "a conflict never rebinds an older row or suppresses a second tenant", %{conf: conf} do
+    {signer, verifier} = EngineEvidenceFixture.signing_material()
+    install_callbacks(conf, %{sign: signer, verify: verifier})
+
+    refs = EngineEvidenceFixture.refs()
+    assert {:ok, first} = insert_refs(conf, refs)
+    duplicate = %{refs | request_id: Ecto.UUID.generate()}
+    assert {:error, :new_row_unconfirmed} = insert_refs(conf, duplicate)
+
+    other = %{refs | org_id: Ecto.UUID.generate(), request_id: Ecto.UUID.generate()}
+    assert {:ok, second} = insert_refs(conf, other)
+    refute first.id == second.id
+    assert Repo.get!(Job, first.id).meta == first.meta
+    assert Repo.get!(Job, second.id).meta == second.meta
+
+    assert %{rows: [[nil]]} =
+             Repo.query!("SELECT nullif(current_setting('app.current_org_id', true), '')")
+
+    assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 2)
+    assert {:ok, {_, claims}} = Engine.fetch_jobs(conf, meta, %{})
+    assert Enum.sort(Enum.map(claims, & &1.id)) == Enum.sort([first.id, second.id])
+  end
+
+  test "a real held uniqueness lock reports no insert and grants no signing authority", %{
+    conf: conf
+  } do
+    owner = self()
+    {signer, verifier} = EngineEvidenceFixture.signing_material()
+
+    sign = fn input ->
+      send(owner, :sign_called)
+      signer.(input)
+    end
+
+    install_callbacks(conf, %{sign: sign, verify: verifier})
+    refs = EngineEvidenceFixture.refs()
+
+    changeset =
+      Job.new(EngineEvidenceFixture.args(refs),
+        queue: :integrations,
+        worker: Worker,
+        unique: @unique
+      )
+
+    id = {__MODULE__, make_ref()}
+    :ok = :telemetry.attach(id, [:ticketing, :repo, :query], &__MODULE__.observe_lock/4, owner)
+    on_exit(fn -> :telemetry.detach(id) end)
+
+    probe =
+      Task.async(fn ->
+        :ok = Sandbox.checkout(Repo)
+        result = Basic.insert_job(conf, changeset, [])
+        :ok = Sandbox.checkin(Repo)
+        result
+      end)
+
+    assert {:ok, %Job{id: probe_id}} = Task.await(probe)
+    assert_receive {:lock_key, lock_key}
+    assert Repo.get(Job, probe_id) == nil
+
+    holder =
+      Task.async(fn ->
+        :ok = Sandbox.checkout(Repo)
+        %{rows: [[true]]} = Repo.query!("SELECT pg_try_advisory_xact_lock($1)", [lock_key])
+        send(owner, :lock_held)
+        receive do: (:release -> :ok)
+      end)
+
+    assert_receive :lock_held, 1_000
+
+    try do
+      assert {:error, :new_row_unconfirmed} = insert_refs(conf, refs)
+      refute_receive :sign_called, 20
+      assert Repo.get_by(Job, args: EngineEvidenceFixture.args(refs)) == nil
+    after
+      send(holder.pid, :release)
+      Task.await(holder)
+    end
   end
 
   test "rejects missing, forged and copied bindings before evidence lookup", %{conf: conf} do
@@ -241,8 +331,128 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     assert cancelled == Repo.get!(Job, inserted.id)
   end
 
+  @tag timeout: 40_000
+  test "indeterminate evidence exhausts one shared budget across executor and producer", %{
+    conf: conf
+  } do
+    owner = self()
+    {signer, verifier} = EngineEvidenceFixture.signing_material()
+    observed = :atomics.new(1, [])
+
+    install_callbacks(conf, %{
+      sign: signer,
+      verify: verifier,
+      read_evidence: fn _, _ ->
+        if :atomics.compare_exchange(observed, 1, 0, 1) == :ok, do: send(owner, :reading)
+        :unknown
+      end
+    })
+
+    install_worker(fn job ->
+      send(owner, {:performing, self(), job})
+      {:error, :unknown}
+    end)
+
+    attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+    start_queue()
+    assert {:ok, inserted} = insert_bound(conf)
+    assert_receive {:performing, worker, execution}, 2_000
+    assert_receive :reading, 2_000
+    deadline = :atomics.get(execution.meta.ack_deadline, 1)
+    assert (deadline - System.monotonic_time(:millisecond)) in 29_000..30_000
+
+    Process.exit(worker, :kill)
+    assert_receive {:ack, detached, :unconfirmed}, 31_500
+    refute detached == worker
+    assert abs(System.monotonic_time(:millisecond) - deadline) < 1_000
+    assert %{state: "executing", errors: [], attempt: 1} = Repo.get!(Job, inserted.id)
+    refute_receive {:performing, _, _}, 50
+  end
+
+  test "public administrative operations cannot change an executing wrapper job", %{conf: conf} do
+    owner = self()
+    {signer, verifier} = EngineEvidenceFixture.signing_material()
+    install_callbacks(conf, %{sign: signer, verify: verifier})
+
+    install_worker(fn job ->
+      send(owner, {:performing, self(), job})
+      receive do: (:finish -> :ok)
+    end)
+
+    attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+    start_queue()
+    assert {:ok, inserted} = insert_bound(conf)
+    assert_receive {:performing, worker, _execution}, 2_000
+    before = Repo.get!(Job, inserted.id)
+
+    assert :ok = Oban.cancel_job(conf.name, inserted.id)
+    assert {:ok, 0} = Oban.cancel_all_jobs(conf.name, Job)
+    assert :ok = Oban.delete_job(conf.name, inserted.id)
+    assert {:ok, 0} = Oban.delete_all_jobs(conf.name, Job)
+    assert :ok = Oban.retry_job(conf.name, inserted.id)
+    assert {:ok, 0} = Oban.retry_all_jobs(conf.name, Job)
+    assert {:error, :protected_job} = Oban.update_job(conf.name, inserted.id, %{meta: %{}})
+    assert before == Repo.get!(Job, inserted.id)
+    assert Process.alive?(worker)
+    assert {:error, :unbound_job} = insert_bound(conf, replace: [:args, :meta])
+
+    send(worker, :finish)
+    assert_receive {:ack, ^worker, :applied}, 2_000
+    assert %{state: "completed"} = Repo.get!(Job, inserted.id)
+  end
+
+  for route <- [:executor, :producer_timeout] do
+    test "#{route} retries a pre-commit persistence fault with one stored discard", %{conf: conf} do
+      route = unquote(route)
+      conf = %{conf | prefix: "pg_temp"}
+      EngineEvidenceFixture.repeat_fetch_timestamp()
+      EngineEvidenceFixture.fail_first_discard()
+      {signer, verifier} = EngineEvidenceFixture.signing_material()
+      owner = self()
+
+      install_callbacks(conf, %{
+        sign: signer,
+        verify: verifier,
+        read_evidence: fn _, _ ->
+          send(owner, :evidence_checked)
+          {:ok, :committed_recovery, %{code: "ERR_VALIDATION", retryable: false}}
+        end
+      })
+
+      perform = fn job ->
+        send(owner, {:performing, self(), job})
+        fixture_result(route)
+      end
+
+      install_worker(perform, if(route == :executor, do: :infinity, else: 100))
+      attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+      start_queue(prefix: "pg_temp")
+      assert {:ok, inserted} = insert_bound(conf)
+      assert_receive {:performing, worker, _}, 2_000
+      assert_receive :evidence_checked, 2_000
+      assert_receive :evidence_checked, 2_000
+      assert_receive {:ack, acknowledger, :applied}, 2_000
+      assert worker == acknowledger == (route == :executor)
+
+      assert %{state: "discarded", errors: [%{"code" => "ERR_VALIDATION"}]} =
+               Repo.get!(Job, inserted.id, prefix: "pg_temp")
+
+      assert %{rows: [[2]]} =
+               Repo.query!("SELECT last_value FROM pg_temp.tick72_discard_attempts")
+
+      refute_receive {:performing, _, _}, 50
+    end
+  end
+
+  defp fixture_result(:executor), do: {:error, :fixture}
+  defp fixture_result(:producer_timeout), do: receive(do: (:finish -> :ok))
+
   defp insert_bound(conf, opts \\ []) do
     refs = EngineEvidenceFixture.refs()
+    insert_refs(conf, refs, opts)
+  end
+
+  defp insert_refs(conf, refs, opts \\ []) do
     opts = Keyword.merge([queue: :integrations, worker: Worker, unique: @unique], opts)
     changeset = Job.new(EngineEvidenceFixture.args(refs), opts)
 
@@ -255,9 +465,10 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     end)
   end
 
-  defp start_queue do
+  defp start_queue(opts \\ []) do
     Sandbox.mode(Repo, {:shared, self()})
-    config = Keyword.put(Application.fetch_env!(:ticketing, Oban), :queues, integrations: 5)
+    opts = Keyword.put(opts, :queues, integrations: 5)
+    config = Keyword.merge(Application.fetch_env!(:ticketing, Oban), opts)
     start_supervised!({Oban, config})
   end
 
@@ -277,8 +488,18 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
   def observe_ack(_event, _measurements, %{outcome: outcome}, notify), do: notify.(outcome)
 
-  defp install_worker(perform) do
-    Application.put_env(:ticketing, Worker, %{perform: perform, timeout: :infinity})
+  def observe_lock(
+        _event,
+        _measurements,
+        %{query: "SELECT pg_try_advisory_xact_lock($1)", params: [key]},
+        owner
+      ),
+      do: send(owner, {:lock_key, key})
+
+  def observe_lock(_event, _measurements, _metadata, _owner), do: :ok
+
+  defp install_worker(perform, timeout \\ :infinity) do
+    Application.put_env(:ticketing, Worker, %{perform: perform, timeout: timeout})
     on_exit(fn -> Application.delete_env(:ticketing, Worker) end)
   end
 

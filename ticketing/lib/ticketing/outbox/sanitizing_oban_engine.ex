@@ -5,6 +5,16 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   Only the engine mutates queue execution metadata. Fetch writes the execution token
   in the claim update. All worker acknowledgements fence on that token. Upgrading
   Oban requires re-qualifying the fetch query and the acknowledgement callbacks.
+
+  Instance capabilities are supplied by trusted configuration. The signer is used
+  only in the fresh insertion callback. The verifier and evidence reader are used at
+  acknowledgement, including from the detached producer task. The reader receives
+  validated tenant, event, execution token and request IDs plus the remaining time
+  in milliseconds. It must finish its authorized primary read before returning
+  `{:ok, :ordinary, classification}`, `{:ok, :committed_recovery, classification}` or
+  `:unknown`. Ordinary evidence requires verified transaction end or non-entry and
+  the absence of a matching committed non-retryable recovery. Classification
+  contains the ERR-1 `code` and `retryable` fields.
   """
 
   @behaviour Oban.Engine
@@ -136,6 +146,9 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     context = Process.delete({__MODULE__, :insert_context})
 
     with nil <- Changeset.get_change(changeset, :replace),
+         nil <- Changeset.get_field(changeset, :id),
+         0 <- Changeset.get_field(changeset, :attempt),
+         true <- Changeset.get_field(changeset, :state) in ["available", "scheduled"],
          false <- Keyword.has_key?(opts, :on_conflict),
          "integrations" <- Changeset.get_field(changeset, :queue),
          true <- protected_uniqueness?(Changeset.get_change(changeset, :unique)),
@@ -176,8 +189,9 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     end
   end
 
-  defp protected_uniqueness?(%{fields: fields, keys: [], period: :infinity}) do
-    Enum.sort(fields) == [:args, :queue, :worker]
+  defp protected_uniqueness?(%{fields: fields, keys: [], period: :infinity, states: states}) do
+    Enum.sort(fields) == [:args, :queue, :worker] and
+      Enum.sort(states) == Enum.sort(Job.unique_states(:incomplete))
   end
 
   defp protected_uniqueness?(_unique), do: false
