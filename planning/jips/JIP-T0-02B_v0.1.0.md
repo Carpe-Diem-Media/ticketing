@@ -1,6 +1,8 @@
 # JIP-T0-02B v0.1.0 — Occurrence creation and admission policy
 
-**State:** DRAFT, awaiting owner approval after review. The authority gap in §26 blocks Occurrence implementation. The proposed children have no Plane IDs or readiness determination.
+**State:** APPROVED by the owner on 2026-12-04, recorded on Plane TICK-70 (comment `963cc9e0-02ff-4b10-b144-ece045f53466`). The authority gap in §26 blocks Occurrence implementation. The proposed children have no Plane IDs or readiness determination.
+
+**Approved content:** PR #86 head `ff52566b1976a6cb8ffb1d58d95f204364496b29`, which passed r3 independent review.
 
 ## 1. Objective and scope
 
@@ -154,10 +156,10 @@ Each implementation PR requires TDD failure then pass, focused tests, regression
 - CREATE `ticketing/docs/handoffs/JIP-T0-02B.md` with verified merged SHA, JIP, Plane and PR references, deferred delivery and evidence.
 - UNAFFECTED `ticketing/docs/README.md` and `ticketing/docs/platform/runtime.md`. Events already has a navigation entry and the proposal does not change runtime configuration.
 
-## 26. Owner decisions required
+## 26. Resolved owner decisions
 
-1. Resolve Occurrence identity and repeats in EVT-2. Recommend a fresh action-generated UUIDv7 per deliberate create and suppress unkeyed retries after an uncertain commit. Install the successor and complete the targeted re-Grill before 02B-2 becomes Ready.
-2. Approve the corrected DRAFT and exact file allowances.
+1. The owner approved a fresh action-generated UUIDv7 per deliberate create and suppression of unkeyed retries after an uncertain commit. Install the EVT-2 successor and complete the targeted re-Grill before 02B-2 becomes Ready.
+2. The owner approved the r3-reviewed packet as written, including its exact file allowances and the following choices.
    - Singleton upsert.
    - One committed policy read.
    - Read Committed Event locking.
