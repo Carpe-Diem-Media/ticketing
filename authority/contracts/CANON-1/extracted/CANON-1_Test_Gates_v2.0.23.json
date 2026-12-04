@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "CANON-1",
-    "version": "2.0.22"
+    "version": "2.0.23"
   },
   "doc_id": "CANON-1-GATE",
   "gates": [
@@ -708,10 +708,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.1.0.zip",
+            "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.1.1.zip",
             "doc_id": "EVT-2",
-            "expected_sha256": "76ebe85a62f3cc065f5e964a48fe4f01087119b73a51edf0ec685cc46e053bd9",
-            "version": "3.1.0"
+            "expected_sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
+            "version": "3.1.1"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -719,10 +719,10 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 74546,
-            "expected_sha256": "414baee7ddf33e00ef478aa1f8a518bab457bd4950c50b773d890fa23f9e7b0f",
-            "path": "EVT-2_bundle_v3.1.0/EVT-2_Contract_v3.1.0.json",
-            "version": "3.1.0"
+            "expected_bytes": 75372,
+            "expected_sha256": "5ecc3c5eb56a3fc0f0071a5d63b4ab954c9e01c2c8b316aafd3f3cd2d371b7af",
+            "path": "EVT-2_bundle_v3.1.1/EVT-2_Contract_v3.1.1.json",
+            "version": "3.1.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -730,10 +730,10 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 25888,
-            "expected_sha256": "69c4b1cd3bb3a8b3e9d18c91cff633e314943d8b49fa0d31dfb1f710d9f1d833",
-            "path": "EVT-2_bundle_v3.1.0/EVT-2_Test_Gates_v3.1.0.json",
-            "version": "3.1.0"
+            "expected_bytes": 27629,
+            "expected_sha256": "0c8a13146d0140ffaffc54b3def869a4360c0d5c21647a23c624c96992c3a1a0",
+            "path": "EVT-2_bundle_v3.1.1/EVT-2_Test_Gates_v3.1.1.json",
+            "version": "3.1.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -742,9 +742,9 @@
           "details": {
             "doc_id": "EVT-2",
             "expected_bytes": 623,
-            "expected_sha256": "299bb16e848781d215d8c0aeaed62ab0136206d7d0ac56adfd491ce3086dfd12",
-            "path": "EVT-2_bundle_v3.1.0/bundle.manifest.json",
-            "version": "3.1.0"
+            "expected_sha256": "1aacf4f7ac90ebe4995ad35fb603bf020c8753043dbbf8200c6fbb8379ec8335",
+            "path": "EVT-2_bundle_v3.1.1/bundle.manifest.json",
+            "version": "3.1.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2489,10 +2489,10 @@
       "title": "Every current member has one accepted exact-hash pin."
     }
   ],
-  "generated_at_utc": "2026-12-04T04:52:47Z",
+  "generated_at_utc": "2026-12-04T12:17:23Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "CANON-1 Test Gates",
-  "version": "2.0.22"
+  "version": "2.0.23"
 }

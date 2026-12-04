@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
+  "candidate_preparation_base_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
+  "origin_members": [
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.0/EVT-2_Contract_v3.1.0.json",
+      "bytes": 74546,
+      "sha256": "414baee7ddf33e00ef478aa1f8a518bab457bd4950c50b773d890fa23f9e7b0f"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.0/EVT-2_Test_Gates_v3.1.0.json",
+      "bytes": 25888,
+      "sha256": "69c4b1cd3bb3a8b3e9d18c91cff633e314943d8b49fa0d31dfb1f710d9f1d833"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.0/bundle.manifest.json",
+      "bytes": 623,
+      "sha256": "299bb16e848781d215d8c0aeaed62ab0136206d7d0ac56adfd491ce3086dfd12"
+    }
+  ],
+  "provenance_statement": "EVT-2@3.1.1 is derived from the exact installed EVT-2@3.1.0 release. TICK-70: Define Occurrence identity allocation, unkeyed retry behavior, and the requirements for any future business REST create mutation.",
+  "source_bundle_path": "contracts/EVT-2/EVT-2_bundle_v3.1.0.zip",
+  "source_members": [
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.1/EVT-2_Contract_v3.1.1.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 75372,
+      "sha256": "5ecc3c5eb56a3fc0f0071a5d63b4ab954c9e01c2c8b316aafd3f3cd2d371b7af"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.1/EVT-2_Test_Gates_v3.1.1.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 27629,
+      "sha256": "0c8a13146d0140ffaffc54b3def869a4360c0d5c21647a23c624c96992c3a1a0"
+    }
+  ],
+  "source_version": "3.1.0",
+  "source_zip_bytes": 101575,
+  "source_zip_sha256": "76ebe85a62f3cc065f5e964a48fe4f01087119b73a51edf0ec685cc46e053bd9"
+}

@@ -410,29 +410,29 @@
     {
       "artifacts": [
         {
-          "bytes": 74546,
-          "path": "EVT-2_bundle_v3.1.0/EVT-2_Contract_v3.1.0.json",
-          "sha256": "414baee7ddf33e00ef478aa1f8a518bab457bd4950c50b773d890fa23f9e7b0f"
+          "bytes": 75372,
+          "path": "EVT-2_bundle_v3.1.1/EVT-2_Contract_v3.1.1.json",
+          "sha256": "5ecc3c5eb56a3fc0f0071a5d63b4ab954c9e01c2c8b316aafd3f3cd2d371b7af"
         },
         {
-          "bytes": 25888,
-          "path": "EVT-2_bundle_v3.1.0/EVT-2_Test_Gates_v3.1.0.json",
-          "sha256": "69c4b1cd3bb3a8b3e9d18c91cff633e314943d8b49fa0d31dfb1f710d9f1d833"
+          "bytes": 27629,
+          "path": "EVT-2_bundle_v3.1.1/EVT-2_Test_Gates_v3.1.1.json",
+          "sha256": "0c8a13146d0140ffaffc54b3def869a4360c0d5c21647a23c624c96992c3a1a0"
         },
         {
           "bytes": 623,
-          "path": "EVT-2_bundle_v3.1.0/bundle.manifest.json",
-          "sha256": "299bb16e848781d215d8c0aeaed62ab0136206d7d0ac56adfd491ce3086dfd12"
+          "path": "EVT-2_bundle_v3.1.1/bundle.manifest.json",
+          "sha256": "1aacf4f7ac90ebe4995ad35fb603bf020c8753043dbbf8200c6fbb8379ec8335"
         }
       ],
-      "bundle_sha256": "76ebe85a62f3cc065f5e964a48fe4f01087119b73a51edf0ec685cc46e053bd9",
+      "bundle_sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
       "doc_id": "EVT-2",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
-        "preserved from validated current CANON pin"
+        "explicit validated successor candidate for EVT-2"
       ],
-      "version": "3.1.0",
-      "zip_path": "contracts/EVT-2/EVT-2_bundle_v3.1.0.zip"
+      "version": "3.1.1",
+      "zip_path": "contracts/EVT-2/EVT-2_bundle_v3.1.1.zip"
     },
     {
       "artifacts": [
@@ -726,7 +726,7 @@
       "doc_id": "OBQC-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
-        "explicit validated successor candidate for OBQC-1"
+        "preserved from validated current CANON pin"
       ],
       "version": "2.4.0",
       "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.0.zip"
@@ -1401,7 +1401,7 @@
       "doc_id": "TEN-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
-        "explicit validated successor candidate for TEN-1"
+        "preserved from validated current CANON pin"
       ],
       "version": "2.1.0",
       "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.1.0.zip"
@@ -1534,34 +1534,29 @@
   "dependency_floors": {},
   "doc_id": "CANON-1",
   "emits_events": false,
-  "generated_at_utc": "2026-12-04T04:52:47Z",
+  "generated_at_utc": "2026-12-04T12:17:23Z",
   "generation": {
     "generation_inputs": {
-      "active_manifest_sha256": "f4ca24943cbaf7c205e4e8002dfa41d6cbf2dac0c80161dab7dcf08c0d024830",
-      "base_canon_version": "2.0.21",
-      "base_canon_zip_sha256": "ac0a90aedfcfef369da5e2ba0a8ab9ecab6288896458839515a2fd62d0650dd1",
+      "active_manifest_sha256": "5c6f54aa1b52c5fc07f2d8ea4e776ccd2178efade39611bc456f146429b40a37",
+      "base_canon_version": "2.0.22",
+      "base_canon_zip_sha256": "1c698bd885e38122e9b7e96bfa77e5afe7f876c64a1a3e66167e6248bd6908f4",
       "candidate_releases": [
         {
-          "doc_id": "OBQC-1",
-          "sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
-          "version": "2.4.0"
-        },
-        {
-          "doc_id": "TEN-1",
-          "sha256": "eed5a3c1fafede110d7fa51317ace4b8472854291d2ddade1d94cbe72336b0ec",
-          "version": "2.1.0"
+          "doc_id": "EVT-2",
+          "sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
+          "version": "3.1.1"
         }
       ],
-      "dependency_closure_sha256": "19f3ccac4ad2cd250e6f7b88c909e50fa278cc7c8a091b1a58c6fc089a696547",
-      "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+      "dependency_closure_sha256": "912f0d37fa6947182be075bb8c818ed4a602c64d7c2a8af7d6e643f3be9adb15",
+      "generator_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
       "generator_version": "2.0.0",
       "manifest_validation_status": "VALID",
       "superseded_identity_defects": []
     },
     "generator": "tools/generate_canon.py",
-    "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+    "generator_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "b4fd322e19ca0c34455d0d768f45bc1c92067f0af716dc65160bc582d499d924"
+    "resolved_selection_sha256": "85e385e045904baa5e421764643046f14b12b54403f4f836c0d648f96dd74281"
   },
   "not_current_versions": [
     {
@@ -1585,5 +1580,5 @@
   "suite_schema": "CS-0@3.0.1",
   "summary": "Generated exact-hash pinset for the resolved current ticketing contract suite.",
   "title": "CANON-1 Contract Suite Canonical Index",
-  "version": "2.0.22"
+  "version": "2.0.23"
 }

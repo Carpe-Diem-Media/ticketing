@@ -1,0 +1,33 @@
+{
+  "doc_id": "CANON-1",
+  "generated_at_utc": "2026-12-04T12:17:23Z",
+  "release_intent": "Generated exact-hash suite pinset from current CANON, manifest, and validated candidates.",
+  "release_status": "candidate",
+  "source_provenance": {
+    "generation_inputs": {
+      "active_manifest_sha256": "5c6f54aa1b52c5fc07f2d8ea4e776ccd2178efade39611bc456f146429b40a37",
+      "base_canon_version": "2.0.22",
+      "base_canon_zip_sha256": "1c698bd885e38122e9b7e96bfa77e5afe7f876c64a1a3e66167e6248bd6908f4",
+      "candidate_releases": [
+        {
+          "doc_id": "EVT-2",
+          "sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
+          "version": "3.1.1"
+        }
+      ],
+      "dependency_closure_sha256": "912f0d37fa6947182be075bb8c818ed4a602c64d7c2a8af7d6e643f3be9adb15",
+      "generator_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
+      "generator_version": "2.0.0",
+      "manifest_validation_status": "VALID",
+      "superseded_identity_defects": []
+    },
+    "generator": "tools/generate_canon.py",
+    "generator_commit": "def3d4e309da048f0dfc8edcefc27b8535d8c155",
+    "generator_version": "2.0.0",
+    "kind": "manifest-backed-canonical-successor",
+    "path": "generation-provenance.json",
+    "selection_sha256": "85e385e045904baa5e421764643046f14b12b54403f4f836c0d648f96dd74281"
+  },
+  "suite_schema": "CS-0@3.0.1",
+  "version": "2.0.23"
+}

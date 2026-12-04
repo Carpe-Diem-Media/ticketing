@@ -4,6 +4,8 @@ import json
 import zipfile
 from pathlib import Path
 
+from tools.reconcile_contracts import semver_key
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -256,10 +258,11 @@ def test_evt_subcode_floor_tracks_occurrence_admission_errors() -> None:
     ]
 
     assert floor == {
-        "min_version": evt["version"],
+        "min_version": "3.1.0",
         "subcode_count": len(evt_subcodes),
         "subcode_prefix": "EVT_",
     }
+    assert semver_key(evt["version"]) >= semver_key(floor["min_version"])
     assert {
         "EVT_ADMISSION_POLICY_INVALID",
         "EVT_ADMISSION_POLICY_MISSING",
