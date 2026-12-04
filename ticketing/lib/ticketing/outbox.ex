@@ -137,8 +137,8 @@ defmodule Ticketing.Outbox do
   end
 
   defp insert_initial_job(event, tenant) do
-    # The isolated generated fixture supplies its trigger until TICK-76 adds
-    # the actual trigger to OutboxEvent. Producers can't select job options.
+    # The enqueue tests can inject insertion faults through the generated trigger's
+    # metadata callback. Producers cannot select a trigger or pass job options.
     trigger = Application.get_env(:ticketing, :outbox_enqueue_trigger, :deliver_event)
     context = %{org_id: tenant, event_id: event.outbox_event_id, request_id: event.request_id}
     payload = %{version: 1, args: %{org_id: tenant, outbox_event_id: event.outbox_event_id}}

@@ -6,7 +6,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
   use Ash.Resource,
     domain: Ticketing.Outbox,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    extensions: [AshOban]
+
+  alias Ticketing.Outbox.{DeliveryBackoff, DeliveryEntry}
 
   postgres do
     repo Ticketing.Repo
@@ -82,6 +85,31 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
   end
 
+  oban do
+    list_tenants []
+
+    triggers do
+      trigger :deliver_event do
+        action :deliver_event
+        read_action :read_for_delivery_recovery
+        worker_read_action :read_for_delivery_recovery
+        on_error :reject_delivery_recovery
+        scheduler_cron false
+        worker_module_name Ticketing.Outbox.Jobs.DeliverEventWorker
+        scheduler_module_name Ticketing.Outbox.Jobs.DeliverEventScheduler
+        use_tenant_from_record? false
+        queue :integrations
+        max_attempts 7
+        timeout 50_000
+        actor_persister :none
+        on_error_fails_job? true
+        trigger_once? false
+        shared_context [:job]
+        backoff fn %Oban.Job{attempt: attempt} -> DeliveryBackoff.delay(attempt) end
+      end
+    end
+  end
+
   @envelope_fields ~w(
     outbox_event_id cloud_event_id specversion source event_type event_time_utc
     datacontenttype topic registry_version_sha trace_id request_id data
@@ -90,6 +118,30 @@ defmodule Ticketing.Outbox.OutboxEvent do
   )a
 
   actions do
+    action :deliver_event do
+      description "Validate a generated delivery job and read its referenced event in one tenant."
+      public? false
+      run &DeliveryEntry.run/2
+    end
+
+    read :read_for_delivery_recovery do
+      description "Read the referenced event on primary for a validated delivery execution."
+      public? false
+      transaction? true
+      prepare &DeliveryEntry.prepare/2
+      pagination keyset?: true, required?: false
+    end
+
+    update :reject_delivery_recovery do
+      description "Reject recovery until the owning-worker transition is implemented."
+      public? false
+      accept []
+      require_atomic? false
+      atomic_upgrade? false
+      transaction? false
+      change &DeliveryEntry.reject_recovery/2
+    end
+
     create :persist_pending do
       description "Persist the immutable envelope in the governed enqueue transaction."
       public? false
@@ -104,6 +156,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
   end
 
   policies do
+    policy action([:deliver_event, :read_for_delivery_recovery, :reject_delivery_recovery]) do
+      authorize_if AshOban.Checks.AshObanInteraction
+    end
+
     policy action(:persist_pending) do
       forbid_unless context_equals([:private, :outbox_interaction?], true)
 

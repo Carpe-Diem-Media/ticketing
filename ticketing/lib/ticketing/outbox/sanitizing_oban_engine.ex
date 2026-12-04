@@ -25,10 +25,9 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   alias Oban.Engines.Basic
   alias Oban.Job
   alias Oban.Repo
-  alias Ticketing.Outbox.{EventDescriptor, JobKeyring}
+  alias Ticketing.Outbox.{DeliveryBackoff, EventDescriptor, JobKeyring}
 
   @ack_budget 30_000
-  @recovery_delays {15, 30, 60, 300, 900, 3_600}
   @err_categories %{
     "ERR_VALIDATION" => {"validation", false},
     "ERR_BAD_REQUEST" => {"validation", false},
@@ -362,6 +361,25 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     end
   end
 
+  @doc false
+  def delivery_identity(
+        %Job{
+          args: %{"primary_key" => %{"org_id" => _, "outbox_event_id" => _}} = args,
+          conf: %Oban.Config{engine: __MODULE__} = conf
+        } = job
+      ) do
+    with {:ok, %{org_id: org, event_id: event} = refs} <- references(args),
+         {:ok, ^org} <- Ash.Type.cast_input(:uuid_v7, org),
+         {:ok, ^event} <- Ash.Type.cast_input(:uuid_v7, event),
+         {:ok, request_id} <- verify_binding(conf, job, job.meta) do
+      {:ok, Map.put(refs, :request_id, request_id)}
+    else
+      _invalid -> :error
+    end
+  end
+
+  def delivery_identity(_job), do: :error
+
   defp verify_binding(conf, job, %{
          "request_binding" => %{
            "request_id" => request_id,
@@ -477,11 +495,11 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   defp backoff(:retry, attempt, seconds) when attempt in 1..6 do
-    base = elem(@recovery_delays, attempt - 1)
+    base = DeliveryBackoff.base(attempt)
 
     if is_integer(seconds) and seconds in base..(base + div(base, 10)),
       do: {:ok, seconds},
-      else: {:ok, Oban.Backoff.jitter(base, mode: :inc)}
+      else: {:ok, DeliveryBackoff.delay(attempt)}
   end
 
   defp backoff(:retry, _attempt, _seconds), do: :invalid

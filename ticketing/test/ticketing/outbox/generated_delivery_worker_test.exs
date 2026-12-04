@@ -1,0 +1,677 @@
+defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
+  use ExUnit.Case, async: false
+
+  import Ecto.Query
+  import ExUnit.CaptureLog
+
+  alias Ecto.Adapters.SQL.Sandbox
+  alias Oban.{Engine, Job}
+  alias Oban.Queues.Executor
+  alias Ticketing.Outbox
+  alias Ticketing.Outbox.{DeliveryBackoff, EnqueueFixture, OutboxEvent, SanitizingObanEngine}
+  alias Ticketing.Outbox.Jobs.{DeliverEventScheduler, DeliverEventWorker}
+  alias Ticketing.Platform.TenantContext
+  alias Ticketing.Repo
+
+  @moduletag capture_log: true
+
+  defmodule FaultTracer do
+    @behaviour Ash.Tracer
+
+    def start_span(_, _), do: :ok
+    def stop_span, do: :ok
+    def get_span_context, do: nil
+    def set_span_context(_), do: :ok
+
+    def set_metadata([:authorization, :authorize_related], %{action: :read_for_delivery_recovery}) do
+      fault = Process.get({__MODULE__, :fault}) || Application.get_env(:ticketing, __MODULE__)
+      if fault, do: fault.()
+      :ok
+    end
+
+    def set_metadata(_, _), do: :ok
+  end
+
+  test "B1 requires an explicit scheduler name even with scheduling disabled" do
+    assert %AshOban.Trigger{} = trigger = AshOban.Info.oban_trigger(OutboxEvent, :deliver_event)
+
+    assert trigger.scheduler_module_name == DeliverEventScheduler,
+           "scheduler_module_name must be explicit even when scheduler_cron is false"
+
+    assert trigger.worker_module_name == DeliverEventWorker
+    assert trigger.worker == DeliverEventWorker
+    assert trigger.scheduler_cron == false
+    assert trigger.log_errors?
+    assert trigger.log_final_error?
+    refute Code.ensure_loaded?(DeliverEventScheduler)
+    assert trigger.on_error_fails_job?
+    refute trigger.trigger_once?
+    assert trigger.actor_persister == :none
+    assert trigger.queue == :integrations
+    assert trigger.max_attempts == 7
+  end
+
+  test "the generated timer and retry schedule use the approved bounds" do
+    assert DeliverEventWorker.timeout(%Job{}) == 50_000
+    :rand.seed(:exsss, {76, 50, 60})
+
+    for {base, attempt} <- Enum.with_index([15, 30, 60, 300, 900, 3600], 1) do
+      assert DeliveryBackoff.base(attempt) == base
+      samples = for _ <- 1..50, do: DeliverEventWorker.backoff(%Job{attempt: attempt})
+      assert Enum.all?(samples, &(&1 in base..(base + div(base, 10))))
+      assert Enum.any?(samples, &(&1 > base))
+    end
+  end
+
+  describe "generated worker on the primary" do
+    setup do
+      config = Application.fetch_env!(:ticketing, Oban)
+      start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
+
+      input = EnqueueFixture.input()
+      on_exit(fn -> cleanup(input.org) end)
+      %{input: input}
+    end
+
+    test "rejects malformed references and unverified binding before any tenant transaction", %{
+      input: input
+    } do
+      unboxed(fn ->
+        {_, job} = enqueue_and_fetch(input)
+        args = job.args
+        other_org = Ash.UUIDv7.generate()
+
+        bad_args = [
+          Map.delete(args, "tenant"),
+          %{args | "tenant" => "invalid"},
+          %{args | "tenant" => other_org},
+          Map.delete(args, "action_arguments"),
+          put_in(args, ["action_arguments", "ticketing_payload", "version"], 2),
+          put_in(
+            args,
+            ["action_arguments", "ticketing_payload", "args", "outbox_event_id"],
+            other_org
+          ),
+          put_in(args, ["primary_key", "outbox_event_id"], other_org),
+          Map.put(args, "actor", %{"permissions" => ["fixture"]}),
+          %{args | "metadata" => %{"unexpected" => "fixture"}}
+        ]
+
+        observe_queries()
+
+        candidates =
+          Enum.map(bad_args, &%{job | args: &1}) ++
+            [%{job | meta: %{}}, %{job | id: job.id + 1}]
+
+        for candidate <- candidates, attempt <- [1, 7] do
+          assert %{state: :cancelled, result: {:cancel, :invalid_delivery_identity}} =
+                   execute(%{candidate | attempt: attempt})
+        end
+
+        refute_received {:delivery_query, _, _}
+        assert_cleared_context()
+      end)
+    end
+
+    test "reads only the same tenant on primary and refuses to acknowledge unresolved delivery",
+         %{
+           input: input
+         } do
+      other = EnqueueFixture.input()
+      on_exit(fn -> cleanup(other.org) end)
+
+      unboxed(fn ->
+        {event, job} = enqueue_and_fetch(input)
+        # The same event ID can exist in two tenants. Only one matches the signed request.
+        in_org(other.org, fn ->
+          copy_event(event, other)
+        end)
+
+        assert %{rows: [[true, false, false, true]]} =
+                 Repo.query!("""
+                 SELECT relforcerowsecurity, rolbypassrls, rolsuper, NOT pg_is_in_recovery()
+                 FROM pg_class CROSS JOIN pg_roles
+                 WHERE pg_class.oid = 'public.outbox_events'::regclass AND rolname = current_user
+                 """)
+
+        observe_queries()
+        {%{state: :failure, stacktrace: []}, log} = with_log(fn -> execute(job) end)
+        assert log =~ "ERR_UNAVAILABLE"
+        assert_received {:delivery_query, :tenant, [org]}
+        assert org == input.org
+        assert_received {:delivery_query, :event, params}
+
+        assert MapSet.new(params, &Ecto.UUID.load!/1) ==
+                 MapSet.new([input.org, event.outbox_event_id])
+
+        refute_received {:delivery_query, _, _}
+        assert_cleared_context()
+      end)
+    end
+
+    for final_read <- [:missing, :stale] do
+      test "a #{final_read} final-error read or update persists generated cancellation", %{
+        input: input
+      } do
+        assert_generated_cancellation(input, unquote(final_read))
+      end
+    end
+
+    test "the generated final lookup applies the same identity check before reading", %{
+      input: input
+    } do
+      unboxed(fn ->
+        {_event, job} = enqueue_and_fetch(input)
+        observe_queries()
+        args = put_in(job.args, ["action_arguments", "ticketing_payload", "version"], 99)
+
+        assert {:error, error} =
+                 DeliverEventWorker.handle_error(
+                   %{job | args: args, attempt: 7, conf: Oban.config()},
+                   %RuntimeError{message: "synthetic prior error"},
+                   args["primary_key"],
+                   []
+                 )
+
+        assert Exception.message(error) =~ "ERR_INTERNAL"
+        refute_received {:delivery_query, _, _}
+        assert_cleared_context()
+      end)
+    end
+
+    for history <- [:never_claimed, :live_lease, :expired_lease, :released_to_pending] do
+      test "an injected completion preserves #{history} delivery evidence", %{input: input} do
+        unboxed(fn ->
+          {event, job} = enqueue_and_fetch(input)
+          seed_history(event, job, unquote(history))
+          before = event_state(event)
+
+          {failed, _log} = with_log(fn -> execute(job) end)
+          assert failed.state == :failure
+          assert Repo.get!(Job, job.id).state == "executing"
+
+          # Fault injection at the real Oban acknowledgement boundary.
+          assert %Executor{} = Executor.ack_event(%{failed | ack: true, state: :success})
+          assert Repo.get!(Job, job.id).state == "completed"
+          assert event_state(event) == before
+        end)
+      end
+    end
+
+    test "the later execution cannot change the earlier execution's live lease", %{input: input} do
+      unboxed(fn ->
+        {event, job} = enqueue_and_fetch(input)
+        seed_history(event, job, :live_lease)
+        before = event_state(event)
+
+        # Stage the last attempt of the same job without altering the governed lease.
+        {1, _} =
+          Repo.update_all(from(row in Job, where: row.id == ^job.id),
+            set: [attempt: 6, state: "available"]
+          )
+
+        later = fetch_job(input.org)
+        assert later.id == job.id
+        assert later.attempt == 7
+        assert later.meta["execution_token"] != job.meta["execution_token"]
+
+        {result, _log} = with_log(fn -> execute(later) end)
+        assert result.result == {:cancel, :trigger_no_longer_applies}
+        assert event_state(event) == before
+      end)
+    end
+
+    test "the loaded engine caps pre-claim snooze at 30 seconds", %{input: input} do
+      unboxed(fn ->
+        {event, job} = enqueue_and_fetch(input)
+        before = event_state(event)
+        conf = Oban.config()
+
+        assert :ok = Engine.snooze_job(conf, job, 31)
+        assert %Job{state: "executing", attempt: 1} = Repo.get!(Job, job.id)
+        assert :ok = Engine.snooze_job(conf, job, 30)
+        assert %Job{state: "scheduled", attempt: 0} = Repo.get!(Job, job.id)
+        assert event_state(event) == before
+      end)
+    end
+
+    for worker_case <- [:generated, :missing_worker] do
+      test "the producer meets the whole-worker phase budget for #{worker_case}", %{input: input} do
+        assert_worker_phases(input, unquote(worker_case))
+      end
+    end
+
+    @tag timeout: 65_000
+    test "the generated timer aborts an in-flight tenant transaction", %{input: input} do
+      # The timeout disconnects the worker checkout. Use independently checked out
+      # connections to observe the committed fetch and the rolled-back test write.
+      Sandbox.mode(Repo, :auto)
+      on_exit(fn -> Sandbox.mode(Repo, :manual) end)
+
+      {event, job} = enqueue_job(input)
+      owner = self()
+      enable_fault_tracer()
+
+      Application.put_env(:ticketing, FaultTracer, fn ->
+        assert Repo.in_transaction?()
+        Repo.query!("UPDATE outbox_events SET last_error_code = 'fixture-uncommitted'")
+        send(owner, {:in_transaction, self()})
+        receive do: (:finish_read -> :ok)
+      end)
+
+      on_exit(fn -> Application.delete_env(:ticketing, FaultTracer) end)
+
+      report_ordinary_evidence(fn ->
+        in_org(event.org_id, fn ->
+          assert %{rows: [[nil]]} =
+                   Repo.query!("SELECT last_error_code FROM outbox_events FOR UPDATE", [],
+                     timeout: 2_000
+                   )
+        end)
+      end)
+
+      session = watch_worker_phases(job.id)
+      :ok = stop_supervised(Oban)
+
+      try do
+        config = Application.fetch_env!(:ticketing, Oban)
+        start_supervised!({Oban, Keyword.merge(config, queues: [integrations: 1])})
+
+        assert_receive {:fetch_commit, fetched}, 3_000
+        assert_receive {:job_start, pid}, 3_000
+        assert_receive {:in_transaction, ^pid}, 3_000
+
+        assert_receive {:trace_ts, ^pid, :return_from, {Executor, :start_timeout, 1},
+                        %{timer: timer}, timer_set},
+                       3_000
+
+        assert timer
+        assert_receive {:trace_ts, ^pid, :exit, %Oban.TimeoutError{}, stopped}, 52_000
+        assert_receive {:ack_entry, ack}, 5_000
+        assert elapsed_ms(fetched, timer_set) in 0..5_000
+        # The configured timer fires at 50 seconds. Process exit is observed separately.
+        assert elapsed_ms(timer_set, stopped) in 49_990..55_000
+        assert elapsed_ms(stopped, ack) in 0..5_000
+        assert elapsed_ms(fetched, ack) in 0..60_000
+        assert_receive {:job_finished, :failure}, 3_000
+        assert %Job{state: "retryable"} = Repo.get!(Job, job.id)
+        assert event_state(event)["last_error_code"] == nil
+        assert_cleared_context()
+      after
+        :trace.session_destroy(session)
+        :ok = stop_supervised(Oban)
+        Sandbox.mode(Repo, :manual)
+      end
+    end
+
+    test "a raised read fault reaches generated logs and Oban telemetry as a bounded error", %{
+      input: input
+    } do
+      unboxed(fn ->
+        {event, job} = enqueue_and_fetch(input)
+        observe_exceptions()
+        enable_fault_tracer()
+        marker = "synthetic-secret-PII-event-body-permission-snapshot"
+
+        Process.put({FaultTracer, :fault}, fn -> raise marker end)
+
+        {%{state: :failure, stacktrace: []}, log} = with_log(fn -> execute(job) end)
+        assert log =~ "ERR_INTERNAL"
+        refute log =~ marker
+        refute log =~ "FaultTracer"
+        assert_received {:oban_exception, %{error: error, stacktrace: [], state: :failure}}
+        assert Exception.message(error) =~ "ERR_INTERNAL"
+        refute inspect(error, limit: :infinity) =~ marker
+        assert event_state(event)["state"] == "pending"
+        assert_cleared_context()
+      end)
+    end
+
+    test "the generated final-error failure logs and reraises only the safe classification", %{
+      input: input
+    } do
+      unboxed(fn ->
+        {event, job} = enqueue_and_fetch(input)
+        observe_exceptions()
+        marker = "synthetic-private-business-record"
+
+        in_org(input.org, fn ->
+          Repo.query!("UPDATE outbox_events SET request_id = $1", [marker])
+        end)
+
+        {%{state: :exhausted, stacktrace: []}, log} =
+          with_log(fn -> execute(%{job | attempt: 7}) end)
+
+        assert log =~ "Error handler failed"
+        assert log =~ "ERR_INTERNAL"
+        refute log =~ marker
+        refute log =~ "delivery_entry.ex:"
+        assert_received {:oban_exception, %{error: error, stacktrace: [], state: :discard}}
+        assert Exception.message(error) =~ "ERR_INTERNAL"
+        refute inspect(error, limit: :infinity) =~ marker
+        assert event_state(event)["state"] == "pending"
+        assert_cleared_context()
+      end)
+    end
+  end
+
+  defp assert_generated_cancellation(input, final_read) do
+    unboxed(fn ->
+      {event, inserted} = enqueue_job(input)
+      report_ordinary_evidence()
+
+      prepare_final_lookup(input.org, final_read)
+      before = event_state(event)
+      {1, _} = Repo.update_all(from(row in Job, where: row.id == ^inserted.id), set: [attempt: 6])
+      job = fetch_job(input.org)
+      assert job.attempt == 7
+
+      {finished, _log} =
+        with_log(fn -> Oban.config() |> Executor.new(job) |> Executor.call() end)
+
+      assert finished.result == {:cancel, :trigger_no_longer_applies}
+      assert %Job{state: "cancelled", errors: [stored]} = Repo.get!(Job, job.id)
+      assert stored["request_id"] == event.request_id
+      assert event_state(event) == before
+      assert_cleared_context()
+    end)
+  end
+
+  defp prepare_final_lookup(org, :missing),
+    do: in_org(org, fn -> Repo.query!("DELETE FROM outbox_events") end)
+
+  defp prepare_final_lookup(_org, :stale), do: :ok
+
+  defp assert_worker_phases(input, worker_case) do
+    unboxed(fn ->
+      Sandbox.mode(Repo, {:shared, self()})
+      {_event, job} = enqueue_job(input)
+      report_ordinary_evidence()
+
+      if worker_case == :missing_worker do
+        Repo.update_all(from(row in Job, where: row.id == ^job.id),
+          set: [worker: "Ticketing.Outbox.Jobs.MissingWorker"]
+        )
+      end
+
+      session = watch_worker_phases(job.id)
+      :ok = stop_supervised(Oban)
+
+      try do
+        config = Application.fetch_env!(:ticketing, Oban)
+        start_supervised!({Oban, Keyword.merge(config, queues: [integrations: 1])})
+        assert_receive {:fetch_commit, fetched}, 3_000
+        assert_receive {:job_start, pid}, 3_000
+
+        assert_receive {:trace_ts, ^pid, :return_from, {Executor, :start_timeout, 1}, timeout,
+                        timer_set},
+                       3_000
+
+        assert_receive {:trace_ts, ^pid, :return_from, {Executor, :cancel_timeout, 1}, finished,
+                        timer_cancelled},
+                       3_000
+
+        assert_receive {:ack_entry, ack}, 3_000
+        assert elapsed_ms(fetched, ack) in 0..60_000
+        assert finished.state == :failure
+
+        case worker_case do
+          :generated ->
+            assert timeout.timer != nil
+            assert elapsed_ms(fetched, timer_set) in 0..5_000
+            assert elapsed_ms(timer_set, timer_cancelled) in 0..50_000
+            assert elapsed_ms(timer_cancelled, ack) in 0..5_000
+
+          :missing_worker ->
+            assert timeout.timer == nil
+        end
+
+        assert_receive {:job_finished, :failure}, 3_000
+        assert %Job{state: "retryable"} = Repo.get!(Job, job.id)
+      after
+        :trace.session_destroy(session)
+        :ok = stop_supervised(Oban)
+        Sandbox.mode(Repo, :manual)
+      end
+    end)
+  end
+
+  defp report_ordinary_evidence(check \\ fn -> :ok end) do
+    original = Application.fetch_env!(:ticketing, SanitizingObanEngine)
+
+    Application.put_env(
+      :ticketing,
+      SanitizingObanEngine,
+      put_in(original, [Oban, :read_evidence], fn _, _ ->
+        check.()
+        {:ok, :ordinary, %{code: "ERR_UNAVAILABLE", retryable: true}}
+      end)
+    )
+
+    on_exit(fn -> Application.put_env(:ticketing, SanitizingObanEngine, original) end)
+  end
+
+  defp watch_worker_phases(job_id) do
+    session = :trace.session_create(:outbox_delivery_phases, self(), [])
+    match = [{:_, [], [{:return_trace}]}]
+    :trace.function(session, {Executor, :start_timeout, 1}, match, [:local])
+    :trace.function(session, {Executor, :cancel_timeout, 1}, match, [:local])
+
+    handler = {__MODULE__, make_ref()}
+
+    :ok =
+      :telemetry.attach_many(
+        handler,
+        [
+          [:oban, :engine, :fetch_jobs, :stop],
+          [:oban, :job, :start],
+          [:oban, :engine, :error_job, :start],
+          [:oban, :job, :exception]
+        ],
+        &__MODULE__.observe_phase/4,
+        {self(), job_id, session}
+      )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+    session
+  end
+
+  def observe_phase(
+        [:oban, :engine, :fetch_jobs, :stop],
+        %{monotonic_time: at},
+        %{jobs: jobs},
+        {owner, job_id, _}
+      ) do
+    if Enum.any?(jobs, &(&1.id == job_id)), do: send(owner, {:fetch_commit, at})
+  end
+
+  def observe_phase([:oban, :job, :start], _, %{id: job_id}, {owner, job_id, session}) do
+    :trace.process(session, self(), true, [:call, :procs, :monotonic_timestamp])
+    send(owner, {:job_start, self()})
+  end
+
+  def observe_phase(
+        [:oban, :engine, :error_job, :start],
+        %{monotonic_time: at},
+        %{job: %{id: job_id}},
+        {owner, job_id, _}
+      ),
+      do: send(owner, {:ack_entry, at})
+
+  def observe_phase(
+        [:oban, :job, :exception],
+        _,
+        %{id: job_id, state: state},
+        {owner, job_id, _}
+      ),
+      do: send(owner, {:job_finished, state})
+
+  def observe_phase(_, _, _, _), do: :ok
+
+  defp elapsed_ms(first, last), do: System.convert_time_unit(last - first, :native, :millisecond)
+
+  defp enable_fault_tracer do
+    original = Application.get_env(:ash, :tracer)
+    Application.put_env(:ash, :tracer, FaultTracer)
+
+    on_exit(fn ->
+      if original,
+        do: Application.put_env(:ash, :tracer, original),
+        else: Application.delete_env(:ash, :tracer)
+    end)
+  end
+
+  defp enqueue_and_fetch(input) do
+    {event, _job} = enqueue_job(input)
+    {event, fetch_job(input.org)}
+  end
+
+  defp enqueue_job(input) do
+    assert {:ok, event} =
+             Outbox.enqueue(input.descriptor, input.context, input.payload,
+               tenant: input.org,
+               actor: %{org_id: input.org}
+             )
+
+    assert %Job{} =
+             job =
+             Repo.one(
+               from row in Job,
+                 where: fragment("?->>'tenant' = ?", row.args, ^event.org_id)
+             )
+
+    {event, job}
+  end
+
+  defp fetch_job(org) do
+    conf = Oban.config()
+    assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 10)
+    assert {:ok, {_, jobs}} = Engine.fetch_jobs(conf, meta, %{})
+    assert %Job{} = job = Enum.find(jobs, &(&1.args["tenant"] == org))
+    job
+  end
+
+  defp seed_history(_event, _job, :never_claimed), do: :ok
+
+  defp seed_history(event, _job, :released_to_pending) do
+    in_org(event.org_id, fn ->
+      Repo.query!("""
+      UPDATE outbox_events
+      SET claim_generation = 1, attempt_count = 1,
+          retry_released_at_utc = now(), retry_not_before_utc = now() + interval '15 seconds'
+      """)
+    end)
+  end
+
+  defp seed_history(event, job, history) do
+    lease_delta = if history == :live_lease, do: 120, else: -1
+
+    in_org(event.org_id, fn ->
+      Repo.query!(
+        """
+        UPDATE outbox_events
+        SET state = 'claimed', claim_generation = 1, attempt_count = 1,
+            claim_job_id = $1, claim_job_attempt = $2, claim_job_attempted_at_utc = $3,
+            claim_execution_token = $4, claimed_at_utc = now() - interval '10 seconds',
+            lease_expires_at_utc = now() + $5 * interval '1 second'
+        """,
+        [
+          job.id,
+          job.attempt,
+          DateTime.to_naive(job.attempted_at),
+          Ecto.UUID.dump!(job.meta["execution_token"]),
+          lease_delta
+        ]
+      )
+    end)
+  end
+
+  defp execute(job), do: Oban.config() |> Executor.new(job, ack: false) |> Executor.call()
+
+  defp copy_event(event, other) do
+    envelope = Map.put(Map.from_struct(event), :request_id, other.context["request_id"])
+
+    assert {:ok, _} =
+             Ash.create(OutboxEvent, %{envelope: envelope},
+               action: :persist_pending,
+               actor: %{org_id: other.org},
+               tenant: other.org,
+               authorize?: true,
+               context: %{private: %{outbox_interaction?: true}}
+             )
+  end
+
+  defp event_state(event) do
+    in_org(event.org_id, fn ->
+      case Repo.query!("SELECT to_jsonb(outbox_events) FROM outbox_events").rows do
+        [[row]] -> row
+        [] -> nil
+      end
+    end)
+  end
+
+  defp assert_cleared_context do
+    assert %{rows: [[nil, 0]]} =
+             Repo.query!("""
+             SELECT NULLIF(current_setting('app.current_org_id', true), ''),
+                    (SELECT count(*) FROM outbox_events)
+             """)
+  end
+
+  defp observe_queries do
+    attach([:ticketing, :repo, :query], &__MODULE__.observe_query/4)
+  end
+
+  defp observe_exceptions do
+    attach([:oban, :job, :exception], &__MODULE__.observe_exception/4)
+  end
+
+  defp attach(event, handler) do
+    id = {__MODULE__, make_ref()}
+    :ok = :telemetry.attach(id, event, handler, self())
+    on_exit(fn -> :telemetry.detach(id) end)
+  end
+
+  def observe_query(_, _, %{query: query, params: params}, owner) when owner == self() do
+    cond do
+      String.contains?(query, "set_config('app.current_org_id'") ->
+        send(owner, {:delivery_query, :tenant, params})
+
+      String.contains?(query, ~s(FROM "outbox_events")) ->
+        send(owner, {:delivery_query, :event, params})
+
+      true ->
+        :ok
+    end
+  end
+
+  def observe_query(_, _, _, _), do: :ok
+
+  def observe_exception(_, _, meta, owner) when owner == self(),
+    do: send(owner, {:oban_exception, meta})
+
+  def observe_exception(_, _, _, _), do: :ok
+
+  defp unboxed(fun), do: Sandbox.unboxed_run(Repo, fun)
+
+  defp in_org(org, fun) do
+    assert {:ok, result} =
+             Repo.transaction(fn ->
+               TenantContext.put_current_org!(org)
+               fun.()
+             end)
+
+    result
+  end
+
+  defp cleanup(org) do
+    unboxed(fn ->
+      in_org(org, fn ->
+        Repo.delete_all(from job in Job, where: fragment("?->>'tenant' = ?", job.args, ^org))
+        Repo.query!("DELETE FROM outbox_events")
+        Repo.query!("DELETE FROM outbox_dedupe_keys")
+        Repo.query!("DELETE FROM outbox_stream_cursors")
+      end)
+    end)
+  end
+end

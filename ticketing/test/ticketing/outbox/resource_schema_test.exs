@@ -46,9 +46,9 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
     end
 
     assert [%{name: :persist_pending, type: :create, public?: false, accept: []}] =
-             Ash.Resource.Info.actions(OutboxEvent)
+             Enum.filter(Ash.Resource.Info.actions(OutboxEvent), &(&1.type == :create))
 
-    for resource <- [OutboxDedupeKey, OutboxStreamCursor],
+    for resource <- [OutboxEvent, OutboxDedupeKey, OutboxStreamCursor],
         action <- Ash.Resource.Info.actions(resource) do
       refute action.public?
     end

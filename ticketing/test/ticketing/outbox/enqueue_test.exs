@@ -5,11 +5,15 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Oban.{Engine, Job}
+  alias Oban.Engines.Basic
   alias Ticketing.Outbox
-  alias Ticketing.Outbox.{EventDescriptor, GeneratedEnqueueFixture, JobKeyring, OutboxEvent}
+  alias Ticketing.Outbox.{EnqueueFixture, JobKeyring, OutboxEvent}
+  alias Ticketing.Outbox.Jobs.DeliverEventWorker
   alias Ticketing.Outbox.SanitizingObanEngine, as: QueueEngine
   alias Ticketing.Platform.TenantContext
   alias Ticketing.Repo
+
+  @unique [period: :infinity, states: :incomplete, fields: [:args, :queue, :worker]]
 
   setup tags do
     unless tags[:committed], do: :ok = Sandbox.checkout(Repo)
@@ -18,50 +22,12 @@ defmodule Ticketing.Outbox.EnqueueTest do
     config = Application.fetch_env!(:ticketing, Oban)
     options = Keyword.merge(config, prefix: prefix, peer: false, stager: false)
     start_supervised!({Oban, options})
-    install_trigger(GeneratedEnqueueFixture.trigger())
 
     if tags[:temp_queue] do
       Repo.query!("CREATE TEMP TABLE oban_jobs (LIKE public.oban_jobs INCLUDING ALL)")
     end
 
-    org = Ash.UUIDv7.generate()
-
-    contents =
-      File.read!(
-        Application.app_dir(:ticketing, "priv/authority/EVT-1/EVT-1_Contract_v3.0.0.json")
-      )
-
-    registry = Jason.decode!(contents)
-    type = "ticketing.event.published.v1"
-    entry = registry["event_types"][type]
-
-    {:ok, descriptor} =
-      EventDescriptor.register(
-        %{
-          event_type: type,
-          registry_source: entry["schema_governance"]["source"],
-          topic: entry["topic"],
-          required_data_keys: entry["required_data_keys"],
-          dedupe_key_fields: entry["idempotency"]["dedupe_key"],
-          dedupe_window_seconds: entry["idempotency"]["dedupe_window_days"] * 86_400,
-          ordering_key_fields: entry["ordering"]["key"] || entry["ordering"]["ordering_key"],
-          ordering_mode: :monotonic
-        },
-        registry
-      )
-
-    context = %{
-      "org_id" => org,
-      "trace_id" => Ash.UUIDv7.generate(),
-      "request_id" => Ash.UUIDv7.generate(),
-      "registry_version_sha" => :crypto.hash(:sha256, contents) |> Base.encode16(case: :lower),
-      "source" => "/test/outbox",
-      "event_time_utc" => DateTime.utc_now()
-    }
-
-    payload = Map.new(descriptor.required_data_keys, &{&1, "fixture"})
-
-    %{org: org, descriptor: descriptor, context: context, payload: payload, prefix: prefix}
+    Map.put(EnqueueFixture.input(), :prefix, prefix)
   end
 
   @tag :committed
@@ -108,7 +74,7 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
       assert [job] = jobs(input)
       assert job.args == expected_args(event)
-      assert job.worker == inspect(GeneratedEnqueueFixture.Worker)
+      assert job.worker == inspect(DeliverEventWorker)
       assert_binding(job, event)
       assert [job.id] == separately_claimable_jobs(input.org)
     end)
@@ -254,7 +220,7 @@ defmodule Ticketing.Outbox.EnqueueTest do
             Repo.insert!(%Job{
               args: expected_args(event),
               queue: "integrations",
-              worker: inspect(GeneratedEnqueueFixture.Worker),
+              worker: inspect(DeliverEventWorker),
               meta: %{"request_binding" => %{"request_id" => "older-request"}}
             })
 
@@ -273,6 +239,148 @@ defmodule Ticketing.Outbox.EnqueueTest do
       refute_received :unexpected_signing
     end)
   end
+
+  test "Basic advisory-lock contention with the generated job rolls back all four writes",
+       input do
+    owner = self()
+    reject_signing_attempts()
+
+    install_metadata_reader(fn event ->
+      changeset =
+        AshOban.build_trigger(event, :deliver_event,
+          tenant: event.org_id,
+          action_arguments: %{
+            ticketing_payload: %{
+              version: 1,
+              args: %{org_id: event.org_id, outbox_event_id: event.outbox_event_id}
+            }
+          },
+          unique: @unique
+        )
+
+      id = {__MODULE__, make_ref()}
+      :ok = :telemetry.attach(id, [:ticketing, :repo, :query], &__MODULE__.observe_lock/4, owner)
+
+      try do
+        on_separate_connection(fn ->
+          assert {:error, :probe} =
+                   Repo.transaction(fn ->
+                     assert {:ok, %Job{id: id}} = Basic.insert_job(Oban.config(), changeset, [])
+                     assert is_integer(id)
+                     Repo.rollback(:probe)
+                   end)
+        end)
+
+        assert_received {:lock_key, lock_key}
+
+        task =
+          Task.async(fn ->
+            unboxed(fn ->
+              Repo.transaction(fn ->
+                assert %{rows: [[true]]} =
+                         Repo.query!("SELECT pg_try_advisory_xact_lock($1)", [lock_key])
+
+                send(owner, :lock_held)
+                receive do: (:release -> :ok)
+              end)
+            end)
+          end)
+
+        send(owner, {:holder, task})
+        assert_receive :lock_held, 1_000
+        %{}
+      after
+        :telemetry.detach(id)
+      end
+    end)
+
+    try do
+      assert_failed_enqueue(input)
+      refute_received :unexpected_signing
+    after
+      assert_received {:holder, task}
+      send(task.pid, :release)
+      assert {:ok, :ok} = Task.await(task)
+    end
+  end
+
+  @tag :temp_queue
+  test "a first-deployment queue receives only the v1 reference envelope", input do
+    assert Repo.all(Job, prefix: input.prefix) == []
+    assert {:ok, event} = enqueue(input)
+
+    assert [job] = jobs(input)
+    assert job.args == expected_args(event)
+    assert byte_size(Jason.encode!(job.args)) <= 2_048
+    assert job.max_attempts == 7
+    assert job.tags == []
+    assert job.errors == []
+    assert_binding(job, event)
+  end
+
+  test "the real trigger protects reserved arguments and fresh binding metadata", input do
+    assert {:ok, event} = enqueue(input)
+    [existing] = jobs(input)
+
+    reserved = %{
+      actor: "raw-actor",
+      metadata: "raw-metadata",
+      primary_key: "bad-key",
+      tenant: "wrong-tenant",
+      action_arguments: "bad-payload"
+    }
+
+    options = [
+      args: reserved,
+      tenant: event.org_id,
+      action_arguments: expected_args(event)["action_arguments"],
+      meta: %{"execution_token" => "forged", "request_binding" => "forged"},
+      tags: ["synthetic-personal-data"],
+      unique: @unique
+    ]
+
+    # Use a fresh reference so the engine must actually insert and sign.
+    fresh_event = %{event | outbox_event_id: Ash.UUIDv7.generate()}
+
+    options =
+      Keyword.put(options, :action_arguments, expected_args(fresh_event)["action_arguments"])
+
+    changeset = AshOban.build_trigger(fresh_event, :deliver_event, options)
+    assert {:error, :unbound_job} = QueueEngine.insert_job(Oban.config(), changeset, [])
+
+    binding = %{
+      org_id: event.org_id,
+      event_id: fresh_event.outbox_event_id,
+      request_id: event.request_id
+    }
+
+    assert {:error, :unbound_job} =
+             QueueEngine.with_insertion_context(
+               %{binding | event_id: event.outbox_event_id},
+               fn ->
+                 QueueEngine.insert_job(Oban.config(), changeset, [])
+               end
+             )
+
+    assert [^existing] = jobs(input)
+
+    assert %Job{id: id} =
+             inserted =
+             QueueEngine.with_insertion_context(binding, fn ->
+               AshOban.run_trigger(fresh_event, :deliver_event, options)
+             end)
+
+    assert id != existing.id
+    assert inserted.args == expected_args(fresh_event)
+    assert inserted.tags == []
+    assert Map.keys(inserted.meta) == ["request_binding"]
+    assert_binding(inserted, fresh_event)
+  end
+
+  def observe_lock(_, _, %{query: "SELECT pg_try_advisory_xact_lock($1)", params: [key]}, owner),
+    do: send(owner, {:lock_key, key})
+
+  def observe_lock(_, _, _, _), do: :ok
 
   test "cross-tenant requests fail closed before persistence", input do
     assert {:error, :ERR_NOT_FOUND} =
@@ -422,7 +530,8 @@ defmodule Ticketing.Outbox.EnqueueTest do
   end
 
   defp install_metadata_reader(reader) do
-    install_trigger(%{GeneratedEnqueueFixture.trigger() | read_metadata: reader})
+    trigger = AshOban.Info.oban_trigger(OutboxEvent, :deliver_event)
+    install_trigger(%{trigger | read_metadata: reader})
   end
 
   defp on_separate_connection(fun) do
