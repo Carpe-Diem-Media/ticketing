@@ -146,7 +146,11 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
   defp read_session(_actor, _opts), do: session_failure()
 
   defp read_role(actor, role, opts) when is_binary(role) and role != "" do
-    proof(Identity.read_active_role_assignment(actor.user_id, role, opts), "ERR_FORBIDDEN")
+    if String.valid?(role) and String.trim(role) != "" do
+      proof(Identity.read_active_role_assignment(actor.user_id, role, opts), "ERR_FORBIDDEN")
+    else
+      failure("ERR_FORBIDDEN")
+    end
   end
 
   defp read_role(_actor, _role, _opts), do: failure("ERR_FORBIDDEN")
@@ -237,6 +241,7 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
 
   # AshPostgres normalizes Postgrex exceptions through Splode, which keeps the
   # driver header but discards the original exception. Never return its text.
+  # TODO(TICK-99 owner decision): resolve whether header parsing is authorized.
   defp classify(%UnknownError{error: message}) when is_binary(message) do
     driver_header = ~r/\A\*\* \(Postgrex\.Error\) \S+ ([0-9A-Z]{5}) \([a-z_]+\) ([^\n]*)/
 
@@ -250,7 +255,7 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
     classify_sqlstate(code, reason)
   end
 
-  defp classify(%Ash.Error.Invalid.Unavailable{reason: "canceling statement due to lock timeout"}) do
+  defp classify(%Ash.Error.Invalid.Unavailable{}) do
     {"ERR_TIMEOUT", nil}
   end
 
@@ -263,14 +268,6 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
   end
 
   defp classify_sqlstate("25P04", _reason), do: {"ERR_TIMEOUT", nil}
-
-  defp classify_sqlstate("57014", "canceling statement due to statement timeout") do
-    {"ERR_TIMEOUT", nil}
-  end
-
-  defp classify_sqlstate("55P03", "canceling statement due to lock timeout") do
-    {"ERR_TIMEOUT", nil}
-  end
 
   defp classify_sqlstate(_code, _reason), do: nil
 

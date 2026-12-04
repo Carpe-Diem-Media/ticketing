@@ -120,6 +120,17 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     assert [] == stored_pairs(Repo, incapable.org_id)
   end
 
+  test "malformed role selectors are forbidden without writing a policy" do
+    fixture = seed_identity!()
+
+    for role <- [" ", "\t\n", "", nil, 123] do
+      assert {:error, %{code: "ERR_FORBIDDEN", subcode: nil}} =
+               set_policy(fixture, 10, 20, %{active_role: role})
+
+      assert [] == stored_pairs(Repo, fixture.org_id)
+    end
+  end
+
   test "only the domain entry point can invoke the policy setter, even with a real organizer actor" do
     fixture = seed_identity!()
     actor = fixture.actor
@@ -343,7 +354,33 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     assert [{fixture.org_id, 50, 60}] == stored_pairs(Repo, fixture.org_id)
   end
 
-  test "a confirmed statement timeout leaves the previous pair intact" do
+  test "a lock timeout leaves the previous pair intact" do
+    fixture = seed_identity!()
+    assert_pair(fixture, 10, 20)
+    start_runtime_repo!(@runtime_one)
+
+    assert {:ok, :checked} =
+             Repo.transaction(fn ->
+               TenantContext.put_current_org!(fixture.org_id)
+
+               assert %{num_rows: 1} =
+                        Repo.query!("SELECT org_id FROM occurrence_admission_policies FOR UPDATE")
+
+               setter =
+                 Task.async(fn ->
+                   Repo.put_dynamic_repo(@runtime_one)
+                   Repo.query!("SET lock_timeout TO '200ms'")
+                   set_policy(fixture, 30, 40)
+                 end)
+
+               assert {:error, %{code: "ERR_TIMEOUT", subcode: nil}} = Task.await(setter)
+               :checked
+             end)
+
+    assert [{fixture.org_id, 10, 20}] == stored_pairs(Repo, fixture.org_id)
+  end
+
+  test "an unconfirmed statement cancellation leaves the previous pair intact" do
     fixture = seed_identity!()
     assert_pair(fixture, 10, 20)
     start_runtime_repo!(@runtime_one)
@@ -362,7 +399,7 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
                    set_policy(fixture, 30, 40)
                  end)
 
-               assert {:error, %{code: "ERR_TIMEOUT", subcode: nil}} = Task.await(setter)
+               assert {:error, %{code: "ERR_INTERNAL", subcode: nil}} = Task.await(setter)
                :checked
              end)
 
