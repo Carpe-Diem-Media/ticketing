@@ -393,7 +393,13 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       sign: signer,
       verify: verifier,
       read_evidence: fn _, _ ->
-        if :atomics.compare_exchange(observed, 1, 0, 1) == :ok, do: send(owner, :reading)
+        if :atomics.compare_exchange(observed, 1, 0, 1) == :ok do
+          # Stop after the executor's evidence lookup releases its checkout.
+          # Killing it mid-query can race Sandbox checkout cleanup.
+          send(owner, {:reading, System.monotonic_time(:millisecond)})
+          receive do: (:finish_evidence -> :ok)
+        end
+
         :unknown
       end
     })
@@ -403,18 +409,21 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       {:error, :unknown}
     end)
 
-    attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
+    attach_ack(fn outcome ->
+      send(owner, {:ack, self(), outcome, System.monotonic_time(:millisecond)})
+    end)
+
     start_queue()
     assert {:ok, inserted} = insert_bound(conf)
     assert_receive {:performing, worker, execution}, 2_000
-    assert_receive :reading, 2_000
+    assert_receive {:reading, reading_at}, 2_000
     deadline = :atomics.get(execution.meta.ack_deadline, 1)
-    assert (deadline - System.monotonic_time(:millisecond)) in 29_000..30_000
+    assert (deadline - reading_at) in 29_000..30_000
 
     Process.exit(worker, :kill)
-    assert_receive {:ack, detached, :unconfirmed}, 31_500
+    assert_receive {:ack, detached, :unconfirmed, acknowledged_at}, 31_500
     refute detached == worker
-    assert abs(System.monotonic_time(:millisecond) - deadline) < 1_000
+    assert abs(acknowledged_at - deadline) < 1_000
     assert %{state: "executing", errors: [], attempt: 1} = Repo.get!(Job, inserted.id)
     refute_receive {:performing, _, _}, 50
     :ok = stop_supervised(conf.name)

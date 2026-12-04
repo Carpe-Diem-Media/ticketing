@@ -169,41 +169,77 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         ]
 
         jobs =
-          Enum.map(malformed, fn args ->
-            %Job{}
-            |> Ecto.Changeset.change(%{queue: first.queue, worker: first.worker, args: args})
-            |> Repo.insert!()
-          end)
+          for worker <- [first.worker, "Elixir." <> first.worker], args <- malformed do
+            insert_job_fixture(first, worker, args, %{})
+          end
 
-        scalar = List.last(jobs)
+        for scalar <- Enum.take_every(Enum.drop(jobs, 3), 4) do
+          Repo.query!(
+            "UPDATE oban_jobs SET args = to_jsonb($1::text) WHERE id = $2",
+            ["synthetic-sensitive-outer-scalar", scalar.id]
+          )
+        end
 
-        Repo.query!(
-          "UPDATE oban_jobs SET args = to_jsonb($1::text) WHERE id = $2",
-          ["synthetic-sensitive-outer-scalar", scalar.id]
+        track_malformed_dispatch(jobs)
+        assert [%Job{id: valid_id}] = capture_dispatch()
+        assert valid_id == first.id
+
+        for _ <- jobs do
+          assert_receive {:rejected_dispatch, 1, metadata}
+          assert metadata == %{outcome: :invalid_delivery_args}
+        end
+      end)
+    end
+
+    test "malformed dispatch uses only a verified request binding", %{input: input} do
+      other = EnqueueFixture.input()
+      on_exit(fn -> cleanup(other.org) end)
+
+      unboxed(fn ->
+        {event, signed} = enqueue_job(input)
+        {_other_event, forged} = enqueue_job(other)
+        args = %{signed.args | "action_arguments" => ["synthetic-sensitive-signed-input"]}
+
+        forged_meta =
+          put_in(forged.meta, ["request_binding", "request_id"], Ash.UUIDv7.generate())
+
+        unsigned = insert_job_fixture(signed, signed.worker, args, %{})
+        copied = insert_job_fixture(signed, signed.worker, args, signed.meta)
+
+        Repo.update_all(from(job in Job, where: job.id == ^signed.id), set: [args: args])
+
+        Repo.update_all(from(job in Job, where: job.id == ^forged.id),
+          set: [
+            args: %{forged.args | "action_arguments" => args["action_arguments"]},
+            meta: forged_meta
+          ]
         )
 
-        ids = for job <- jobs, do: job.id
-        on_exit(fn -> remove_fixture_jobs(ids) end)
-        observe_malformed_dispatch(ids)
+        unbound = [unsigned, forged, copied]
+        jobs = [signed | unbound]
+        track_malformed_dispatch(jobs)
+        observe_queries()
+        assert capture_dispatch() == []
+        refute_received {:delivery_query, _, _}
 
-        {%{jobs: fetched}, logs} =
-          with_log(fn ->
-            conf = Oban.config()
-            assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 10)
-            assert {:ok, {_, fetched}} = Engine.fetch_jobs(conf, meta, %{})
+        request_id = event.request_id
 
-            for job <- fetched do
-              conf |> Executor.new(job, ack: false) |> Executor.call()
-            end
+        assert_received {:rejected_dispatch, 1, %{request_id: ^request_id} = verified}
+        assert verified == %{outcome: :invalid_delivery_args, request_id: request_id}
 
-            %{jobs: fetched}
-          end)
+        for _ <- unbound do
+          assert_receive {:rejected_dispatch, 1, metadata}
+          assert metadata == %{outcome: :invalid_delivery_args}
+        end
 
-        refute logs =~ "synthetic-sensitive-"
-        refute_received {:unsafe_dispatch, _event}
-        assert [%Job{id: valid_id}] = fetched
-        assert valid_id == first.id
-        assert_received {:rejected_dispatch_count, 4}
+        refute_received {:rejected_dispatch, _, _}
+        ids = Enum.map(jobs, & &1.id)
+
+        assert Repo.all(
+                 from job in Job,
+                   where: job.id in ^ids,
+                   select: {job.state, job.attempt, job.errors}
+               ) == List.duplicate({"executing", 1, []}, 4)
       end)
     end
 
@@ -321,6 +357,7 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       end)
 
       session = watch_worker_phases(job.id)
+      timer_server = watch_timeout_signal(session)
       :ok = stop_supervised(Oban)
 
       try do
@@ -336,7 +373,15 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
                        3_000
 
         assert timer
-        timer_server = watch_timeout_signal(session, pid)
+
+        assert_receive {:trace_ts, ^timer_server, :call,
+                        {:erlang, :start_timer,
+                         [
+                           timeout_at,
+                           ^timer_server,
+                           {:apply_once, {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}},
+                           [abs: true]
+                         ]}, _installed_at}
 
         assert_receive {:trace_ts, ^timer_server, :call,
                         {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}, signal_at},
@@ -345,7 +390,11 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert_receive {:trace_ts, ^pid, :exit, %Oban.TimeoutError{}, stopped}, 5_000
         assert_receive {:ack_entry, ack}, 5_000
         assert elapsed_ms(fetched, timer_set) in 0..5_000
-        assert elapsed_ms(timer_set, signal_at) >= 49_990
+        # OTP uses an absolute millisecond deadline based on its rounded start
+        # time. Compare the signal on that same clock without adding slack.
+        armed_at = timeout_at - 50_000
+        signal_ms = System.convert_time_unit(signal_at, :native, :millisecond)
+        assert (signal_ms - armed_at) in 49_990..50_000
         assert signal_at <= stopped and stopped <= ack
         assert ack - signal_at <= System.convert_time_unit(5, :second, :native)
         assert ack - fetched <= System.convert_time_unit(60, :second, :native)
@@ -526,13 +575,15 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     on_exit(fn -> Application.put_env(:ticketing, SanitizingObanEngine, original) end)
   end
 
-  defp watch_timeout_signal(session, worker) do
+  defp watch_timeout_signal(session) do
+    assert :ok = :timer.start()
     server = Process.whereis(:timer_server)
     assert is_pid(server)
 
-    # Trace the timer server sending the exit signal, separately from worker exit.
-    match = [{[worker, :_], [], []}]
-    assert :trace.function(session, {:erlang, :exit, 2}, match, []) == 1
+    # Capture the installed deadline and the exit signal from the timer server.
+    schedule_match = [{[:_, :_, {:apply_once, {:erlang, :exit, [:_, :_]}}, [abs: true]], [], []}]
+    assert :trace.function(session, {:erlang, :start_timer, 4}, schedule_match, []) == 1
+    assert :trace.function(session, {:erlang, :exit, 2}, true, []) == 1
     assert :trace.process(session, server, true, [:call, :monotonic_timestamp]) == 1
     server
   end
@@ -708,6 +759,35 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     attach([:ticketing, :repo, :query], &__MODULE__.observe_query/4)
   end
 
+  defp insert_job_fixture(template, worker, args, meta) do
+    Repo.insert!(%Job{queue: template.queue, worker: worker, args: args, meta: meta})
+  end
+
+  defp track_malformed_dispatch(jobs) do
+    ids = Enum.map(jobs, & &1.id)
+    on_exit(fn -> remove_fixture_jobs(ids) end)
+    observe_malformed_dispatch(ids)
+  end
+
+  defp capture_dispatch do
+    {fetched, logs} =
+      with_log(fn ->
+        conf = Oban.config()
+        assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 10)
+        assert {:ok, {_, jobs}} = Engine.fetch_jobs(conf, meta, %{})
+
+        for job <- jobs do
+          conf |> Executor.new(job, ack: false) |> Executor.call()
+        end
+
+        jobs
+      end)
+
+    refute logs =~ "synthetic-sensitive-"
+    refute_received {:unsafe_dispatch, _event}
+    fetched
+  end
+
   defp remove_fixture_jobs(ids) do
     unboxed(fn -> Repo.delete_all(from job in Job, where: job.id in ^ids) end)
   end
@@ -731,11 +811,11 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
   def observe_dispatch(
         [:ticketing, :outbox, :queue_dispatch],
         %{count: count},
-        %{outcome: :invalid_delivery_args},
+        %{outcome: :invalid_delivery_args} = metadata,
         {owner, _ids}
       )
       when owner == self(),
-      do: send(owner, {:rejected_dispatch_count, count})
+      do: send(owner, {:rejected_dispatch, count, metadata})
 
   def observe_dispatch(event, _, metadata, {owner, ids}) when owner == self() do
     encoded = :erlang.term_to_binary(metadata)

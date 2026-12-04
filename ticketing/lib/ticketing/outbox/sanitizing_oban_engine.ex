@@ -28,7 +28,8 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   alias Ticketing.Outbox.{DeliveryBackoff, EventDescriptor, JobKeyring}
   alias Ticketing.Outbox.Jobs.DeliverEventWorker
 
-  @delivery_worker inspect(DeliverEventWorker)
+  # Oban.Worker.from_string/1 accepts the alias with or without its Elixir prefix.
+  @delivery_workers [inspect(DeliverEventWorker), Atom.to_string(DeliverEventWorker)]
   @claim_fields List.delete(Job.__schema__(:fields), :args)
   @ack_budget 30_000
   @err_categories %{
@@ -103,9 +104,8 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       |> select_merge([job], %{
         args:
           fragment(
-            "CASE WHEN ? = ? AND jsonb_typeof(?) IS DISTINCT FROM 'object' THEN NULL ELSE ? END",
-            job.worker,
-            ^@delivery_worker,
+            "CASE WHEN ? AND jsonb_typeof(?) IS DISTINCT FROM 'object' THEN NULL ELSE ? END",
+            job.worker in ^@delivery_workers,
             job.args,
             job.args
           )
@@ -125,7 +125,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       # the validated jobs below, and this query cannot export the untrusted rows.
       {_count, jobs} = Repo.update_all(conf, claimed, [], log: false, telemetry_event: nil)
       {dispatchable, rejected} = Enum.split_with(jobs, &dispatchable?/1)
-      report_rejected_dispatch(rejected)
+      Enum.each(rejected, &report_rejected_dispatch(conf, &1))
 
       # The executor and producer share a local acknowledgement deadline.
       jobs =
@@ -138,21 +138,30 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   defp dispatchable?(%Job{worker: worker, args: args})
-       when worker == @delivery_worker,
+       when worker in @delivery_workers,
        do: match?({:ok, _refs}, delivery_references(args))
 
   defp dispatchable?(_job), do: true
 
-  defp report_rejected_dispatch([]), do: :ok
+  defp report_rejected_dispatch(conf, job) do
+    # The fetched execution stays unconfirmed. Verify its stored request
+    # binding without using the malformed refs or opening a governed lookup.
+    metadata = %{outcome: :invalid_delivery_args}
 
-  defp report_rejected_dispatch(jobs) do
-    # The fetched execution stays unconfirmed. Malformed refs give no authority
-    # to look up a governed row or commit a queue acknowledgement.
     :telemetry.execute(
       [:ticketing, :outbox, :queue_dispatch],
-      %{count: length(jobs)},
-      %{outcome: :invalid_delivery_args}
+      %{count: 1},
+      Map.merge(metadata, verified_rejection_correlation(conf, job))
     )
+  end
+
+  defp verified_rejection_correlation(conf, job) do
+    case verify_binding(conf, job, job.meta) do
+      {:ok, request_id} -> %{request_id: request_id}
+      :error -> %{}
+    end
+  rescue
+    _unavailable_verifier -> %{}
   end
 
   @impl true
