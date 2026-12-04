@@ -12,7 +12,7 @@
     "candidate_releases": [
       {
         "doc_id": "OBQC-1",
-        "sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+        "sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
         "version": "2.4.0"
       },
       {
@@ -32,5 +32,5 @@
   "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
   "generator_version": "2.0.0",
   "resolved_selection_path": "release-src/current/CANON-1/2.0.22/resolved-selection.json",
-  "resolved_selection_sha256": "fd75c0c3bbe3ad956a921e7df876319ca5b655310748b7454c2758e3f174a826"
+  "resolved_selection_sha256": "b4fd322e19ca0c34455d0d768f45bc1c92067f0af716dc65160bc582d499d924"
 }

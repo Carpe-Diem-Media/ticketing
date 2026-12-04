@@ -1183,7 +1183,7 @@
           "details": {
             "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.0.zip",
             "doc_id": "OBQC-1",
-            "expected_sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+            "expected_sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
             "version": "2.4.0"
           },
           "mode": "automated",
@@ -1192,8 +1192,8 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 54765,
-            "expected_sha256": "178ed6d7f321c92f5d41881309d356b9ae3d937c767f0ecd39a626640d9edeed",
+            "expected_bytes": 54939,
+            "expected_sha256": "3b48d1f02bc11c56c0b411f7944862b01f9c6d9292154ef40b3d6ee6c63ac7a4",
             "path": "OBQC-1_bundle_v2.4.0/OBQC-1_Contract_v2.4.0.json",
             "version": "2.4.0"
           },
@@ -1215,7 +1215,7 @@
           "details": {
             "doc_id": "OBQC-1",
             "expected_bytes": 627,
-            "expected_sha256": "863c677d324b278ee792934617ea11f81bbb38392f15b9ca74a613f06257130d",
+            "expected_sha256": "208781703164a2bf79836759384dc57454714ec736f60f503b2e1224c52c8098",
             "path": "OBQC-1_bundle_v2.4.0/bundle.manifest.json",
             "version": "2.4.0"
           },

@@ -707,9 +707,9 @@
     {
       "artifacts": [
         {
-          "bytes": 54765,
+          "bytes": 54939,
           "path": "OBQC-1_bundle_v2.4.0/OBQC-1_Contract_v2.4.0.json",
-          "sha256": "178ed6d7f321c92f5d41881309d356b9ae3d937c767f0ecd39a626640d9edeed"
+          "sha256": "3b48d1f02bc11c56c0b411f7944862b01f9c6d9292154ef40b3d6ee6c63ac7a4"
         },
         {
           "bytes": 19672,
@@ -719,10 +719,10 @@
         {
           "bytes": 627,
           "path": "OBQC-1_bundle_v2.4.0/bundle.manifest.json",
-          "sha256": "863c677d324b278ee792934617ea11f81bbb38392f15b9ca74a613f06257130d"
+          "sha256": "208781703164a2bf79836759384dc57454714ec736f60f503b2e1224c52c8098"
         }
       ],
-      "bundle_sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+      "bundle_sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
       "doc_id": "OBQC-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
@@ -1543,7 +1543,7 @@
       "candidate_releases": [
         {
           "doc_id": "OBQC-1",
-          "sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+          "sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
           "version": "2.4.0"
         },
         {
@@ -1561,7 +1561,7 @@
     "generator": "tools/generate_canon.py",
     "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "fd75c0c3bbe3ad956a921e7df876319ca5b655310748b7454c2758e3f174a826"
+    "resolved_selection_sha256": "b4fd322e19ca0c34455d0d768f45bc1c92067f0af716dc65160bc582d499d924"
   },
   "not_current_versions": [
     {

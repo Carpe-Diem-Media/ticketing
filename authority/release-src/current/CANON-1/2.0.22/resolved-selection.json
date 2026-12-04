@@ -31,7 +31,7 @@
     "candidate_releases": [
       {
         "doc_id": "OBQC-1",
-        "sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+        "sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
         "version": "2.4.0"
       },
       {
@@ -287,7 +287,7 @@
       "selection_basis": [
         "explicit validated successor candidate for OBQC-1"
       ],
-      "sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
+      "sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807",
       "version": "2.4.0"
     },
     {

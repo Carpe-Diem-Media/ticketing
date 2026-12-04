@@ -177,8 +177,14 @@ def test_tenant_payload_limits_actor_security_and_module_names_remain_locked():
     ]
     assert capability["module_name_verifier"] == "AshOban.Verifiers.VerifyModuleNames"
     naming_notes = " ".join(capability["notes"])
-    assert "worker_module_name" in naming_notes
-    assert "scheduler_module_name" in naming_notes
+    assert (
+        "Triggers and scheduled actions MUST give each generated worker an explicit worker_module_name."
+        in naming_notes
+    )
+    assert (
+        "Every trigger MUST define an explicit scheduler_module_name, even when scheduler_cron is false."
+        in naming_notes
+    )
     assert versioning["compatibility_evidence"]["requires_compat_test_task"] == "obqc1.verify_job_versioning"
 
 

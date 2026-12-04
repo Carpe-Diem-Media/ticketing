@@ -28,7 +28,7 @@
       "notes": [
         "AshOban extension MUST support triggers and scheduled actions for Ash 3.x resources.",
         "CI MUST verify callable signatures against loaded exports, compiled DSL entities on resource fixtures, and the extension's registration and execution of its module-name verifier.",
-        "Triggers and scheduled actions MUST give each generated worker an explicit worker_module_name. Triggers that generate a scheduler MUST set scheduler_module_name.",
+        "Triggers and scheduled actions MUST give each generated worker an explicit worker_module_name. Every trigger MUST define an explicit scheduler_module_name, even when scheduler_cron is false. The Ticketing rule is stricter than the AshOban verifier's minimum.",
         "CI MUST verify the selected AshOban generated-argument capability profile against the exact loaded package version and generated-worker behavior; an unprofiled version MUST fail closed."
       ],
       "supports_module_name_verifier": true,
@@ -289,7 +289,7 @@
       "date": "2026-12-04",
       "changes": [
         "MINOR: TICK-89 requires the configured Basic 2.24.2 wrapper for structured, sanitized ERR-1 retry and discard and for early discard based on matching committed non-retryable evidence.",
-        "TICK-89 corrects the verified AshOban exports, compiled DSL entities and verifier for the existing generated worker profile.",
+        "TICK-89 corrects the verified AshOban exports, compiled DSL entities and verifier for the existing generated worker profile. The explicit trigger worker and scheduler naming requirements are unchanged.",
         "MINOR compatibility basis: The engine requirement and acknowledgement changes tighten the existing internal ERR-1 storage and retryability obligations. They preserve the generated-worker and job argument profiles, ERR-1 fields, and EVT-2 delivery contract. Deployment MUST qualify the configured engine and the existing previous-deployment job compatibility gate before rollout. This candidate retains the minor classification for human review under the successor versioning policy."
       ]
     }

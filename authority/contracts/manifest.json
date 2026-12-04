@@ -150,19 +150,19 @@
         {
           "archive_path": "CANON-1_bundle_v2.0.22/CANON-1_Contract_v2.0.22.json",
           "extracted_path": "CANON-1_Contract_v2.0.22.json",
-          "sha256": "13586b27276797fca6b555d6df154690ae8402d4b7ffa58d4de0802cc4abb3d2",
+          "sha256": "2accea09442c701c3edb04fddd8d56c719f97258b45b6c8b050aeedcdec57b94",
           "size": 57850
         },
         {
           "archive_path": "CANON-1_bundle_v2.0.22/CANON-1_Test_Gates_v2.0.22.json",
           "extracted_path": "CANON-1_Test_Gates_v2.0.22.json",
-          "sha256": "4c14425a7e1c3bfc78f2892b7acae8ec6cd2af1079f94430c748906c5f6e2ea9",
+          "sha256": "74e62bdb749cffd74a71a43e8f63aa4f121ec227128830e685e3622aa9020c46",
           "size": 90470
         },
         {
           "archive_path": "CANON-1_bundle_v2.0.22/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "1f27c4e0fedb33d7d7b5222555316c6464d9ffb46ae4d363b5f2fc402b64ad0e",
+          "sha256": "650271fa17b160fbda0c356c9702b1d7b85841c2daf61299eeeb621575bcfe2c",
           "size": 635
         }
       ],
@@ -172,7 +172,7 @@
       "membership": "CANON_INDEX",
       "version": "2.0.22",
       "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.22.zip",
-      "zip_sha256": "5498b2ecbcc27ac491d1d4ace13e16d89b8fbf542ccb2281ca68897769405d7b"
+      "zip_sha256": "1c698bd885e38122e9b7e96bfa77e5afe7f876c64a1a3e66167e6248bd6908f4"
     },
     {
       "artifacts": [
@@ -817,8 +817,8 @@
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Contract_v2.4.0.json",
           "extracted_path": "OBQC-1_Contract_v2.4.0.json",
-          "sha256": "178ed6d7f321c92f5d41881309d356b9ae3d937c767f0ecd39a626640d9edeed",
-          "size": 54765
+          "sha256": "3b48d1f02bc11c56c0b411f7944862b01f9c6d9292154ef40b3d6ee6c63ac7a4",
+          "size": 54939
         },
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Test_Gates_v2.4.0.json",
@@ -829,7 +829,7 @@
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "863c677d324b278ee792934617ea11f81bbb38392f15b9ca74a613f06257130d",
+          "sha256": "208781703164a2bf79836759384dc57454714ec736f60f503b2e1224c52c8098",
           "size": 627
         }
       ],
@@ -839,7 +839,7 @@
       "membership": "CANON_MEMBER",
       "version": "2.4.0",
       "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.0.zip",
-      "zip_sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9"
+      "zip_sha256": "cefa8561ae4da8082e3fa62aff103ba44d87bc00e8f58943cfef84a8d1cca807"
     },
     {
       "artifacts": [
