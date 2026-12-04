@@ -9,14 +9,14 @@
     {
       "tracked_source_path": "contract.json",
       "source_member_path": "TEN-1_bundle_v2.1.0/TEN-1_Contract_v2.1.0.json",
-      "sha256": "7bb3c5c10c51467588a42f1ef27b92361aa514a7bb65215aedca76620e97aeeb",
-      "bytes": 52319
+      "sha256": "1f1c9a0f69b79262d95c680999c101a3b07b3926e1f1237bc69d0af54578c5d6",
+      "bytes": 53773
     },
     {
       "tracked_source_path": "test-gates.json",
       "source_member_path": "TEN-1_bundle_v2.1.0/TEN-1_Test_Gates_v2.1.0.json",
-      "sha256": "66e691057e473691e73aba3f08140e90c43c3ec852e7a49684538ee4624524cf",
-      "bytes": 44850
+      "sha256": "348c692933a06d765ba2efa16aba9cbb8d9dfcedb222a57dce6e2512d48442f0",
+      "bytes": 46278
     }
   ],
   "origin_members": [

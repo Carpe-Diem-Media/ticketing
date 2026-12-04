@@ -322,7 +322,7 @@
       "rationale": "The global allowlist, queue storage rule and outbox reconciler registry rule define the permitted untenanted operations.",
       "rule_id": "TEN-1-CTX-001",
       "severity": "P0",
-      "text": "All tenant-scoped operations MUST execute with tenant set (fail-closed). Untenanted reads and writes are limited to explicitly allowlisted global resources and the internal queue storage operations defined in TEN-1-QUEUE-001. TEN-1-OUTBOX-REGISTRY-001 additionally permits one read-only route to the dedicated outbox reconciler registration store."
+      "text": "Tenant-scoped operations MUST execute with tenant set (fail-closed), except for the dedicated registration read under TEN-1-OUTBOX-REGISTRY-001. The global allowlist and TEN-1-QUEUE-001 govern their own untenanted operations."
     },
     {
       "applies_to": "All tenant-scoped Ash queries/actions",
@@ -331,7 +331,7 @@
       "rationale": "Eliminates 'god mode by accident' and forces missing-tenant to be an explicit, testable failure.",
       "rule_id": "TEN-1-CTX-004",
       "severity": "P0",
-      "text": "Any tenant-scoped Ash query/action executed without resolved tenant MUST raise Ash.Error.Invalid.TenantRequired; returning an empty set is forbidden."
+      "text": "A tenant-scoped Ash query or action executed without a resolved tenant MUST raise Ash.Error.Invalid.TenantRequired. Returning an empty set is forbidden. Only the specific capability-gated read action in TEN-1-OUTBOX-REGISTRY-001 MAY execute with tenant unset. The action MUST deny an unauthorized attempt before reading the store and preserve hide-existence. No other action on the registration store has this exception."
     },
     {
       "applies_to": "All tenant-scoped Postgres tables",
@@ -340,7 +340,7 @@
       "rationale": "RLS is the hard guardrail preventing accidental cross-tenant reads/writes.",
       "rule_id": "TEN-1-DB-001",
       "severity": "P0",
-      "text": "Tenant-scoped tables MUST have RLS enabled and forced, and policies MUST restrict access to the tenant session variable app.current_org_id."
+      "text": "Tenant-scoped tables, including the dedicated registration store, MUST have RLS enabled and forced. Policies MUST restrict access to app.current_org_id except that the registration store's read policy MAY admit at most one active registration for the authorized pass under TEN-1-OUTBOX-REGISTRY-001. The database MUST enforce this read restriction under the constrained runtime role. With app.current_org_id unset, all other reads and every write to tenant-scoped tables MUST be denied."
     },
     {
       "applies_to": "All app-role DB sessions for tenant-scoped operations",
@@ -349,7 +349,7 @@
       "rationale": "SET LOCAL prevents tenant leakage across pooled connections and ensures scoping to the transaction.",
       "rule_id": "TEN-1-DB-002",
       "severity": "P0",
-      "text": "Tenant session variable name is locked to app.current_org_id and MUST be set using SET LOCAL inside a transaction."
+      "text": "For tenant-scoped operations, the tenant session variable is app.current_org_id and MUST be set using SET LOCAL inside a transaction. The specific registration read in TEN-1-OUTBOX-REGISTRY-001 MUST run with app.current_org_id unset. Its database authorization MUST be scoped to that read transaction and MUST NOT be carried into tenant-scoped work or another transaction."
     },
     {
       "applies_to": "All tenant-scoped tables and their indexes",
@@ -394,7 +394,7 @@
       "rationale": "Eliminates ambiguous 'global' exceptions that become security holes over time.",
       "rule_id": "TEN-1-GLOBAL-001",
       "severity": "P0",
-      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. Absent an allowlist entry, the resource MUST be treated as tenant-scoped and MUST require org_id tenant context. Internal queue storage operations on the table named in TEN-1-QUEUE-001 use the separate framework infrastructure classification. TEN-1-OUTBOX-REGISTRY-001 defines a separate, resource- and operation-specific registry read. It adds no entry to the global allowlist."
+      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. The dedicated reconciler registration store is tenant-scoped and outside the global allowlist. Only the specific read in TEN-1-OUTBOX-REGISTRY-001 may access that store without org_id tenant context. All other tenant-scoped operations require org_id tenant context. TEN-1-QUEUE-001 separately classifies internal queue storage."
     },
     {
       "applies_to": "All allowlisted global resources",
@@ -506,7 +506,7 @@
       "rationale": "The outbox reconciler must resolve explicit registrations and enforce revocation without using tenant business data to discover tenants.",
       "rule_id": "TEN-1-OUTBOX-REGISTRY-001",
       "severity": "P0",
-      "text": "The owner MUST provision explicit registrations in a dedicated governed transactional store for the outbox reconciler. Only the reconciler's separately authorized, revocable system context MAY read this store with tenant_scope=global_ops, no org_id in the execution context and no active tenant. The read MUST require the specific capability for this route and be fully audited under TEN-1-DSAR-ORCH-001, including denied access. The store MAY hold the internal tenant key, including org_id, and the registration information required to check eligibility and revocation. The route MUST disclose only the registration information required to select and authorize one registered tenant for the pass. Only that authorized reconciler context may receive the tenant key. The route MUST NOT accept caller-selected tenant keys or arbitrary tenant queries, join or read tenant business resources, or provide public, user-facing or general tenant enumeration, lookup, counts, or activity inference. Audit access MUST be restricted and audit and diagnostic output MUST NOT expose tenant keys or registration status to unauthorized readers. A registration confirms eligibility for this reconciler only. Absence from the registry MUST NOT be treated as evidence that the tenant does not exist. The registry read grants no tenant access or untenanted write authority. A wake grants no capability or tenant selection. The reconciler MUST revalidate its capability and current registration on every pass, including after restart, and use explicit org scope and normal tenant enforcement before any tenant outbox access. Registration and revocation MUST serialize transactionally with the reconciler's writes to that tenant's outbox. In the same transaction as each guarded write the reconciler MUST verify the current capability and active registration against the registration used for the pass, and fence against concurrent registration changes or revocation. A registration change or revocation that wins before the write invalidates the stale authorization. A write that commits first remains committed. Missing, revoked, stale or unverifiable authorization MUST prevent the write."
+      "text": "The owner MUST provision explicit registrations in a dedicated governed transactional store for the outbox reconciler. Only the reconciler's separately authorized, revocable system context MAY read this store with tenant_scope=global_ops, no org_id in the execution context and no active tenant. The read MUST require the specific capability for this route and be fully audited under TEN-1-DSAR-ORCH-001, including denied access. The Ash action and database read policy MUST both enforce this exception. At the database boundary, the authorization MUST be verifiable for the current read transaction and permit at most the one active registration for the pass. A runtime role, an unset tenant, or a caller-set flag or tenant key alone MUST NOT authorize the read. Missing, revoked, stale or unverifiable authorization MUST deny the read and MUST NOT disclose registration status or a tenant key. The store MAY hold the internal tenant key, including org_id, and the registration information required to check eligibility and revocation. The route MUST disclose only the registration information required to select and authorize one registered tenant for the pass. Only that authorized reconciler context may receive the tenant key. The route MUST NOT accept caller-selected tenant keys or arbitrary tenant queries, join or read tenant business resources, or provide public, user-facing or general tenant enumeration, lookup, counts, or activity inference. Audit access MUST be restricted and audit and diagnostic output MUST NOT expose tenant keys or registration status to unauthorized readers. A registration confirms eligibility for this reconciler only. Absence from the registry MUST NOT be treated as evidence that the tenant does not exist. The registry read grants no tenant access or untenanted write authority. Provisioning and revocation writes to the store remain tenant-scoped and owner-authorized. A wake grants no capability or tenant selection. The reconciler MUST revalidate its capability and current registration on every pass, including after restart, and use explicit org scope and normal tenant enforcement before any tenant outbox access. Registration and revocation MUST serialize transactionally with the reconciler's writes to that tenant's outbox. In the same transaction as each guarded write the reconciler MUST verify the current capability and active registration against the registration used for the pass, and fence against concurrent registration changes or revocation. A registration change or revocation that wins before the write invalidates the stale authorization. A write that commits first remains committed. Missing, revoked, stale or unverifiable authorization MUST prevent the write."
     }
   ],
   "schema_version": "contract-suite/1.0",
@@ -540,7 +540,7 @@
       "fail_closed_behavior": {
         "ash_error": "Ash.Error.Invalid.TenantRequired",
         "behavior": "raise",
-        "notes": "Any tenant-scoped Ash query/action executed without resolved tenant MUST raise TenantRequired; returning an empty set is forbidden.",
+        "notes": "Apply TEN-1-CTX-004 to all tenant-scoped queries and actions. Only the specific governed read action in TEN-1-OUTBOX-REGISTRY-001 may proceed with tenant unset, and only if it verifies the required capability.",
         "required": true
       },
       "forbidden_tenant_setting_methods": [
@@ -669,7 +669,7 @@
         ]
       },
       "default_policy": "deny_by_default_allowlist_only",
-      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. All other resources are tenant-scoped and require org_id. TEN-1-QUEUE-001 separately classifies the internal queue table. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context. The dedicated outbox reconciler registration store has a separate read rule, TEN-1-OUTBOX-REGISTRY-001, and stays outside this allowlist.",
+      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. Tenant-scoped operations require org_id except for the specific read of the tenant-scoped reconciler registration store under TEN-1-OUTBOX-REGISTRY-001. TEN-1-QUEUE-001 separately classifies the internal queue table. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context.",
       "implementation_notes": [
         "Prefer compile-time/static enumerations for truly global reference data (e.g., ISO codes).",
         "If persisted, global resources MUST be schema-isolated and MUST NOT reference tenant tables via foreign keys."
@@ -769,7 +769,7 @@
       },
       "session_variable": {
         "name": "app.current_org_id",
-        "notes": "Tenant context MUST be transaction-scoped to avoid leakage across pooled connections. The org_id type is UUIDv7 per Ticketing constitutional requirement for time-ordered, distributed identifiers.",
+        "notes": "Tenant context MUST be transaction-scoped to avoid leakage across pooled connections. The org_id type is UUIDv7 per Ticketing constitutional requirement for time-ordered, distributed identifiers. Leave app.current_org_id unset for the read in TEN-1-OUTBOX-REGISTRY-001, as required by TEN-1-DB-002.",
         "set_method_required": "SET LOCAL",
         "transaction_required": true,
         "type": "uuid_v7"
@@ -778,7 +778,7 @@
         "must_enable_rls": true,
         "must_force_rls": true,
         "must_have_using_and_with_check": true,
-        "when_app_currentorg_id_is_null": "deny_all_rows_and_reject_writes"
+        "when_app_currentorg_id_is_null": "deny_all_rows_except_ten_1_outbox_registry_001_read_and_reject_all_tenant_scoped_writes"
       }
     },
     "privacy_boundary": {

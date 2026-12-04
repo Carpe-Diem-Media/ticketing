@@ -150,19 +150,19 @@
         {
           "archive_path": "CANON-1_bundle_v2.0.22/CANON-1_Contract_v2.0.22.json",
           "extracted_path": "CANON-1_Contract_v2.0.22.json",
-          "sha256": "6d4980c9d309504eee4fca3ba2c0f5f0fe7bf314339e98e7813cdf2ad7a33d8b",
+          "sha256": "13586b27276797fca6b555d6df154690ae8402d4b7ffa58d4de0802cc4abb3d2",
           "size": 57850
         },
         {
           "archive_path": "CANON-1_bundle_v2.0.22/CANON-1_Test_Gates_v2.0.22.json",
           "extracted_path": "CANON-1_Test_Gates_v2.0.22.json",
-          "sha256": "2d4677565a2259efa0d252dcecb79238b707492a7947ca7dc67364e83b88a0ea",
+          "sha256": "4c14425a7e1c3bfc78f2892b7acae8ec6cd2af1079f94430c748906c5f6e2ea9",
           "size": 90470
         },
         {
           "archive_path": "CANON-1_bundle_v2.0.22/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "6250522988780b7237f6131d2daafb0b95d7f8c399536d4363f0cdbd0c4c7ffe",
+          "sha256": "1f27c4e0fedb33d7d7b5222555316c6464d9ffb46ae4d363b5f2fc402b64ad0e",
           "size": 635
         }
       ],
@@ -172,7 +172,7 @@
       "membership": "CANON_INDEX",
       "version": "2.0.22",
       "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.22.zip",
-      "zip_sha256": "a589d1f476e016f2b1b443c9dd021449ae4f589c0eec7025bb632e6a57397acb"
+      "zip_sha256": "5498b2ecbcc27ac491d1d4ace13e16d89b8fbf542ccb2281ca68897769405d7b"
     },
     {
       "artifacts": [
@@ -817,19 +817,19 @@
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Contract_v2.4.0.json",
           "extracted_path": "OBQC-1_Contract_v2.4.0.json",
-          "sha256": "fff2f62239db66c9ebfb3759014619e32e300a22e6758d014316ed801071af43",
-          "size": 53228
+          "sha256": "178ed6d7f321c92f5d41881309d356b9ae3d937c767f0ecd39a626640d9edeed",
+          "size": 54765
         },
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Test_Gates_v2.4.0.json",
           "extracted_path": "OBQC-1_Test_Gates_v2.4.0.json",
-          "sha256": "f8e37e13e890832fbfe35d2a988b3eca1d92cf23092a04c77fb5af0b0c1e1f15",
-          "size": 18192
+          "sha256": "a6f46e9508d1c25114b72a41c17e31ccfcacdf4876a3fd666511147b3ef77507",
+          "size": 19672
         },
         {
           "archive_path": "OBQC-1_bundle_v2.4.0/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "d55b2c827bf3a9f697af4f473244bad768be9698d7c6fa731ef242fadd048e13",
+          "sha256": "863c677d324b278ee792934617ea11f81bbb38392f15b9ca74a613f06257130d",
           "size": 627
         }
       ],
@@ -839,7 +839,7 @@
       "membership": "CANON_MEMBER",
       "version": "2.4.0",
       "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.0.zip",
-      "zip_sha256": "0e2aca57c34d887d53163a470478d159ef84e85c6689a245443e7788585d6111"
+      "zip_sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9"
     },
     {
       "artifacts": [
@@ -1542,19 +1542,19 @@
         {
           "archive_path": "TEN-1_bundle_v2.1.0/TEN-1_Contract_v2.1.0.json",
           "extracted_path": "TEN-1_Contract_v2.1.0.json",
-          "sha256": "7bb3c5c10c51467588a42f1ef27b92361aa514a7bb65215aedca76620e97aeeb",
-          "size": 52319
+          "sha256": "1f1c9a0f69b79262d95c680999c101a3b07b3926e1f1237bc69d0af54578c5d6",
+          "size": 53773
         },
         {
           "archive_path": "TEN-1_bundle_v2.1.0/TEN-1_Test_Gates_v2.1.0.json",
           "extracted_path": "TEN-1_Test_Gates_v2.1.0.json",
-          "sha256": "66e691057e473691e73aba3f08140e90c43c3ec852e7a49684538ee4624524cf",
-          "size": 44850
+          "sha256": "348c692933a06d765ba2efa16aba9cbb8d9dfcedb222a57dce6e2512d48442f0",
+          "size": 46278
         },
         {
           "archive_path": "TEN-1_bundle_v2.1.0/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "3fe5124d47ad34d79fcb8997bbf8d6b4498c24caacb109bd1c3db720e00d598e",
+          "sha256": "e35a8db5447770405c203d556dde426ecd83eb0246c1e53334548c416b78cf38",
           "size": 623
         }
       ],
@@ -1564,7 +1564,7 @@
       "membership": "CANON_MEMBER",
       "version": "2.1.0",
       "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.1.0.zip",
-      "zip_sha256": "517c3cb3521d9223428759bbb542feb9d86521aee3b113fa44eec110b830a539"
+      "zip_sha256": "eed5a3c1fafede110d7fa51317ace4b8472854291d2ddade1d94cbe72336b0ec"
     },
     {
       "artifacts": [

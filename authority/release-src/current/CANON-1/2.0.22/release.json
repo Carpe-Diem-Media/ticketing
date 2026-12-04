@@ -11,12 +11,12 @@
       "candidate_releases": [
         {
           "doc_id": "OBQC-1",
-          "sha256": "0e2aca57c34d887d53163a470478d159ef84e85c6689a245443e7788585d6111",
+          "sha256": "4ead02466ec656f3f8c63e74f88a5d58344386dd74712e1c0c9cdded2876c8e9",
           "version": "2.4.0"
         },
         {
           "doc_id": "TEN-1",
-          "sha256": "517c3cb3521d9223428759bbb542feb9d86521aee3b113fa44eec110b830a539",
+          "sha256": "eed5a3c1fafede110d7fa51317ace4b8472854291d2ddade1d94cbe72336b0ec",
           "version": "2.1.0"
         }
       ],
@@ -31,7 +31,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "ba08f53b6e816e19743371bc7afecabe7b3c6b4a1d3486598e60180ccaea5c83"
+    "selection_sha256": "fd75c0c3bbe3ad956a921e7df876319ca5b655310748b7454c2758e3f174a826"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.22"
