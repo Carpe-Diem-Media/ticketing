@@ -266,6 +266,8 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
     {"ERR_CONFLICT", "LOCKS_DEADLOCK_OR_SERIALIZATION"}
   end
 
+  defp classify_sqlstate("25P04"), do: {"ERR_TIMEOUT", nil}
+
   defp classify_sqlstate(_code), do: nil
 
   defp failure(code, subcode \\ nil), do: {:error, %{code: code, subcode: subcode}}

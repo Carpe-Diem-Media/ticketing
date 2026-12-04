@@ -114,7 +114,7 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
         org_id: incapable.org_id
       })
 
-    assert {:error, _error} =
+    assert {:error, %{code: "ERR_FORBIDDEN", subcode: nil}} =
              set_policy(%{incapable | actor: forged_actor}, 10, 20, %{active_role: "org_admin"})
 
     assert [] == stored_pairs(Repo, incapable.org_id)
@@ -397,6 +397,27 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     end
   end
 
+  test "transaction commit errors preserve typed timeout classification without exposing text" do
+    fixture = seed_identity!()
+    assert_pair(fixture, 10, 20)
+
+    for {sqlstate, expected} <- [
+          {"25P04", %{code: "ERR_TIMEOUT", subcode: nil}},
+          {"57014", %{code: "ERR_INTERNAL", subcode: nil}}
+        ] do
+      with_write_error_trigger(
+        fixture.org_id,
+        sqlstate,
+        fn ->
+          assert {:error, ^expected} = set_policy(fixture, 30, 40)
+        end,
+        deferred: true
+      )
+
+      assert [{fixture.org_id, 10, 20}] == stored_pairs(Repo, fixture.org_id)
+    end
+  end
+
   test "an unconfirmed statement cancellation leaves the previous pair intact" do
     fixture = seed_identity!()
     assert_pair(fixture, 10, 20)
@@ -542,7 +563,7 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     result
   end
 
-  defp with_write_error_trigger(org_id, sqlstate, fun) do
+  defp with_write_error_trigger(org_id, sqlstate, fun, opts \\ []) do
     suffix = String.replace(Ash.UUIDv7.generate(), "-", "")
     name = "policy_error_#{suffix}"
 
@@ -554,6 +575,10 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     end
 
     on_exit(cleanup)
+
+    trigger_kind = if opts[:deferred], do: "CONSTRAINT TRIGGER", else: "TRIGGER"
+    trigger_timing = if opts[:deferred], do: "AFTER", else: "BEFORE"
+    deferral = if opts[:deferred], do: "DEFERRABLE INITIALLY DEFERRED", else: ""
 
     owner_transaction!(fn repo ->
       SQL.query!(
@@ -570,8 +595,8 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
       SQL.query!(
         repo,
         """
-        CREATE TRIGGER #{name} BEFORE INSERT OR UPDATE ON occurrence_admission_policies
-        FOR EACH ROW WHEN (NEW.org_id = '#{org_id}'::uuid) EXECUTE FUNCTION #{name}()
+        CREATE #{trigger_kind} #{name} #{trigger_timing} INSERT OR UPDATE ON occurrence_admission_policies
+        #{deferral} FOR EACH ROW WHEN (NEW.org_id = '#{org_id}'::uuid) EXECUTE FUNCTION #{name}()
         """,
         []
       )
