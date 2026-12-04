@@ -1,6 +1,7 @@
 # JIP-T0-SEC-05 v0.1.0
 
-- Status: **DRAFT**, pending independent planning review, Master Gate review and explicit owner approval.
+- Status: **APPROVED** on 2026-12-04 at reviewed PR #79 head `3f2008736a1a0ba3936bcdb45d0e8ec1d4483353`.
+- Approval: The owner approved the packet as drafted and authorized the TICK-91-only sequence in §8. [TICK-91 owner decision](https://app.plane.so/symphony-development/browse/TICK-91), comment `983f8f08-9c80-4027-aa81-b0d08815575a`.
 - Date: 2026-12-04
 - Plane: [TICK-91](https://app.plane.so/symphony-development/browse/TICK-91), Planning
 - Active increment: T0 security prerequisite for downstream planning and execution
@@ -107,7 +108,11 @@ Ash SQL 0.9.0 leaves the tenant advisory open. A broader resolver refresh adds u
 - With the repository-supported `PYTHON` override set to an interpreter with the authority validation dependencies, `mix contract.authority` exited 0 with `In-repository canonical authority verified`, and `mix test` exited 0 with `Result: 148 passed` on TEST PostgreSQL 18.6. Before setting that interpreter, the authority command and one test failed because the default Python lacked `jsonschema`. Both passed on rerun without any candidate diff change.
 - The repository's `MIX_ENV=dev mix usage_rules.sync --check` exited 0 through TEST environment injection, with no generated skill changes. An earlier invocation with `MIX_ENV=test` reported a Phoenix usage rule diff because that environment excludes `phoenix_live_reload`. The DEV Mix task does not require a DEV database connection.
 
-The planning PR carries this DRAFT alone. Require exact-head review, planning checks and current hosted CI evidence. The unmodified lock inherits the audit blocker. SEC-04's one-off exception applied to PR #66. TICK-91 requests no required-check exception. Under current governance, a red required check blocks planning merge, and the READY gate depends on a verified merged planning packet. Record this sequencing blocker for the owner and Master Gate. A separate authorized workflow disposition is needed if the planning PR stays red with the same inherited audit. Do not proceed to implementation without the required authority.
+### Owner-approved sequence for TICK-91
+
+On 2026-12-04 the owner authorized a one-off override of the [WORKFLOW Stage 7](../WORKFLOW.md#stage-7--post-merge-readiness-gate) order for TICK-91 only. TICK-92 branches from `main`, goes READY under the Master Gate and merges before planning PR #79. TICK-92 must pass every required check on its exact head and receive a fresh independent Sol `PASS` for that head before the Master Gate merges it.
+
+After the Master Gate verifies patched `main`, update PR #79 from that baseline, rerun the required checks and obtain fresh independent review and Master Gate review before merge. The override applies only to the Stage 7 order. Every required check still applies. The owner granted no required-check exception.
 
 ### Implementation acceptance
 
@@ -118,7 +123,7 @@ The planning PR carries this DRAFT alone. Require exact-head review, planning ch
 
 ## 9. Proposed Plane structure and handoff
 
-Use TICK-91 as the JIP parent. The live item was in Planning with no native dependency relations at inspection. After review and owner approval, create exactly one atomic implementation child for the three-entry lockfile update. Before READY, verify the accepted packet on merged main, the dependency graph and all readiness gates. Link the verified fix as the prerequisite for refreshing PR #77 and for the affected T0-02A readiness work, subject to the Master Gate's graph review. Context Docs are this JIP, `ticketing/AGENTS.md`, `ticketing/docs/platform/runtime.md` and `ticketing/docs/platform/testing-and-quality-gates.md`.
+Use TICK-91 as the JIP parent. [TICK-92](https://app.plane.so/symphony-development/browse/TICK-92) is the single atomic implementation child for the three-entry lockfile update. Apply the §8 sequence and verify the dependency graph and all other readiness gates. Link the verified fix as the prerequisite for refreshing PR #77 and for the affected T0-02A readiness work, subject to the Master Gate's graph review. Context Docs are this JIP, `ticketing/AGENTS.md`, `ticketing/docs/platform/runtime.md` and `ticketing/docs/platform/testing-and-quality-gates.md`.
 
 Documentation impact for this planning PR is **CREATE** `planning/jips/JIP-T0-SEC-05_v0.1.0.md`. After verified implementation merge, **UPDATE** `ticketing/docs/platform/runtime.md` and `ticketing/docs/platform/testing-and-quality-gates.md` and **CREATE** `ticketing/docs/handoffs/JIP-T0-SEC-05.md`. Other implementation documentation is **UNAFFECTED**. Reconcile the runtime references in `planning/jips/JIP-T0-02A_v0.2.2.md` and `planning/specs/SPEC-T0-02A_v0.1.1.md` separately on PR #77 through its own review gate.
 
@@ -126,8 +131,8 @@ Documentation impact for this planning PR is **CREATE** `planning/jips/JIP-T0-SE
 
 The single child meets §8, passes independent exact-head review and the Master Gate and merges under applicable authorization. Verify actual merged main, the exact lock, the clean global audit and the required checks before lifting downstream blockers. Complete the documentation and handoff against that merged SHA. Record the verified evidence and links in TICK-91 before closeout.
 
-## 11. Owner approval items
+## 11. Owner approval record
 
-1. Approve the targets in §4, the lockfile-only boundary and the verification requirements for one atomic implementation child.
-2. Accept the narrow T0-02A baseline maintenance disposition in §6, including downstream runtime reference refresh and re-verification before READY.
-3. Resolve the planning merge sequencing blocker under `planning/WORKFLOW.md` if the required audit remains red. This draft requests no audit or required-check exception. Scope approval alone does not resolve the blocker or authorize READY.
+1. Approved the targets in §4, the lockfile-only boundary and the verification requirements for TICK-92.
+2. Accepted the narrow T0-02A baseline maintenance disposition in §6, including downstream runtime reference refresh and re-verification before READY.
+3. Authorized the TICK-91-only Stage 7 sequence in §8. All required checks and review gates apply.
