@@ -380,6 +380,23 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
     assert [{fixture.org_id, 10, 20}] == stored_pairs(Repo, fixture.org_id)
   end
 
+  test "database write failures expose only canonical codes" do
+    fixture = seed_identity!()
+    assert_pair(fixture, 10, 20)
+
+    for {sqlstate, expected} <- [
+          {"40P01", %{code: "ERR_CONFLICT", subcode: "LOCKS_DEADLOCK_OR_SERIALIZATION"}},
+          {"40001", %{code: "ERR_CONFLICT", subcode: "LOCKS_DEADLOCK_OR_SERIALIZATION"}},
+          {"57014", %{code: "ERR_INTERNAL", subcode: nil}}
+        ] do
+      with_write_error_trigger(fixture.org_id, sqlstate, fn ->
+        assert {:error, ^expected} = set_policy(fixture, 30, 40)
+      end)
+
+      assert [{fixture.org_id, 10, 20}] == stored_pairs(Repo, fixture.org_id)
+    end
+  end
+
   test "an unconfirmed statement cancellation leaves the previous pair intact" do
     fixture = seed_identity!()
     assert_pair(fixture, 10, 20)
@@ -523,6 +540,48 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicyTest do
       Migrator.with_repo(MigrationRepo, fn repo -> repo.transaction(fn -> fun.(repo) end) end)
 
     result
+  end
+
+  defp with_write_error_trigger(org_id, sqlstate, fun) do
+    suffix = String.replace(Ash.UUIDv7.generate(), "-", "")
+    name = "policy_error_#{suffix}"
+
+    cleanup = fn ->
+      owner_transaction!(fn repo ->
+        SQL.query!(repo, "DROP TRIGGER IF EXISTS #{name} ON occurrence_admission_policies", [])
+        SQL.query!(repo, "DROP FUNCTION IF EXISTS #{name}()", [])
+      end)
+    end
+
+    on_exit(cleanup)
+
+    owner_transaction!(fn repo ->
+      SQL.query!(
+        repo,
+        """
+        CREATE FUNCTION #{name}() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RAISE EXCEPTION USING ERRCODE = '#{sqlstate}', MESSAGE = 'erreur confidentielle';
+        END $$
+        """,
+        []
+      )
+
+      SQL.query!(
+        repo,
+        """
+        CREATE TRIGGER #{name} BEFORE INSERT OR UPDATE ON occurrence_admission_policies
+        FOR EACH ROW WHEN (NEW.org_id = '#{org_id}'::uuid) EXECUTE FUNCTION #{name}()
+        """,
+        []
+      )
+    end)
+
+    try do
+      fun.()
+    after
+      cleanup.()
+    end
   end
 
   defp start_runtime_repo!(name) do

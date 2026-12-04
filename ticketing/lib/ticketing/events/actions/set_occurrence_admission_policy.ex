@@ -239,20 +239,19 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
 
   defp classify(%UnknownError{error: {__MODULE__, code, subcode}}), do: {code, subcode}
 
-  # AshPostgres normalizes Postgrex exceptions through Splode, which keeps the
-  # driver header but discards the original exception. Never return its text.
-  # TODO(TICK-99 owner decision): resolve whether header parsing is authorized.
+  # Pinned AshPostgres data_layer.ex:3871 and Splode splode.ex:526 format the
+  # exception. The TICK-97 owner clarification permits extracting only SQLSTATE.
   defp classify(%UnknownError{error: message}) when is_binary(message) do
-    driver_header = ~r/\A\*\* \(Postgrex\.Error\) \S+ ([0-9A-Z]{5}) \([a-z_]+\) ([^\n]*)/
+    driver_header = ~r/\A\*\* \(Postgrex\.Error\) \S+ ([0-9A-Z]{5}) \([a-z_]+\)/
 
     case Regex.run(driver_header, message, capture: :all_but_first) do
-      [code, reason] -> classify_sqlstate(code, reason)
-      nil -> nil
+      [code] when code in ["40P01", "40001"] -> classify_sqlstate(code)
+      _ -> nil
     end
   end
 
-  defp classify(%Postgrex.Error{postgres: %{pg_code: code, message: reason}}) do
-    classify_sqlstate(code, reason)
+  defp classify(%Postgrex.Error{postgres: %{pg_code: code}}) do
+    classify_sqlstate(code)
   end
 
   defp classify(%Ash.Error.Invalid.Unavailable{}) do
@@ -263,13 +262,11 @@ defmodule Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy do
   defp classify(%{errors: errors}) when is_list(errors), do: Enum.find_value(errors, &classify/1)
   defp classify(_error), do: nil
 
-  defp classify_sqlstate(code, _reason) when code in ["40P01", "40001"] do
+  defp classify_sqlstate(code) when code in ["40P01", "40001"] do
     {"ERR_CONFLICT", "LOCKS_DEADLOCK_OR_SERIALIZATION"}
   end
 
-  defp classify_sqlstate("25P04", _reason), do: {"ERR_TIMEOUT", nil}
-
-  defp classify_sqlstate(_code, _reason), do: nil
+  defp classify_sqlstate(_code), do: nil
 
   defp failure(code, subcode \\ nil), do: {:error, %{code: code, subcode: subcode}}
 end
