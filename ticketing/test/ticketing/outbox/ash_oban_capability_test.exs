@@ -36,7 +36,8 @@ defmodule Ticketing.Outbox.AshObanCapabilityTest do
     assert schedule.worker_module_name == Named.ScheduledWorker
     assert function_exported?(Named.ScheduledWorker, :perform, 1)
     assert AshOban.Info.oban_list_tenants!(Named) == []
-    assert apply(Named.Worker, :backoff, [%Oban.Job{attempt: 6}]) == 3_600
+    worker = trigger.worker
+    assert worker.backoff(%Oban.Job{attempt: 6}) == 3_600
 
     tenant = Ecto.UUID.generate()
     record = struct!(Named, id: Ecto.UUID.generate())
