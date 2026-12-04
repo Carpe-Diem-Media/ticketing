@@ -119,7 +119,7 @@ defmodule Ticketing.Outbox do
     event_time = context["event_time_utc"]
 
     Map.merge(digests, %{
-      outbox_event_id: Ash.UUIDv7.generate(),
+      outbox_event_id: generate_event_id(),
       cloud_event_id: Ash.UUIDv7.generate(),
       specversion: "1.0",
       source: context["source"],
@@ -136,9 +136,19 @@ defmodule Ticketing.Outbox do
     })
   end
 
+  if Mix.env() == :test do
+    # The Basic collision fixture controls the two event IDs in its own enqueue
+    # processes. Release builds always use the normal UUIDv7 generator.
+    defp generate_event_id do
+      Process.delete({__MODULE__, :fixture_event_id}) || Ash.UUIDv7.generate()
+    end
+  else
+    defp generate_event_id, do: Ash.UUIDv7.generate()
+  end
+
   defp insert_initial_job(event, tenant) do
-    # The isolated generated fixture supplies its trigger until TICK-76 adds
-    # the actual trigger to OutboxEvent. Producers can't select job options.
+    # The enqueue tests can inject insertion faults through the generated trigger's
+    # metadata callback. Producers cannot select a trigger or pass job options.
     trigger = Application.get_env(:ticketing, :outbox_enqueue_trigger, :deliver_event)
     context = %{org_id: tenant, event_id: event.outbox_event_id, request_id: event.request_id}
     payload = %{version: 1, args: %{org_id: tenant, outbox_event_id: event.outbox_event_id}}
