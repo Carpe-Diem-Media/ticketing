@@ -114,6 +114,12 @@ On 2026-12-04 the owner authorized a one-off override of the [WORKFLOW Stage 7](
 
 After the Master Gate verifies patched `main`, update PR #79 from that baseline, rerun the required checks and obtain fresh independent review and Master Gate review before merge. The override applies only to the Stage 7 order. Every required check still applies. The owner granted no required-check exception.
 
+### TICK-92 implementation record
+
+TICK-92 merged on 2026-12-04 as [PR #80](https://github.com/Carpe-Diem-Media/ticketing/pull/80), head `66ca2450e3e4ebffe3009fcf43f5952f75effc33`, merge commit `7fe7e02eb30db7a1c139138a4c2dc28a02604422`. The merged `ticketing/mix.lock` SHA-256 is `b2cf9eab9c50f144d4c39ba3fe774d32bdf4b2d7c115d9b1e35f16992e939621`.
+
+The implementation head passed `CI / bootstrap` with a clean `mix hex.audit` and passed `CI / check_types`. The Master Gate recorded a fresh independent Sol `PASS` for the same head. [Implementation CI run 47289703892](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47289703892)
+
 ### Implementation acceptance
 
 1. Refresh and verify main, installed authority, tracer, approved packet, live Plane scope and upstream advisory/retirement data. Check the full dependency graph and exact diff. Keep changes to the three specified lock entries. Run `git diff --check`.
