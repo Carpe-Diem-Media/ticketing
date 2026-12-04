@@ -190,11 +190,18 @@
         "TICK-88: Classify public.oban_jobs as internal framework queue infrastructure with a table-specific exception to tenant storage rules.",
         "Require OBQC-1 2.3.0 for the safeguards that govern the queue storage exception."
       ]
+    },
+    {
+      "version": "2.1.0",
+      "date_utc": "2026-12-04T04:52:44Z",
+      "changes": [
+        "MINOR: TICK-89 adds the separately authorized outbox reconciler registry read and transactional registration and revocation fence."
+      ]
     }
   ],
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.0.2"
+    "version": "2.1.0"
   },
   "dependencies": [
     {
@@ -272,8 +279,8 @@
     {
       "doc_id": "OBQC-1",
       "edge_type": "requires",
-      "min_version": "2.3.0",
-      "reason": "Queue storage safeguards required by TEN-1-QUEUE-001."
+      "min_version": "2.4.0",
+      "reason": "Queue storage safeguards required by TEN-1-QUEUE-001, including the configured engine acknowledgement path."
     }
   ],
   "dependency_floors": {},
@@ -286,8 +293,8 @@
     "TEN_TENANT_CONTEXT_MISSING",
     "TEN_TENANT_MISMATCH"
   ],
-  "generated_at_utc": "2026-12-03T13:18:14Z",
-  "last_updated_utc": "2026-12-03T13:18:14Z",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
   "normative_source": "json",
   "outbox_events": [],
   "references": [
@@ -312,10 +319,10 @@
       "applies_to": "All tenant-scoped Ash resources and actions",
       "category": "tenancy_context",
       "id": "TEN-1-RULE-001",
-      "rationale": "Fail-closed tenancy protects governed resources. The global allowlist and the separate queue storage rule define the boundaries of untenanted data access.",
+      "rationale": "The global allowlist, queue storage rule and outbox reconciler registry rule define the permitted untenanted operations.",
       "rule_id": "TEN-1-CTX-001",
       "severity": "P0",
-      "text": "All tenant-scoped operations MUST execute with tenant set (fail-closed). Untenanted reads and writes are limited to explicitly allowlisted global resources and the internal queue storage operations defined in TEN-1-QUEUE-001."
+      "text": "All tenant-scoped operations MUST execute with tenant set (fail-closed). Untenanted reads and writes are limited to explicitly allowlisted global resources and the internal queue storage operations defined in TEN-1-QUEUE-001. TEN-1-OUTBOX-REGISTRY-001 additionally permits one read-only route to the dedicated outbox reconciler registration store."
     },
     {
       "applies_to": "All tenant-scoped Ash queries/actions",
@@ -387,7 +394,7 @@
       "rationale": "Eliminates ambiguous 'global' exceptions that become security holes over time.",
       "rule_id": "TEN-1-GLOBAL-001",
       "severity": "P0",
-      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. Absent an allowlist entry, the resource MUST be treated as tenant-scoped and MUST require org_id tenant context. Internal queue storage operations on the table named in TEN-1-QUEUE-001 use the separate framework infrastructure classification."
+      "text": "A resource SHALL be considered global ONLY if it is listed in /tenancy/global_resources/allowed_resources. Absent an allowlist entry, the resource MUST be treated as tenant-scoped and MUST require org_id tenant context. Internal queue storage operations on the table named in TEN-1-QUEUE-001 use the separate framework infrastructure classification. TEN-1-OUTBOX-REGISTRY-001 defines a separate, resource- and operation-specific registry read. It adds no entry to the global allowlist."
     },
     {
       "applies_to": "All allowlisted global resources",
@@ -453,7 +460,7 @@
       "rationale": "A platform control-plane needs to coordinate multi-org workflows (e.g., verified platform-wide DSAR) without granting blanket cross-tenant data access. This rule allows orchestration while preserving fail-closed tenant isolation for actual data access.",
       "rule_id": "TEN-1-DSAR-ORCH-001",
       "severity": "P0",
-      "text": "A platform orchestrator MAY execute in tenant_scope=\"global_ops\" with tenant unset ONLY for orchestration/control-plane work (e.g., scheduling per-org jobs, fleet coordination, capability/registry reads). It MUST NOT directly read or write org-scoped business resources unless it switches into an explicit tenant_scope=\"org\" execution context for a single org_id (typically via per-org jobs). All global_ops execution MUST be capability-gated and fully audited."
+      "text": "A platform orchestrator MAY execute in tenant_scope=\"global_ops\" with tenant unset ONLY for orchestration/control-plane work (e.g., scheduling per-org jobs, fleet coordination, capability/registry reads). It MUST NOT directly read or write org-scoped business resources unless it switches into an explicit tenant_scope=\"org\" execution context for a single org_id (typically via per-org jobs). All global_ops execution MUST be capability-gated and fully audited. The only untenanted read of outbox reconciler registrations is the route in TEN-1-OUTBOX-REGISTRY-001."
     },
     {
       "applies_to": "Subject identifiers and link keys used across domains (PII vault, DSAR cases, tracking pseudonyms)",
@@ -491,6 +498,15 @@
       "rule_id": "TEN-1-QUEUE-001",
       "severity": "P0",
       "text": "public.oban_jobs MUST be classified as internal Oban queue infrastructure outside tenant RLS. It MUST NOT be registered as a global resource or used as a tenant-scoped resource. On this table, the exception to TEN-1-DB-001, TEN-1-DB-002 and TEN-1-DB-004 applies only to Oban or AshOban framework-managed runtime operations: inserts through the approved enqueue path, engine fetch, claim, acknowledgement, retry, pruning and staging, and queue operations by enabled Oban plugins. Application code MUST NOT query or mutate public.oban_jobs directly, even when it uses the same runtime role. The exception grants no access to governed resources. Queue operations MUST remain internal, comply with applicable TEN-1 capability and audit requirements, and follow OBQC-1-QUEUE-STORAGE-001."
+    },
+    {
+      "applies_to": "Dedicated outbox reconciler tenant registration store and reconciler access",
+      "category": "platform_wide_orchestration",
+      "id": "TEN-1-OUTBOX-REGISTRY-001",
+      "rationale": "The outbox reconciler must resolve explicit registrations and enforce revocation without using tenant business data to discover tenants.",
+      "rule_id": "TEN-1-OUTBOX-REGISTRY-001",
+      "severity": "P0",
+      "text": "The owner MUST provision explicit registrations in a dedicated governed transactional store for the outbox reconciler. Only the reconciler's separately authorized, revocable system context MAY read this store with tenant_scope=global_ops, no org_id in the execution context and no active tenant. The read MUST require the specific capability for this route and be fully audited under TEN-1-DSAR-ORCH-001, including denied access. The store MAY hold the internal tenant key, including org_id, and the registration information required to check eligibility and revocation. The route MUST disclose only the registration information required to select and authorize one registered tenant for the pass. Only that authorized reconciler context may receive the tenant key. The route MUST NOT accept caller-selected tenant keys or arbitrary tenant queries, join or read tenant business resources, or provide public, user-facing or general tenant enumeration, lookup, counts, or activity inference. Audit access MUST be restricted and audit and diagnostic output MUST NOT expose tenant keys or registration status to unauthorized readers. A registration confirms eligibility for this reconciler only. Absence from the registry MUST NOT be treated as evidence that the tenant does not exist. The registry read grants no tenant access or untenanted write authority. A wake grants no capability or tenant selection. The reconciler MUST revalidate its capability and current registration on every pass, including after restart, and use explicit org scope and normal tenant enforcement before any tenant outbox access. Registration and revocation MUST serialize transactionally with the reconciler's writes to that tenant's outbox. In the same transaction as each guarded write the reconciler MUST verify the current capability and active registration against the registration used for the pass, and fence against concurrent registration changes or revocation. A registration change or revocation that wins before the write invalidates the stale authorization. A write that commits first remains committed. Missing, revoked, stale or unverifiable authorization MUST prevent the write."
     }
   ],
   "schema_version": "contract-suite/1.0",
@@ -653,7 +669,7 @@
         ]
       },
       "default_policy": "deny_by_default_allowlist_only",
-      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. All other resources are tenant-scoped and require org_id. TEN-1-QUEUE-001 separately classifies the internal queue table. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context.",
+      "definition": "A resource is global only when listed in tenancy.global_resources.allowed_resources. All other resources are tenant-scoped and require org_id. TEN-1-QUEUE-001 separately classifies the internal queue table. Global resources must not contain org_id or tenant-private data, join or aggregate tenant-scoped OLTP data, or expose tenant existence or activity. Tenant reads are permitted only for publicly available, non-sensitive data such as TAX-1.TaxRate. Writes to global resources are system-internal and run without org context. The dedicated outbox reconciler registration store has a separate read rule, TEN-1-OUTBOX-REGISTRY-001, and stays outside this allowlist.",
       "implementation_notes": [
         "Prefer compile-time/static enumerations for truly global reference data (e.g., ISO codes).",
         "If persisted, global resources MUST be schema-isolated and MUST NOT reference tenant tables via foreign keys."
@@ -1008,15 +1024,16 @@
       ],
       "security_notes": [
         "global_ops MUST NOT leak tenant existence; error mapping MUST follow TEN-1 leakage posture (uniform not-found/forbidden patterns).",
-        "global_ops is NOT a license for cross-tenant reads; it exists only for orchestration/ops control planes."
+        "global_ops is NOT a license for cross-tenant reads; it exists only for orchestration/ops control planes.",
+        "TEN-1-OUTBOX-REGISTRY-001 limits the separately authorized outbox reconciler's registry read and the handling of registration tenant keys; the global-resource restrictions continue to apply to every allowlisted resource."
       ]
     }
   },
   "tier": "enterprise",
   "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v1.7.7)",
   "updated_at": "2026-10-22T11:30:00Z",
-  "updated_at_utc": "2026-12-03T13:18:14Z",
-  "version": "2.0.2",
+  "updated_at_utc": "2026-12-04T04:52:44Z",
+  "version": "2.1.0",
   "approved_authority_corrections": {
     "external_errors": {
       "missing_tenant": "HTTP 404 ERR_NOT_FOUND",

@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.0.2"
+    "version": "2.1.0"
   },
   "doc_id": "TEN-1-GATE",
   "gates": [
@@ -1252,16 +1252,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "TEN-1-GATE-147",
+      "level": "P0",
+      "must": true,
+      "title": "Outbox reconciler registration read and revocation",
+      "description": "Verify TEN-1-OUTBOX-REGISTRY-001 under the real governed scope and database transaction boundaries.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/21/rule_id",
+            "equals": "TEN-1-OUTBOX-REGISTRY-001"
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Exercise the read using the separately authorized reconciler system context with global_ops and tenant unset. Verify it surfaces only the registration information needed for one registered tenant per pass and grants no tenant access. Verify allowed and denied reads are audited and audit exposure is restricted.",
+              "Deny callers without the dedicated capability, with a revoked context, and with user, tenant or unrelated global_ops context. Verify that callers cannot supply a tenant key for lookup or infer registration, tenant existence or activity through errors or exposed results. Verify there is no public or user-facing route, general listing or count, tenant business join, or global allowlist change.",
+              "Verify the reconciler sets explicit org scope and normal tenant enforcement before any tenant outbox access. Remove or revoke a registration between passes and repeat after restart. Verify a cached registration or wake cannot enable another tenant pass.",
+              "Race registration changes and revocation against a reconciler write using overlapping transactions. Verify that the write transaction rechecks current authority, rejects a stale or revoked registration when the change wins, and preserves the committed write when it wins first. Verify the same guard rejects missing or unverifiable authorization."
+            ]
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-12-03T13:18:14Z",
-  "last_updated_utc": "2026-12-03T13:18:14Z",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "TEN-1 Test Gates (Self-Validation) (v1.7.7)",
-  "updated_at_utc": "2026-12-03T13:18:14Z",
-  "version": "2.0.2",
+  "title": "TEN-1 Test Gates v2.1.0",
+  "updated_at_utc": "2026-12-04T04:52:44Z",
+  "version": "2.1.0",
   "authority_review_gates": [
     {
       "id": "TEN-1-FPP-CORRECTION-REVIEW",

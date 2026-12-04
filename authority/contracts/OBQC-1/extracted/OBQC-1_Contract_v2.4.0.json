@@ -13,38 +13,43 @@
     "ash_oban_capabilities": {
       "capability_signatures": [
         {
-          "arity": 2,
-          "description": "Defines a trigger for an Ash resource action that enqueues Oban jobs.",
-          "function": "trigger",
-          "module": "AshOban"
-        },
-        {
-          "arity": 2,
-          "description": "Defines a scheduled action for recurring Oban jobs.",
-          "function": "scheduled_action",
-          "module": "AshOban"
-        },
-        {
           "module": "AshOban",
           "function": "build_trigger",
           "arity": 3,
           "description": "Builds the generated trigger worker job arguments before Oban insertion."
+        },
+        {
+          "module": "AshOban",
+          "function": "run_trigger",
+          "arity": 3,
+          "description": "Builds and inserts an AshOban trigger job."
         }
       ],
       "notes": [
         "AshOban extension MUST support triggers and scheduled actions for Ash 3.x resources.",
-        "CI tasks MUST verify capability signatures (module, function, arity) against loaded code to prevent behavioral drift or incompatible forks.",
-        "Triggers and scheduled actions MUST define explicit worker_module_name and scheduler_module_name to avoid dangling jobs when names change, per AshOban documentation.",
+        "CI MUST verify callable signatures against loaded exports, compiled DSL entities on resource fixtures, and the extension's registration and execution of its module-name verifier.",
+        "Triggers and scheduled actions MUST give each generated worker an explicit worker_module_name. Triggers that generate a scheduler MUST set scheduler_module_name.",
         "CI MUST verify the selected AshOban generated-argument capability profile against the exact loaded package version and generated-worker behavior; an unprofiled version MUST fail closed."
       ],
       "supports_module_name_verifier": true,
       "supports_scheduled_actions": true,
-      "supports_triggers": true
+      "supports_triggers": true,
+      "compiled_dsl_entities": [
+        {
+          "name": "trigger",
+          "target": "AshOban.Trigger"
+        },
+        {
+          "name": "schedule",
+          "target": "AshOban.Schedule"
+        }
+      ],
+      "module_name_verifier": "AshOban.Verifiers.VerifyModuleNames"
     },
     "best_practices": [
       "Side-effectful workflows (e.g. emails, notifications) MUST be modelled as Ash resources with ash_oban triggers, not ad-hoc Oban workers.",
       "Use Ash multi-step actions / Reactor for orchestration and AshOban to execute durable steps asynchronously where appropriate.",
-      "Use AshOban's VerifyModuleNames and capability checks to ensure all triggers and scheduled actions have stable module names and expected signatures."
+      "Use AshOban.Verifiers.VerifyModuleNames and the compiled DSL and export checks to verify stable generated module names and the required callable signatures."
     ],
     "replication_safety": {
       "allowed_strategies": [
@@ -170,13 +175,12 @@
       "capability_verification": {
         "required": true,
         "checks": [
-          "AshOban.trigger/2",
-          "AshOban.scheduled_action/2",
           "AshOban.build_trigger/3",
-          "AshOban.run_trigger/3",
-          "AshOban.VerifyModuleNames"
+          "AshOban.run_trigger/3"
         ],
-        "drift_rule": "A package version or generated argument profile not listed by a verified capability signature MUST fail CI until authority is updated."
+        "drift_rule": "CI MUST fail closed if the loaded package version or generated argument behavior lacks a verified profile or if any required export, compiled entity, or verifier check fails.",
+        "compiled_dsl_entities_pointer": "/ash_oban_integration/ash_oban_capabilities/compiled_dsl_entities",
+        "module_name_verifier_pointer": "/ash_oban_integration/ash_oban_capabilities/module_name_verifier"
       },
       "tenant_scoped_resource_policy": {
         "authority": "OBQC-1-TEN-001 and TEN-1; no TEN-1 semantics are changed",
@@ -279,6 +283,14 @@
         "MINOR: Require tenant-partitioned uniqueness, preserve atomic outbox enqueue under contention, and require safe persisted job fields and the full ERR-1 error record on retry and discard.",
         "MINOR: Apply the minimal-payload replication default only when it satisfies applicable job-specific rules."
       ]
+    },
+    {
+      "version": "2.4.0",
+      "date": "2026-12-04",
+      "changes": [
+        "MINOR: TICK-89 requires the configured Basic 2.24.2 wrapper for structured, sanitized ERR-1 retry and discard and for early discard based on matching committed non-retryable evidence.",
+        "TICK-89 corrects the verified AshOban exports, compiled DSL entities and verifier for the existing generated worker profile."
+      ]
     }
   ],
   "concurrency_math": {
@@ -358,8 +370,8 @@
     {
       "doc_id": "TEN-1",
       "edge_type": "foundation_floor",
-      "min_version": "2.0.2",
-      "reason": "Tenant isolation and the public.oban_jobs framework queue infrastructure exception."
+      "min_version": "2.1.0",
+      "reason": "Tenant isolation, framework queue storage, and the separate outbox reconciler registry-read boundary."
     },
     {
       "doc_id": "ERR-1",
@@ -383,7 +395,7 @@
   "doc_id": "OBQC-1",
   "emits_events": false,
   "foundation_ref": "V42",
-  "generated_at_utc": "2026-12-03T13:30:26Z",
+  "generated_at_utc": "2026-12-04T04:52:44Z",
   "job_versioning": {
     "field_name": "version",
     "required": true,
@@ -426,7 +438,7 @@
       "Deploys that introduce incompatible argument shapes MUST drain or transform old jobs or provide an explicitly versioned migration worker."
     ]
   },
-  "last_updated_utc": "2026-12-03T13:30:26Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
   "lineage": {
     "foundation_refs": [
       {
@@ -797,7 +809,7 @@
       "rationale": "Prevents capability hallucinations from forks or incompatible implementations.",
       "rule_id": "OBQC-1-ASH-CAP-002",
       "severity": "P0",
-      "text": "AshOban capabilities MUST be verified via module/function/arity signatures against loaded code, not just module presence.",
+      "text": "For the certified AshOban 0.10.3 generated worker profile, CI MUST verify AshOban.build_trigger/3 and AshOban.run_trigger/3 as exports of the loaded module. CI MUST compile fixtures and inspect the declared trigger and schedule DSL entities and their generated worker behavior. CI MUST verify that the loaded extension registers AshOban.Verifiers.VerifyModuleNames and that compilation runs its module-name checks and CI rejects missing required names. CI MUST fail closed on an unprofiled loaded version or a failed capability check.",
       "title": "CAPABILITIES - OBQC-1-ASH-CAP-002"
     },
     {
@@ -948,7 +960,7 @@
         "TEN-1"
       ],
       "rationale": "Generated scheduler and tenantless fan-out jobs may read tenant-scoped resources without one explicit org_id, contradicting OBQC-1-TEN-001 and TEN-1.",
-      "text": "This rule does not create an exception to OBQC-1-TEN-001 or alter TEN-1. Any AshOban generated job that accesses a tenant-scoped Ticketing resource MUST carry an explicit framework tenant and matching org_id in ticketing_payload.args before governed resource access. Tenant-scoped triggers MUST use scheduler_cron false and direct AshOban.run_trigger/3 invocation with the explicit tenant. Generated trigger scheduler jobs MUST NOT read/stream tenant-scoped Ticketing resources. Tenantless scheduled-action fan-out and first-tenant fallback MUST NOT be used for tenant-scoped Ticketing actions. A tenantless control job MUST NOT access tenant-scoped resources; global resource access is limited to the TEN-1 global resource allowlist. Any future tenant-wide coordinator requires separately reviewed TEN-1 and OBQC-1 authority."
+      "text": "This rule does not create an exception to OBQC-1-TEN-001 or alter TEN-1. Any AshOban generated job that accesses a tenant-scoped Ticketing resource MUST carry an explicit framework tenant and matching org_id in ticketing_payload.args before governed resource access. Tenant-scoped triggers MUST use scheduler_cron false and direct AshOban.run_trigger/3 invocation with the explicit tenant. Generated trigger scheduler jobs MUST NOT read/stream tenant-scoped Ticketing resources. Tenantless scheduled-action fan-out and first-tenant fallback MUST NOT be used for tenant-scoped Ticketing actions. A tenantless control job MUST NOT access tenant-scoped resources; global resource access is limited to the TEN-1 global resource allowlist. Any future tenant-wide coordinator requires separately reviewed TEN-1 and OBQC-1 authority. TEN-1-OUTBOX-REGISTRY-001 applies to the separately authorized outbox reconciler only. It grants no registry access to generated trigger schedulers or scheduled actions."
     },
     {
       "applies_to": [
@@ -965,7 +977,7 @@
       ],
       "rule_id": "OBQC-1-QUEUE-STORAGE-001",
       "severity": "P0",
-      "text": "Under TEN-1-QUEUE-001, Oban MUST use the existing constrained runtime database role used by Ticketing.Repo for framework-managed DML on public.oban_jobs. The stock Oban Basic engine MAY claim jobs across organizations by queue and state before the worker establishes tenant context. The runtime database identity can read cross-organization queue metadata. Oban job uniqueness MUST be tenant-partitioned per LOCKS-1. A tenant job MUST NOT suppress or replace another organization's job through an enqueue conflict. The runtime role MUST NOT own database objects, have DDL privileges, be a superuser, or have BYPASSRLS. Tenant-facing paths MUST NOT query queue storage or expose job rows, job IDs, or queue activity. Durable outbox dispatch MUST use reference-only job input. It MUST carry the certified framework tenant, and the versioned Ticketing payload MUST contain only org_id and outbox_event_id as inputs. A durable outbox enqueue MUST persist the delivery job for the same organization and outbox event in the outbox transaction. If the enqueue path cannot establish that the matching delivery job has been persisted, it MUST roll back the outbox transaction. For every job stored in public.oban_jobs, persisted args (arguments), meta (metadata), tags, errors and attempt records MUST NOT contain secrets, raw PII, event bodies, business records or permission snapshots. Meta, tags, errors and attempt records MUST be sanitized before persistence. Persisted job errors MUST conform to the ERR-1 job error record shape. They MUST retain the ERR-1 classification and MUST NOT include a raw exception or stack trace. Retry and discard decisions MUST follow ERR-1 retryability and any stricter applicable job configuration. Before any governed Ash access, the durable outbox worker MUST reject missing, invalid, or mismatched tenant identity. For valid identity, the worker MUST establish single-organization context and set transaction-local app.current_org_id per TEN-1 before accessing any governed resource.",
+      "text": "Under TEN-1-QUEUE-001, Oban MUST use the existing constrained runtime database role used by Ticketing.Repo for framework-managed DML on public.oban_jobs. The framework-owned engine wrapping Oban Basic 2.24.2 MAY claim jobs across organizations by queue and state before the worker establishes tenant context. The runtime database identity can read cross-organization queue metadata. Oban job uniqueness MUST be tenant-partitioned per LOCKS-1. A tenant job MUST NOT suppress or replace another organization's job through an enqueue conflict. The runtime role MUST NOT own database objects, have DDL privileges, be a superuser, or have BYPASSRLS. Tenant-facing paths MUST NOT query queue storage or expose job rows, job IDs, or queue activity. Durable outbox dispatch MUST use reference-only job input. It MUST carry the certified framework tenant, and the versioned Ticketing payload MUST contain only org_id and outbox_event_id as inputs. A durable outbox enqueue MUST persist the delivery job for the same organization and outbox event in the outbox transaction. If the enqueue path cannot establish that the matching delivery job has been persisted, it MUST roll back the outbox transaction. For every job stored in public.oban_jobs, persisted args (arguments), meta (metadata), tags, errors and attempt records MUST NOT contain secrets, raw PII, event bodies, business records or permission snapshots. Meta, tags, errors and attempt records MUST be sanitized before persistence. Persisted job errors MUST conform to the ERR-1 job error record shape. They MUST retain the ERR-1 classification and MUST NOT include a raw exception or stack trace. Retry and discard decisions MUST follow ERR-1 retryability and any stricter applicable job configuration. The configured framework-owned engine wrapping Oban Basic 2.24.2 MUST persist the full sanitized ERR-1 record as structured fields in its retry and discard acknowledgement writes. The engine MUST sanitize any error-bearing cancel write before persistence as well. It MUST NOT delegate an error-bearing write to Basic's attempt formatter and sanitize it afterward. For durable outbox delivery, before writing a hard-exit retry, monitored-timeout retry, or producer shutdown cancel, the engine MUST consult trusted committed evidence bound to the same tenant, event and original job execution. Matching evidence of a non-retryable failure MUST result in an applied discard of that execution with its full sanitized ERR-1 record and zero further delivery retries. The acknowledgement MUST preserve the execution fence. A callback return without a matching persisted state change does not establish an applied discard. Use the propagated canonical request_id from a validated source available to both normal execution and producer acknowledgement. Queue infrastructure access grants no authority to access governed records without valid tenant and authorization context. Before any governed Ash access, the durable outbox worker MUST reject missing, invalid, or mismatched tenant identity. For valid identity, the worker MUST establish single-organization context and set transaction-local app.current_org_id per TEN-1 before accessing any governed resource.",
       "title": "Internal queue storage and worker tenant handoff"
     }
   ],
@@ -1086,5 +1098,5 @@
       ]
     }
   },
-  "version": "2.3.0"
+  "version": "2.4.0"
 }

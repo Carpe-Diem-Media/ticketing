@@ -1,0 +1,36 @@
+{
+  "canonical_member_count": 56,
+  "format_version": 1,
+  "generated_release": {
+    "doc_id": "CANON-1",
+    "version": "2.0.22"
+  },
+  "generation_inputs": {
+    "active_manifest_sha256": "f4ca24943cbaf7c205e4e8002dfa41d6cbf2dac0c80161dab7dcf08c0d024830",
+    "base_canon_version": "2.0.21",
+    "base_canon_zip_sha256": "ac0a90aedfcfef369da5e2ba0a8ab9ecab6288896458839515a2fd62d0650dd1",
+    "candidate_releases": [
+      {
+        "doc_id": "OBQC-1",
+        "sha256": "0e2aca57c34d887d53163a470478d159ef84e85c6689a245443e7788585d6111",
+        "version": "2.4.0"
+      },
+      {
+        "doc_id": "TEN-1",
+        "sha256": "517c3cb3521d9223428759bbb542feb9d86521aee3b113fa44eec110b830a539",
+        "version": "2.1.0"
+      }
+    ],
+    "dependency_closure_sha256": "19f3ccac4ad2cd250e6f7b88c909e50fa278cc7c8a091b1a58c6fc089a696547",
+    "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+    "generator_version": "2.0.0",
+    "manifest_validation_status": "VALID",
+    "superseded_identity_defects": []
+  },
+  "generation_status": "BUILT_CANDIDATE_SOURCE",
+  "generator": "tools/generate_canon.py",
+  "generator_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+  "generator_version": "2.0.0",
+  "resolved_selection_path": "release-src/current/CANON-1/2.0.22/resolved-selection.json",
+  "resolved_selection_sha256": "ba08f53b6e816e19743371bc7afecabe7b3c6b4a1d3486598e60180ccaea5c83"
+}

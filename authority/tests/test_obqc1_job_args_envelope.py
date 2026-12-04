@@ -170,10 +170,15 @@ def test_tenant_payload_limits_actor_security_and_module_names_remain_locked():
         (signature["module"], signature["function"], signature["arity"])
         for signature in capability["capability_signatures"]
     }
-    assert ("AshOban", "trigger", 2) in signatures
-    assert ("AshOban", "scheduled_action", 2) in signatures
-    assert ("AshOban", "build_trigger", 3) in signatures
-    assert "worker_module_name and scheduler_module_name" in " ".join(capability["notes"])
+    assert signatures == {("AshOban", "build_trigger", 3), ("AshOban", "run_trigger", 3)}
+    assert capability["compiled_dsl_entities"] == [
+        {"name": "trigger", "target": "AshOban.Trigger"},
+        {"name": "schedule", "target": "AshOban.Schedule"},
+    ]
+    assert capability["module_name_verifier"] == "AshOban.Verifiers.VerifyModuleNames"
+    naming_notes = " ".join(capability["notes"])
+    assert "worker_module_name" in naming_notes
+    assert "scheduler_module_name" in naming_notes
     assert versioning["compatibility_evidence"]["requires_compat_test_task"] == "obqc1.verify_job_versioning"
 
 

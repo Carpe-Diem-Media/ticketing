@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+  "candidate_preparation_base_commit": "2e50ccc30d519ed28979e89752d3d7366b0aa616",
+  "source_bundle_path": "contracts/OBQC-1/OBQC-1_bundle_v2.3.0.zip",
+  "source_zip_sha256": "b6019063d36d7909b44d88ebbae036b249b1820691a93311dc708474d78f4abf",
+  "source_zip_bytes": 66148,
+  "source_version": "2.3.0",
+  "source_members": [
+    {
+      "tracked_source_path": "contract.json",
+      "source_member_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Contract_v2.4.0.json",
+      "sha256": "fff2f62239db66c9ebfb3759014619e32e300a22e6758d014316ed801071af43",
+      "bytes": 53228
+    },
+    {
+      "tracked_source_path": "test-gates.json",
+      "source_member_path": "OBQC-1_bundle_v2.4.0/OBQC-1_Test_Gates_v2.4.0.json",
+      "sha256": "f8e37e13e890832fbfe35d2a988b3eca1d92cf23092a04c77fb5af0b0c1e1f15",
+      "bytes": 18192
+    }
+  ],
+  "origin_members": [
+    {
+      "source_member_path": "OBQC-1_bundle_v2.3.0/OBQC-1_Contract_v2.3.0.json",
+      "sha256": "af05e8ee15f5b0403d757dced88d849f08ac8f0a6cf02638b0d1086b5670ef72",
+      "bytes": 50749
+    },
+    {
+      "source_member_path": "OBQC-1_bundle_v2.3.0/OBQC-1_Test_Gates_v2.3.0.json",
+      "sha256": "72038b7b9f68a265aea9f3fb50c4eb4dc9509e2e4d16b7924e8f9d1150f1beb7",
+      "bytes": 14244
+    },
+    {
+      "source_member_path": "OBQC-1_bundle_v2.3.0/bundle.manifest.json",
+      "sha256": "82eeb4d27e1b23a2991a1d6d960e4c003af16e6fd65aae0a8639f6743567516f",
+      "bytes": 627
+    }
+  ],
+  "provenance_statement": "OBQC-1@2.4.0 is a candidate successor of installed OBQC-1@2.3.0, prepared from its exact release ZIP. TICK-89: Qualify the configured Basic wrapper's stored errors and early discard, and correct the AshOban capability gate."
+}
