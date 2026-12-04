@@ -2,9 +2,11 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
   use Ticketing.DataCase, async: false
 
   alias Ecto.Adapters.SQL
+  alias Ecto.Migrator
   alias Ticketing.Identity
   alias Ticketing.Identity.Actor
   alias Ticketing.Identity.OwnerFixtures
+  alias Ticketing.MigrationRepo
   alias Ticketing.Platform.TenantContext
 
   @org_a "11111111-1111-4111-8111-111111111111"
@@ -96,8 +98,26 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
   end
 
   test "session expiring during a transaction fails the liveness read" do
-    user_id = Ecto.UUID.generate()
-    session_id = Ecto.UUID.generate()
+    user_id = "a96a0000-0000-4000-8000-000000000001"
+    session_id = "a96a0000-0000-4000-8000-000000000002"
+
+    on_exit(fn ->
+      {:ok, {:ok, _}, _} =
+        Migrator.with_repo(MigrationRepo, fn repo ->
+          repo.transaction(fn ->
+            SQL.query!(repo, "SELECT set_config('app.current_org_id', $1, true)", [@org_a])
+
+            SQL.query!(repo, "DELETE FROM identity_sessions WHERE id = $1::uuid", [
+              Ecto.UUID.dump!(session_id)
+            ])
+
+            SQL.query!(repo, "DELETE FROM identity_users WHERE id = $1::uuid", [
+              Ecto.UUID.dump!(user_id)
+            ])
+          end)
+        end)
+    end)
+
     OwnerFixtures.insert_user!(%{id: user_id})
     actor = Actor.authenticated(user_id)
 
