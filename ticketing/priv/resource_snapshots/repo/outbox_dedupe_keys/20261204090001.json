@@ -1,0 +1,160 @@
+{
+  "attributes": [
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "org_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "event_type",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "dedupe_key_sha256",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "active_until_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "reserved_outbox_event_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "created_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "updated_at_utc",
+      "type": "utc_datetime_usec"
+    }
+  ],
+  "base_filter": null,
+  "check_constraints": [
+    {
+      "attribute": [
+        "dedupe_key_sha256"
+      ],
+      "base_filter": null,
+      "check": "dedupe_key_sha256 ~ '^[0-9a-f]{64}$'",
+      "name": "outbox_dedupe_keys_digest_format"
+    },
+    {
+      "attribute": [
+        "reserved_outbox_event_id"
+      ],
+      "base_filter": null,
+      "check": "uuid_extract_version(reserved_outbox_event_id) IS NOT DISTINCT FROM 7",
+      "name": "outbox_dedupe_keys_event_id_v7"
+    }
+  ],
+  "create_table_options": null,
+  "custom_indexes": [
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "org_id",
+        "active_until_utc"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "org_id"
+        },
+        {
+          "type": "atom",
+          "value": "active_until_utc"
+        }
+      ],
+      "include": null,
+      "include_base_filter?": true,
+      "message": null,
+      "name": null,
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    }
+  ],
+  "custom_statements": [
+    {
+      "after_tables": [],
+      "code?": true,
+      "down": "execute(\"DROP POLICY IF EXISTS tenant_context_isolation ON outbox_dedupe_keys\")\nexecute(\"ALTER TABLE outbox_dedupe_keys NO FORCE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE outbox_dedupe_keys DISABLE ROW LEVEL SECURITY\")\n",
+      "global?": false,
+      "name": "tenant_rls",
+      "up": "execute(\"ALTER TABLE outbox_dedupe_keys ENABLE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE outbox_dedupe_keys FORCE ROW LEVEL SECURITY\")\nexecute(\"\"\"\nCREATE POLICY tenant_context_isolation ON outbox_dedupe_keys\nFOR ALL\nUSING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\nWITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\n\"\"\")\n"
+    }
+  ],
+  "has_create_action": false,
+  "hash": "83D130852BAAC2DFB33DDB13EAB913E313EE7F2A8ADD005194D15333D0A813FE",
+  "identities": [],
+  "multitenancy": {
+    "attribute": "org_id",
+    "global": false,
+    "strategy": "attribute"
+  },
+  "repo": "Elixir.Ticketing.Repo",
+  "schema": null,
+  "table": "outbox_dedupe_keys",
+  "temporal": null
+}

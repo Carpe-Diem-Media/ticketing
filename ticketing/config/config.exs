@@ -46,7 +46,7 @@ config :spark,
 
 config :ticketing,
   ecto_repos: [Ticketing.Repo],
-  ash_domains: [Ticketing.Identity, Ticketing.Events],
+  ash_domains: [Ticketing.Identity, Ticketing.Events, Ticketing.Outbox],
   generators: [timestamp_type: :utc_datetime]
 
 # Queue startup is gated by the outbox rollout. Tests start isolated instances.
