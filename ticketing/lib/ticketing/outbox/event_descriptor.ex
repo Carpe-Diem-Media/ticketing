@@ -66,6 +66,12 @@ defmodule Ticketing.Outbox.EventDescriptor do
 
   def register(_descriptor, _evt1), do: {:error, :EVT_INVALID_TYPE}
 
+  @doc false
+  def valid_request_id?(request_id) do
+    is_binary(request_id) and byte_size(request_id) in 1..128 and
+      Regex.match?(~r/\A[a-zA-Z0-9._-]+\z/, request_id)
+  end
+
   @doc "Returns lowercase SHA-256 dedupe and ordering identities for an event."
   @spec digests(t(), map(), map()) ::
           {:ok, %{dedupe_key_sha256: binary(), ordering_key_sha256: binary()}}
@@ -91,6 +97,8 @@ defmodule Ticketing.Outbox.EventDescriptor do
       {:ok, %{dedupe_key_sha256: dedupe_key_sha256, ordering_key_sha256: ordering_key_sha256}}
     end
   end
+
+  def digests(_descriptor, _context, _payload), do: {:error, :EVT_INVALID_TYPE}
 
   defp installed_evt1 do
     with {:ok, contents} <-

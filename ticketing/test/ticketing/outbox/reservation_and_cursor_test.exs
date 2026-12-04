@@ -26,7 +26,7 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
       expiry = DateTime.add(now, 60, :second)
 
       assert {:ok, %{org_id: ^org, active_until_utc: ^expiry, reserved_outbox_event_id: ^event}} =
-               Outbox.reserve_dedupe(@event_type, @digest, expiry, event, options(org))
+               Outbox.reserve_dedupe(@event_type, @digest, 60, event, options(org))
     end)
   end
 
@@ -43,20 +43,24 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
                Outbox.reserve_dedupe(
                  @event_type,
                  @digest,
-                 just_active,
+                 60,
                  Ash.UUIDv7.generate(),
                  opts
                )
 
+      SQL.query!(Repo, "UPDATE outbox_dedupe_keys SET active_until_utc = $1", [
+        DateTime.to_naive(just_active)
+      ])
+
       assert {:error, :EVT_IDEMPOTENCY_REPLAY} =
-               Outbox.reserve_dedupe(@event_type, @digest, future, replacement, opts)
+               Outbox.reserve_dedupe(@event_type, @digest, 60, replacement, opts)
 
       SQL.query!(Repo, "UPDATE outbox_dedupe_keys SET active_until_utc = $1", [
         DateTime.to_naive(now)
       ])
 
       assert {:ok, %{active_until_utc: ^future, reserved_outbox_event_id: ^replacement}} =
-               Outbox.reserve_dedupe(@event_type, @digest, future, replacement, opts)
+               Outbox.reserve_dedupe(@event_type, @digest, 60, replacement, opts)
     end)
   end
 
@@ -105,19 +109,18 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
     assert changed_keys == published_keys
     assert archived_keys.ordering_key_sha256 == published_keys.ordering_key_sha256
 
-    in_org(org, fn now ->
-      expiry = DateTime.add(now, 60, :second)
+    in_org(org, fn _now ->
       opts = options(org)
-      assert {:ok, _} = reserve(@event_type, published_keys.dedupe_key_sha256, expiry, opts)
+      assert {:ok, _} = reserve(@event_type, published_keys.dedupe_key_sha256, 60, opts)
 
       for keys <- [published_keys, changed_keys] do
         assert {:error, :EVT_IDEMPOTENCY_REPLAY} =
-                 reserve(@event_type, keys.dedupe_key_sha256, expiry, opts)
+                 reserve(@event_type, keys.dedupe_key_sha256, 60, opts)
       end
 
-      assert {:ok, _} = reserve(archived_type, archived_keys.dedupe_key_sha256, expiry, opts)
+      assert {:ok, _} = reserve(archived_type, archived_keys.dedupe_key_sha256, 60, opts)
       # The event type remains part of the database key even when a digest is shared.
-      assert {:ok, _} = reserve(archived_type, published_keys.dedupe_key_sha256, expiry, opts)
+      assert {:ok, _} = reserve(archived_type, published_keys.dedupe_key_sha256, 60, opts)
 
       assert {:ok, %{last_enqueued_sequence: 1}} =
                Outbox.allocate_sequence(published_keys.ordering_key_sha256, opts)
@@ -133,8 +136,8 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
 
     for phase <- [:absent, :expired] do
       results =
-        race(org, fn now ->
-          reserve(@event_type, @digest, DateTime.add(now, 60, :second), options(org))
+        race(org, fn _now ->
+          reserve(@event_type, @digest, 60, options(org))
         end)
 
       assert [{:ok, winner}] = Enum.filter(results, &match?({:ok, _}, &1))
@@ -217,8 +220,13 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
       unboxed(fn ->
         in_org(tenant, fn now ->
           opts = options(tenant)
-          assert {:ok, _} = reserve(@event_type, @digest, DateTime.add(now, -1, :second), opts)
-          assert {:ok, _} = reserve(@event_type, @digest, DateTime.add(now, 60, :second), opts)
+          assert {:ok, _} = reserve(@event_type, @digest, 60, opts)
+
+          SQL.query!(Repo, "UPDATE outbox_dedupe_keys SET active_until_utc = $1", [
+            now |> DateTime.add(-1, :second) |> DateTime.to_naive()
+          ])
+
+          assert {:ok, _} = reserve(@event_type, @digest, 60, opts)
           assert {:ok, %{last_enqueued_sequence: 1}} = Outbox.allocate_sequence(@digest, opts)
           assert {:ok, %{last_enqueued_sequence: 2}} = Outbox.allocate_sequence(@digest, opts)
         end)
@@ -238,16 +246,14 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
     # Ash's actor and tenant agree. A different transaction-local org still
     # denies the proposed write at the PostgreSQL WITH CHECK policy.
     for operation <- [
-          fn now, opts ->
-            reserve(@event_type, @digest, DateTime.add(now, 120, :second), opts)
-          end,
-          fn _now, opts -> Outbox.allocate_sequence(@digest, opts) end
+          fn opts -> reserve(@event_type, @digest, 120, opts) end,
+          fn opts -> Outbox.allocate_sequence(@digest, opts) end
         ] do
       assert {:error, error} =
                unboxed(fn ->
                  Repo.transaction(fn ->
                    TenantContext.put_current_org!(other_org)
-                   operation.(db_now(), options(org))
+                   operation.(options(org))
                  end)
                end)
 
@@ -255,12 +261,12 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
 
       assert {:error, %Ash.Error.Invalid{}} =
                unboxed(fn ->
-                 operation.(~U[2030-01-01 00:00:00.000000Z], actor: %{org_id: org})
+                 operation.(actor: %{org_id: org})
                end)
 
       assert {:error, %Ash.Error.Forbidden{}} =
                unboxed(fn ->
-                 operation.(~U[2030-01-01 00:00:00.000000Z],
+                 operation.(
                    tenant: other_org,
                    actor: %{org_id: org}
                  )
@@ -342,8 +348,8 @@ defmodule Ticketing.Outbox.ReservationAndCursorTest do
     |> Ash.read(tenant: tenant, actor: actor, authorize?: true)
   end
 
-  defp reserve(type, digest, expiry, opts) do
-    Outbox.reserve_dedupe(type, digest, expiry, Ash.UUIDv7.generate(), opts)
+  defp reserve(type, digest, window_seconds, opts) do
+    Outbox.reserve_dedupe(type, digest, window_seconds, Ash.UUIDv7.generate(), opts)
   end
 
   defp race(org, fun) do

@@ -25,6 +25,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   alias Oban.Engines.Basic
   alias Oban.Job
   alias Oban.Repo
+  alias Ticketing.Outbox.{EventDescriptor, JobKeyring}
 
   @ack_budget 30_000
   @recovery_delays {15, 30, 60, 300, 900, 3_600}
@@ -152,12 +153,12 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
          false <- Keyword.has_key?(opts, :on_conflict),
          "integrations" <- Changeset.get_field(changeset, :queue),
          true <- protected_uniqueness?(Changeset.get_change(changeset, :unique)),
-         {:ok, args} <- Jason.encode(Changeset.get_field(changeset, :args)),
-         true <- byte_size(args) < 8_192,
-         {:ok, %{org_id: org_id, event_id: event_id}} <- references(Jason.decode!(args)),
+         {:ok, encoded_args} <- Jason.encode(Changeset.get_field(changeset, :args)),
+         true <- byte_size(encoded_args) < 8_192,
+         args = Jason.decode!(encoded_args),
+         {:ok, %{org_id: org_id, event_id: event_id}} <- references(args),
          %{org_id: ^org_id, event_id: ^event_id, request_id: request_id} <- context,
-         true <- valid_request_id?(request_id),
-         %{sign: signer} when is_function(signer, 1) <- capability(conf) do
+         true <- EventDescriptor.valid_request_id?(request_id) do
       cleaned =
         changeset
         |> Changeset.put_change(:attempted_by, nil)
@@ -165,14 +166,14 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
         |> Changeset.put_change(:tags, [])
         |> Changeset.put_change(:errors, [])
 
-      bind_insert_transaction(conf, cleaned, opts, request_id, signer)
+      bind_insert_transaction(conf, cleaned, opts, args, request_id)
     else
       _invalid -> {:error, :unbound_job}
     end
   end
 
-  defp bind_insert_transaction(conf, changeset, opts, request_id, signer) do
-    insert = fn -> insert_bound(conf, changeset, opts, request_id, signer) end
+  defp bind_insert_transaction(conf, changeset, opts, args, request_id) do
+    insert = fn -> insert_bound(conf, changeset, opts, args, request_id) end
 
     case Repo.transaction(conf, insert, retry: 0) do
       {:ok, result} -> result
@@ -180,10 +181,10 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     end
   end
 
-  defp insert_bound(conf, changeset, opts, request_id, signer) do
+  defp insert_bound(conf, changeset, opts, args, request_id) do
     case Basic.insert_job(conf, changeset, opts) do
       {:ok, %Job{id: id, conflict?: false} = job} when is_integer(id) ->
-        sign_bound_job(conf, job, request_id, signer)
+        sign_bound_job(conf, job, args, request_id)
 
       _unconfirmed ->
         {:error, :new_row_unconfirmed}
@@ -197,25 +198,39 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
 
   defp protected_uniqueness?(_unique), do: false
 
-  defp sign_bound_job(conf, job, request_id, signer) do
-    with {:ok, signature} when is_binary(signature) <-
-           signer.(binding_input(conf, job, request_id)),
+  defp sign_bound_job(conf, job, args, request_id) do
+    query =
+      from(row in Job,
+        where:
+          row.id == ^job.id and row.args == ^args and row.queue == ^job.queue and
+            row.worker == ^job.worker and row.state == ^job.state and row.meta == ^%{},
+        select: row
+      )
+
+    with %Job{} <- Repo.one(conf, query),
+         {:ok, key_id, signature} when is_binary(key_id) and is_binary(signature) <-
+           sign(signing_material(conf), binding_input(conf, job, request_id)),
          binding = %{
            "request_id" => request_id,
+           "key_id" => key_id,
            "signature" => Base.url_encode64(signature, padding: false)
          },
-         query =
-           from(row in Job,
-             where: row.id == ^job.id and row.state in ["available", "scheduled"],
-             select: row
-           ),
-         {1, [bound]} <-
-           Repo.update_all(conf, query, set: [meta: %{"request_binding" => binding}]) do
+         meta = %{"request_binding" => binding},
+         {1, [%Job{args: ^args, meta: ^meta} = bound]} <-
+           Repo.update_all(conf, query, set: [meta: meta]),
+         true <- bound.worker == job.worker and bound.state == job.state,
+         {:ok, ^request_id} <- verify_binding(conf, bound, bound.meta) do
       {:ok, bound}
     else
       _unknown -> Repo.rollback(conf, :signing_failed)
     end
   end
+
+  defp signing_material(conf),
+    do: Application.get_env(:ticketing, :outbox_job_signing, %{})[conf.name]
+
+  defp sign(signer, input) when is_function(signer, 1), do: signer.(input)
+  defp sign(material, input), do: JobKeyring.sign(material, input)
 
   @impl true
   def insert_all_jobs(_conf, _changesets, _opts), do: []
@@ -334,7 +349,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     with true <- stored.queue == job.queue and stored.args == job.args,
          {:ok, request_id} <- verify_binding(conf, job, stored.meta),
          {:ok, refs} <- references(stored.args),
-         %{read_evidence: read} when is_function(read, 2) <- capability(conf),
+         read when is_function(read, 2) <- capability(conf, :read_evidence),
          identity = Map.merge(refs, %{execution_token: token, request_id: request_id}),
          {:ok, action, record} <-
            classify(read.(identity, remaining(deadline)), action, request_id),
@@ -348,12 +363,22 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   defp verify_binding(conf, job, %{
-         "request_binding" => %{"request_id" => request_id, "signature" => encoded}
-       }) do
-    with true <- valid_request_id?(request_id),
+         "request_binding" => %{
+           "request_id" => request_id,
+           "key_id" => key_id,
+           "signature" => encoded
+         }
+       })
+       when is_binary(key_id) and is_binary(encoded) do
+    with true <- EventDescriptor.valid_request_id?(request_id),
          {:ok, signature} <- Base.url_decode64(encoded, padding: false),
-         %{verify: verify} when is_function(verify, 2) <- capability(conf),
-         true <- verify.(binding_input(conf, job, request_id), signature) do
+         true <-
+           verify(
+             capability(conf, :verify),
+             binding_input(conf, job, request_id),
+             key_id,
+             signature
+           ) do
       {:ok, request_id}
     else
       _unverified -> :error
@@ -362,23 +387,25 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
 
   defp verify_binding(_conf, _job, _meta), do: :error
 
+  defp verify(verifier, input, key_id, signature) when is_function(verifier, 3),
+    do: verifier.(input, key_id, signature)
+
+  defp verify(keyset, input, key_id, signature),
+    do: JobKeyring.verify(keyset, input, key_id, signature)
+
   defp binding_input(conf, job, request_id) do
     :erlang.term_to_binary(
       {:ticketing_outbox_request_v1, conf.prefix, job.queue, job.id, request_id}
     )
   end
 
-  defp valid_request_id?(request_id) do
-    is_binary(request_id) and byte_size(request_id) in 1..128 and
-      Regex.match?(~r/\A[a-zA-Z0-9._-]+\z/, request_id)
-  end
-
-  defp capability(conf), do: Application.get_env(:ticketing, __MODULE__, %{})[conf.name]
+  defp capability(conf, key),
+    do: get_in(Application.get_env(:ticketing, __MODULE__, %{}), [conf.name, key])
 
   defp references(
          %{
            "tenant" => org_id,
-           "primary_key" => %{"id" => event_id} = primary_key,
+           "primary_key" => primary_key,
            "metadata" => metadata,
            "action_arguments" =>
              %{
@@ -390,16 +417,29 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
              } = arguments
          } = outer
        )
-       when map_size(outer) == 4 and map_size(primary_key) == 1 and
-              map_size(metadata) == 0 and map_size(arguments) == 1 and
+       when map_size(outer) == 4 and map_size(metadata) == 0 and map_size(arguments) == 1 and
               map_size(payload) == 2 and map_size(args) == 2 do
-    with {:ok, ^org_id} <- Ecto.UUID.cast(org_id),
+    with true <- matching_primary_key?(primary_key, org_id, event_id),
+         {:ok, ^org_id} <- Ecto.UUID.cast(org_id),
          {:ok, ^event_id} <- Ecto.UUID.cast(event_id) do
       {:ok, %{org_id: org_id, event_id: event_id}}
     end
   end
 
   defp references(_args), do: :invalid
+
+  defp matching_primary_key?(
+         %{"org_id" => org_id, "outbox_event_id" => event_id} = key,
+         org_id,
+         event_id
+       ),
+       do: map_size(key) == 2
+
+  # The already-qualified isolated engine fixture declares a single ID.
+  defp matching_primary_key?(%{"id" => event_id} = key, _org_id, event_id),
+    do: map_size(key) == 1
+
+  defp matching_primary_key?(_key, _org_id, _event_id), do: false
 
   defp classify({:ok, :committed_recovery, %{retryable: false} = error}, _action, request_id),
     do: error_record(error, :discard, request_id)

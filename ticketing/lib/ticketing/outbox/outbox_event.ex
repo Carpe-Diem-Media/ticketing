@@ -82,9 +82,36 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
   end
 
-  # Governed actions are added with their concurrency and authorization rules.
+  @envelope_fields ~w(
+    outbox_event_id cloud_event_id specversion source event_type event_time_utc
+    datacontenttype topic registry_version_sha trace_id request_id data
+    dedupe_key_sha256 dedupe_window_seconds dedupe_active_until_utc
+    ordering_key_sha256 ordering_sequence retention_deadline_at_utc
+  )a
+
   actions do
-    defaults []
+    create :persist_pending do
+      description "Persist the immutable envelope in the governed enqueue transaction."
+      public? false
+      accept []
+      argument :envelope, :map, allow_nil?: false
+
+      change fn changeset, _context ->
+        envelope = Ash.Changeset.get_argument(changeset, :envelope)
+        Ash.Changeset.force_change_attributes(changeset, Map.take(envelope, @envelope_fields))
+      end
+    end
+  end
+
+  policies do
+    policy action(:persist_pending) do
+      forbid_unless context_equals([:private, :outbox_interaction?], true)
+
+      authorize_if matches(
+                     "actor belongs to the outbox tenant",
+                     &Ticketing.Outbox.tenant_actor?/2
+                   )
+    end
   end
 
   multitenancy do

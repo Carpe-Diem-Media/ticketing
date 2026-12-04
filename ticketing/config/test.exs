@@ -5,6 +5,15 @@ config :ticketing, Oban,
   peer: {Oban.Peers.Isolated, [leader?: true]},
   stage_interval: 25
 
+{outbox_public_key, outbox_private_key} = :crypto.generate_key(:eddsa, :ed25519)
+outbox_key_id = :sha256 |> :crypto.hash(outbox_public_key) |> Base.encode16(case: :lower)
+
+config :ticketing, :outbox_job_signing, %{Oban => {outbox_key_id, outbox_private_key}}
+
+config :ticketing, Ticketing.Outbox.SanitizingObanEngine, %{
+  Oban => %{verify: %{outbox_key_id => outbox_public_key}}
+}
+
 config :ash, policies: [show_policy_breakdowns?: true]
 # Ash's resource transformer requires an explicit string length unit.
 config :ash, default_string_length_count: :codepoints

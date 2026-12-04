@@ -606,8 +606,8 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
       install_callbacks(conf, %{
         sign: signer,
-        verify: fn input, signature ->
-          verified = verifier.(input, signature)
+        verify: fn input, key_id, signature ->
+          verified = verifier.(input, key_id, signature)
           send(owner, {:binding_verified, verified})
           verified
         end,
@@ -617,6 +617,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       worker = pre_action_worker(:timeout_setup, owner)
       attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
       assert {:ok, inserted} = insert_bound(conf, worker: worker, max_attempts: 1)
+      assert_receive {:binding_verified, true}
       original = Repo.get!(Job, inserted.id)
       meta = corrupt_binding(original.meta, unquote(binding_case), conf)
       malformed = Map.delete(original.args, "tenant")
@@ -733,9 +734,14 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
   defp install_callbacks(conf, options) do
     previous = Application.get_env(:ticketing, SanitizingObanEngine)
+    previous_signing = Application.fetch_env!(:ticketing, :outbox_job_signing)
+    {signer, options} = Map.pop(options, :sign)
+    Application.put_env(:ticketing, :outbox_job_signing, %{conf.name => signer})
     Application.put_env(:ticketing, SanitizingObanEngine, %{conf.name => options})
 
     on_exit(fn ->
+      Application.put_env(:ticketing, :outbox_job_signing, previous_signing)
+
       if previous do
         Application.put_env(:ticketing, SanitizingObanEngine, previous)
       else

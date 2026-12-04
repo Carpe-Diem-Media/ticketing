@@ -55,8 +55,9 @@ defmodule Ticketing.Outbox.OutboxDedupeKey do
     create :reserve do
       description "Reserve a dedupe key or replace its expired reservation."
       public? false
-      accept [:active_until_utc, :reserved_outbox_event_id]
+      accept [:reserved_outbox_event_id]
       argument :event_type, :string, allow_nil?: false
+      argument :window_seconds, :integer, allow_nil?: false, constraints: [min: 1]
 
       argument :dedupe_key_sha256, :string do
         allow_nil? false
@@ -64,13 +65,28 @@ defmodule Ticketing.Outbox.OutboxDedupeKey do
       end
 
       upsert? true
-      upsert_fields [:active_until_utc, :reserved_outbox_event_id]
+      upsert_fields [:reserved_outbox_event_id]
 
       # The incoming row's generated timestamp is PostgreSQL transaction time.
       upsert_condition expr(active_until_utc <= upsert_conflict(:created_at_utc))
 
       change set_attribute(:event_type, arg(:event_type))
       change set_attribute(:dedupe_key_sha256, arg(:dedupe_key_sha256))
+
+      # Ash's now() is a BEAM timestamp in AshSql. Use the same database clock
+      # as the incoming row's created_at_utc default.
+      change atomic_set(
+               :active_until_utc,
+               expr(
+                 datetime_add(
+                   fragment("(transaction_timestamp() AT TIME ZONE 'UTC')"),
+                   ^arg(:window_seconds),
+                   :second
+                 )
+               )
+             )
+
+      change atomic_update(:active_until_utc, expr(upsert_conflict(:active_until_utc)))
     end
 
     read :read_for_outbox do
