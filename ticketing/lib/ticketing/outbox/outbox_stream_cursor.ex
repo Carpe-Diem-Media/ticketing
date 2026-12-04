@@ -52,9 +52,63 @@ defmodule Ticketing.Outbox.OutboxStreamCursor do
     end
   end
 
-  # Governed actions are added with their concurrency and authorization rules.
   actions do
-    defaults []
+    create :allocate_sequence do
+      description "Allocate the next sequence for a tenant stream."
+      public? false
+      accept []
+
+      argument :ordering_key_sha256, :string do
+        allow_nil? false
+        constraints min_length: 64, max_length: 64, match: ~r/\A[0-9a-f]{64}\z/
+      end
+
+      upsert? true
+      upsert_fields []
+
+      change set_attribute(:ordering_key_sha256, arg(:ordering_key_sha256))
+      change set_attribute(:last_enqueued_sequence, 1)
+      change atomic_update(:last_enqueued_sequence, expr(last_enqueued_sequence + 1))
+    end
+
+    update :acknowledge_delivery do
+      description "Advance delivery by one allocated sequence using compare-and-swap."
+      public? false
+      accept []
+      require_atomic? true
+      atomic_upgrade_with :read_for_outbox
+
+      argument :sequence, :integer do
+        allow_nil? false
+        constraints min: 1
+      end
+
+      change filter(
+               expr(
+                 last_delivered_sequence == ^arg(:sequence) - 1 and
+                   last_enqueued_sequence >= ^arg(:sequence)
+               )
+             )
+
+      change atomic_update(:last_delivered_sequence, expr(^arg(:sequence)))
+    end
+
+    read :read_for_outbox do
+      description "Read cursors within the private tenant context."
+      public? false
+      transaction? true
+    end
+  end
+
+  policies do
+    policy action([:allocate_sequence, :acknowledge_delivery, :read_for_outbox]) do
+      forbid_unless context_equals([:private, :outbox_interaction?], true)
+
+      authorize_if matches(
+                     "actor belongs to the outbox tenant",
+                     &Ticketing.Outbox.tenant_actor?/2
+                   )
+    end
   end
 
   multitenancy do
