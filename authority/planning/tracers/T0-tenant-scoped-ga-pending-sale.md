@@ -1,11 +1,11 @@
 # T0: Tenant-scoped GA pending sale
 
 - **Roadmap status:** NEXT
-- **CANON generation commit:** `2e50ccc30d519ed28979e89752d3d7366b0aa616`
+- **CANON generation commit:** `def3d4e309da048f0dfc8edcefc27b8535d8c155`
 - **Implementation baseline:** `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`
 - **Implementation repository:** `JCSchoeman96/ticketing`
 - **Phoenix application directory:** `ticketing/`
-- **Authority snapshot:** CANON-1 2.0.22, read from the active manifest and verified against installed CANON pins
+- **Authority snapshot:** CANON-1 2.0.23, read from the active manifest and verified against installed CANON pins
 
 ## Scope
 
@@ -17,15 +17,15 @@ B0 is COMPLETE. The implementation repository is `JCSchoeman96/ticketing`; its P
 
 ## Current authority snapshot
 
-Versions come from `contracts/manifest.json`. CANON-1 2.0.22 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
+Versions come from `contracts/manifest.json`. CANON-1 2.0.23 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
 
 | Authority | Version | Membership | T0 use |
 |---|---:|---|---|
-| CANON-1 | 2.0.22 | CANON_INDEX | Current suite membership and pins |
+| CANON-1 | 2.0.23 | CANON_INDEX | Current suite membership and pins |
 | V42-0 | 1.8.2 | CANON_MEMBER | Constitutional contract baseline |
 | CS-0 | 3.0.1 | CANON_MEMBER | Contract and test-gate structure |
 | BP-0 | 3.0.1 | CANON_MEMBER | Bundle posture |
-| EVT-2 | 3.1.0 | CANON_MEMBER | Event/Occurrence authority and tenant-scoped Occurrence admission policy |
+| EVT-2 | 3.1.1 | CANON_MEMBER | Event/Occurrence authority and tenant-scoped Occurrence admission policy |
 | TEN-1 | 2.1.0 | CANON_MEMBER | Membership proof before tenant context and hide-existence boundaries |
 | IAM-1 | 4.2.0 | CANON_MEMBER | Trusted active Session, organizer persona, and org_owner/org_admin admission-policy capability |
 | IAM-2 | 1.5.0 | CANON_MEMBER | Authorization policy posture where applicable |
@@ -166,7 +166,7 @@ For a T0 single-context quote, `applicable_tax_rate_revision_refs = [TAX-1.tax_r
 
 ## Lifecycle tables
 
-These tables record the T0-relevant lifecycle rules from the installed EVT-2 3.1.0, OFFER-1 2.0.0, SEAT-1 4.1.0, and ORD-1 4.0.1 authorities. They do not add states or transitions.
+These tables record the T0-relevant lifecycle rules from the installed EVT-2 3.1.1, OFFER-1 2.0.0, SEAT-1 4.1.0, and ORD-1 4.0.1 authorities. They do not add states or transitions.
 
 `OccurrenceAdmissionPolicy` is a tenant-scoped zero-or-one configured row per organization, keyed by `org_id`, with no active/inactive lifecycle. `EVT-2.set_occurrence_admission_policy` lets a human organization owner or admin create or replace its values using `evt.occurrence.admission_policy.manage`. Changes are prospective and leave persisted Occurrence windows unchanged.
 

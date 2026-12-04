@@ -1,0 +1,2199 @@
+{
+  "analytics_attribution": {
+    "purchase_attribution": {
+      "orders_capture_num_views_before_purchase": true,
+      "orders_capture_revision_and_variant": true
+    },
+    "required_dimensions": [
+      "org_id",
+      "event_id",
+      "occurrence_id",
+      "revision_id",
+      "experiment_id",
+      "variant_id",
+      "subject_key",
+      "session_id"
+    ],
+    "sticky_identity": {
+      "anon_subject_seed": "consent_gated",
+      "dedupe_mode": "subject_key + session_id + event_id"
+    }
+  },
+  "artifact_kind": "contract",
+  "artifact_name": "EVT-2_Contract_v3.1.1.json",
+  "banned_anti_patterns": {
+    "EVT-AP-050-LOCK-SPLIT-PHASE": {
+      "ban": true,
+      "rationale": "Lock ownership is session-bound in Postgres; split-phase locking provides no safety under concurrency and can cause double-writes.",
+      "rule": "Taking an advisory lock on one DB connection/session and performing the protected write on a different connection/session (lock-on-conn-A / write-on-conn-B).",
+      "severity": "P0"
+    },
+    "EVT-AP-051-SESSION-SCOPED-LOCKS-FOR-STATE": {
+      "ban": true,
+      "rationale": "Transaction-scoped locks auto-release at commit/rollback and reduce orphan/lease drift risk; aligns with LOCKS-1@2.1.0.",
+      "rule": "Using session-scoped advisory locks (pg_advisory_lock / pg_try_advisory_lock) for state transitions instead of transaction-scoped locks (pg_advisory_xact_lock / pg_try_advisory_xact_lock) where applicable.",
+      "severity": "P0"
+    },
+    "EVT-AP-IAM-REBUILD": {
+      "ban": true,
+      "rule": "Do not duplicate IAM authorization model inside EVT-2; depend on IAM-1 for enforcement",
+      "severity": "P0"
+    },
+    "EVT-AP-NO-UNAUDITED-MUTATION": {
+      "ban": true,
+      "rule": "No mutation of published content without immutable revision + audit entry",
+      "severity": "P0"
+    },
+    "EVT-AP-ORDERS-IN-EVT": {
+      "ban": true,
+      "rule": "No order/payment/checkout resources in EVT-2",
+      "severity": "P0"
+    },
+    "EVT-AP-PRICING-IN-EVT": {
+      "ban": true,
+      "rule": "No money fields in EVT-2 (no cents/currency/base_price/fee) — reference PRICE-1",
+      "severity": "P0"
+    },
+    "EVT-AP-SEATS-IN-EVT": {
+      "ban": true,
+      "rule": "No seatmaps/holds/inventory truth in EVT-2 — reference SEAT-1/SEAT-2",
+      "severity": "P0"
+    }
+  },
+  "change_log": [
+    {
+      "date": "2026-02-10",
+      "summary": "Hierarchy addendum: parent_occurrence_id + depth_level (max 1); state entailment to prevent zombie selling sessions; add law constants for parent sovereignty checks.",
+      "type": "patch"
+    },
+    {
+      "changes": [
+        "Add Occurrence.parent_state_fingerprint and Occurrence.parent_sovereignty_verified_at_utc.",
+        "Add EVT-2-LAW-SOVEREIGNTY-VERIFICATION."
+      ],
+      "date_utc": "2026-02-10",
+      "summary": "Add stale-reality seal (parent_state_fingerprint) and mandate explicit sovereignty verification timestamp to prevent denormalized drift under cascade lag.",
+      "version": "2.5.3"
+    },
+    {
+      "date_utc": "2026-10-09",
+      "summary": "Add governed Event publication and explicit occurrence sale-open/sale-close transitions.",
+      "version": "2.6.0"
+    },
+    {
+      "date_utc": "2026-10-09",
+      "summary": "Correct T0 lifecycle, quote binding, inventory proof, or publication semantics; align release identity metadata.",
+      "version": "2.6.1"
+    },
+    {
+      "date_utc": "2026-10-09",
+      "summary": "Advance corrected T0 successor identity under monotonic release policy.",
+      "version": "2.6.2"
+    },
+    {
+      "date_utc": "2026-10-30",
+      "summary": "Define the tenant-scoped Occurrence admission policy, create-time window enforcement, and policy-management authorization.",
+      "version": "3.1.0"
+    },
+    {
+      "date_utc": "2026-12-04",
+      "summary": "TICK-70: Define Occurrence identity allocation, unkeyed retry behavior, and the requirements for any future business REST create mutation.",
+      "version": "3.1.1"
+    }
+  ],
+  "data_model": {
+    "repeater_schema_v1": {
+      "section_types": {
+        "benefits": {
+          "fields": [
+            "icon",
+            "title",
+            "description"
+          ],
+          "max_items": 30
+        },
+        "faqs": {
+          "fields": [
+            "question",
+            "answer"
+          ],
+          "max_items": 15
+        },
+        "hero": {
+          "fields": [
+            "image_url",
+            "subtitle",
+            "cta_url",
+            "cta_text"
+          ],
+          "max_items": 1
+        },
+        "not_allowed": {
+          "fields": [
+            "icon",
+            "rule"
+          ],
+          "max_items": 30
+        },
+        "offer_teasers": {
+          "fields": [
+            "headline",
+            "subheadline",
+            "body_richtext",
+            "badge_text",
+            "cta_text",
+            "cta_url",
+            "price_item_ref_type",
+            "price_item_ref_id",
+            "purchase_eligibility"
+          ],
+          "max_items": 12,
+          "min_items": 1
+        },
+        "speakers": {
+          "fields": [
+            "name",
+            "title",
+            "bio",
+            "image_url",
+            "social_links"
+          ],
+          "max_items": 20
+        },
+        "whats_included": {
+          "fields": [
+            "icon",
+            "item"
+          ],
+          "max_items": 30
+        }
+      }
+    },
+    "resources": [
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "constraints": {
+              "max_len": 64,
+              "min_len": 24
+            },
+            "name": "public_event_key",
+            "nullable": false,
+            "type": "string",
+            "unique_with": [
+              "org_id"
+            ]
+          },
+          {
+            "constraints": {
+              "max_len": 128,
+              "min_len": 3,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "name": "slug",
+            "nullable": false,
+            "type": "string",
+            "unique_with": [
+              "org_id"
+            ]
+          },
+          {
+            "name": "visibility",
+            "nullable": false,
+            "one_of": [
+              "public",
+              "unlisted",
+              "private"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "default_locale",
+            "nullable": false,
+            "one_of": [
+              "en",
+              "af"
+            ],
+            "type": "string"
+          },
+          {
+            "constraints": {
+              "max_items": 10,
+              "min_items": 1
+            },
+            "name": "supported_locales",
+            "nullable": false,
+            "type": "array_string"
+          },
+          {
+            "name": "featured",
+            "nullable": false,
+            "type": "boolean"
+          },
+          {
+            "description": "References to TAXO-1 categories/tags (ids only).",
+            "name": "taxonomy_refs",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "updated_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "archived_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Database publication instant. Null while draft; set atomically when published and preserved if later archived.",
+            "name": "published_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Monotonic event state version included in registered lifecycle event payloads.",
+            "name": "version",
+            "nullable": false,
+            "type": "int32"
+          },
+          {
+            "default": 1,
+            "description": "Compare-and-swap fencing token for every state transition.",
+            "name": "lock_version",
+            "nullable": false,
+            "type": "int32"
+          }
+        ],
+        "name": "Event",
+        "relationships": [
+          {
+            "name": "occurrences",
+            "target": "Occurrence",
+            "type": "has_many"
+          },
+          {
+            "name": "content_revisions",
+            "target": "EventContentRevision",
+            "type": "has_many"
+          },
+          {
+            "name": "redirects",
+            "target": "EventRedirect",
+            "type": "has_many"
+          },
+          {
+            "name": "experiments",
+            "target": "EventExperiment",
+            "type": "has_many"
+          },
+          {
+            "name": "access_grants",
+            "target": "EventAccessGrant",
+            "type": "has_many"
+          },
+          {
+            "name": "audit_entries",
+            "target": "EventAuditEntry",
+            "type": "has_many"
+          }
+        ]
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "occurrence_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "description": "Optional parent occurrence for nested reality.",
+            "name": "parent_occurrence_id",
+            "nullable": true,
+            "type": "uuid_v7"
+          },
+          {
+            "description": "Hierarchy depth level. Root=0; Child=1. No deeper nesting in v2.5.1.",
+            "name": "depth_level",
+            "nullable": false,
+            "type": "int32"
+          },
+          {
+            "name": "occurrence_kind",
+            "nullable": false,
+            "one_of": [
+              "main",
+              "session",
+              "workshop",
+              "addon",
+              "vip_area",
+              "other"
+            ],
+            "type": "string"
+          },
+          {
+            "constraints": {
+              "pattern": "^[A-Za-z_]+\\/[A-Za-z_]+(?:\\/[A-Za-z_]+)?$"
+            },
+            "name": "timezone",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "starts_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "ends_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Admission window open time (UTC). Scans with intent check_in MUST be denied if before this time.",
+            "name": "check_in_open_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Admission window close time (UTC). Scans with intent check_in MUST be denied if after this time.",
+            "name": "check_in_close_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Optional scan-out window open time (UTC). Required when reentry_policy=scan_out_required.",
+            "name": "check_out_open_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "description": "Optional scan-out window close time (UTC). Required when reentry_policy=scan_out_required.",
+            "name": "check_out_close_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "constraints": {
+              "one_of": [
+                "none",
+                "allowed",
+                "scan_out_required"
+              ]
+            },
+            "description": "Re-entry policy for this occurrence.",
+            "name": "reentry_policy",
+            "nullable": false,
+            "type": "enum"
+          },
+          {
+            "constraints": {
+              "one_of": [
+                "edge",
+                "online"
+              ]
+            },
+            "description": "Preferred decision authority for scans when multiple are possible.",
+            "name": "scan_preferred_authority",
+            "nullable": false,
+            "type": "enum"
+          },
+          {
+            "constraints": {
+              "max": 604800,
+              "min": 0
+            },
+            "description": "Maximum allowed offline age (seconds) since last successful hydration/sync for edge-authoritative scanning.",
+            "name": "scan_max_offline_age_seconds",
+            "nullable": false,
+            "type": "integer"
+          },
+          {
+            "constraints": {
+              "max": 300,
+              "min": 0
+            },
+            "description": "Grace window (seconds) for soft duplicate scans under policy (e.g., same gate/device quick re-scan).",
+            "name": "scan_duplicate_grace_seconds",
+            "nullable": false,
+            "type": "integer"
+          },
+          {
+            "constraints": {
+              "one_of": [
+                "deny",
+                "warn",
+                "accept_provisional"
+              ]
+            },
+            "description": "Behavior when the scanning device exceeds scan_max_offline_age_seconds.",
+            "name": "scan_stale_behavior",
+            "nullable": false,
+            "type": "enum"
+          },
+          {
+            "name": "sales_open_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "sales_close_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "constraints": {
+              "max": 200000,
+              "min": 1
+            },
+            "name": "capacity_max",
+            "nullable": false,
+            "type": "int"
+          },
+          {
+            "name": "inventory_mode",
+            "nullable": false,
+            "one_of": [
+              "ga_capacity",
+              "seated",
+              "table_seated",
+              "standing_zone",
+              "mixed"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Default true; standalone allowed only if event explicitly enables.",
+            "name": "workshops_require_primary_access",
+            "nullable": false,
+            "type": "boolean"
+          },
+          {
+            "name": "standalone_allowed",
+            "nullable": false,
+            "type": "boolean"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "scheduled",
+              "sales_open",
+              "sales_closed",
+              "postponed",
+              "rescheduled",
+              "cancel_pending",
+              "cancelled",
+              "completed"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Optional denormalized parent status cache for O(1) sovereignty checks. If present and inconsistent with actual parent status, consumers MUST fail-closed (treat child as failed).",
+            "name": "cached_parent_status",
+            "nullable": true,
+            "one_of": [
+              "scheduled",
+              "sales_open",
+              "sales_closed",
+              "postponed",
+              "rescheduled",
+              "cancel_pending",
+              "cancelled",
+              "completed"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "parent_state_fingerprint",
+            "nullable": true,
+            "purpose": "Stale-reality seal for parent status (sha256 over parent identity+state).",
+            "type": "sha256_hex_lowercase"
+          },
+          {
+            "name": "parent_sovereignty_verified_at_utc",
+            "nullable": true,
+            "purpose": "Timestamp when parent sovereignty was verified for this occurrence projection/read.",
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "supersedes_occurrence_id",
+            "nullable": true,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "superseded_by_occurrence_id",
+            "nullable": true,
+            "type": "uuid_v7"
+          },
+          {
+            "description": "Structured address + geo + accessibility.",
+            "name": "venue",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "updated_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "default": 1,
+            "description": "Compare-and-swap fencing token for every state transition.",
+            "name": "lock_version",
+            "nullable": false,
+            "type": "int32"
+          },
+          {
+            "default": 1,
+            "description": "Monotonic Occurrence state version included in registered event payloads.",
+            "name": "version",
+            "nullable": false,
+            "type": "int32"
+          }
+        ],
+        "name": "Occurrence",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "revision_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "locale",
+            "nullable": false,
+            "one_of": [
+              "en",
+              "af"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "draft",
+              "published",
+              "superseded"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "published_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "supersedes_revision_id",
+            "nullable": true,
+            "type": "uuid_v7"
+          },
+          {
+            "description": "Pinned canonical URL for this published revision.",
+            "name": "canonical_url",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "description": "SEO fields subset; experiments may NOT touch SEO-critical fields by default.",
+            "name": "seo",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "description": "Ordered structured blocks; supports repeater/grids/container queries.",
+            "name": "content_blocks",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "description": "Images/videos referenced (urls/ids), for audit and cache invalidation.",
+            "name": "media_refs",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "created_by_actor_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "created_by_actor_kind",
+            "nullable": false,
+            "one_of": [
+              "super_admin",
+              "platform_tenant_manager",
+              "org_admin",
+              "org_worker"
+            ],
+            "type": "string"
+          }
+        ],
+        "name": "EventContentRevision",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "redirect_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "from_slug",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "to_slug",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "active",
+              "inactive"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "expires_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "created_by_actor_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "created_by_actor_kind",
+            "nullable": false,
+            "one_of": [
+              "super_admin",
+              "platform_tenant_manager",
+              "org_admin"
+            ],
+            "type": "string"
+          }
+        ],
+        "name": "EventRedirect",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "experiment_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "surface",
+            "nullable": false,
+            "one_of": [
+              "event_page",
+              "checkout_copy",
+              "email_copy",
+              "other"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Deterministic audience selector descriptor; MUST be non-overlapping when multiple experiments active.",
+            "name": "audience",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "planned",
+              "running",
+              "stop_proposed",
+              "stopped"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "starts_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "ends_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "constraints": {
+              "max": 720,
+              "min": 1
+            },
+            "name": "min_duration_hours",
+            "nullable": false,
+            "type": "int"
+          },
+          {
+            "constraints": {
+              "max": 10000000,
+              "min": 100
+            },
+            "name": "min_sample_size",
+            "nullable": false,
+            "type": "int"
+          },
+          {
+            "constraints": {
+              "max_items": 10,
+              "min_items": 1
+            },
+            "name": "success_metrics",
+            "nullable": false,
+            "type": "array_string"
+          },
+          {
+            "description": "Variant definitions: changeset pointers; MUST NOT touch SEO-critical fields unless explicitly enabled.",
+            "name": "variants",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "name": "allow_seo_field_variation",
+            "nullable": false,
+            "type": "boolean"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "created_by_actor_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "created_by_actor_kind",
+            "nullable": false,
+            "one_of": [
+              "super_admin",
+              "platform_tenant_manager"
+            ],
+            "type": "string"
+          }
+        ],
+        "name": "EventExperiment",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "grant_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "principal_id",
+            "nullable": true,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "invite_email",
+            "nullable": true,
+            "type": "string"
+          },
+          {
+            "name": "membership_ref",
+            "nullable": true,
+            "type": "string"
+          },
+          {
+            "name": "role",
+            "nullable": false,
+            "one_of": [
+              "viewer",
+              "editor",
+              "manager"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "nullable": false,
+            "one_of": [
+              "active",
+              "revoked",
+              "pending"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          },
+          {
+            "name": "expires_at_utc",
+            "nullable": true,
+            "type": "utc_datetime_usec"
+          }
+        ],
+        "name": "EventAccessGrant",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "event_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "audit_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "actor_id",
+            "nullable": false,
+            "type": "uuid_v7"
+          },
+          {
+            "name": "actor_kind",
+            "nullable": false,
+            "one_of": [
+              "super_admin",
+              "platform_tenant_manager",
+              "org_admin",
+              "org_worker"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "action",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "reason_code",
+            "nullable": true,
+            "type": "string"
+          },
+          {
+            "name": "reason_text",
+            "nullable": true,
+            "type": "string"
+          },
+          {
+            "name": "request_id",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "trace_id",
+            "nullable": false,
+            "type": "string"
+          },
+          {
+            "name": "metadata",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          {
+            "name": "created_at_utc",
+            "nullable": false,
+            "type": "utc_datetime_usec"
+          }
+        ],
+        "name": "EventAuditEntry",
+        "relationships": []
+      },
+      {
+        "attributes": [
+          {
+            "name": "org_id",
+            "required": true,
+            "type": "uuid_v7"
+          },
+          {
+            "constraints": {
+              "min": 0
+            },
+            "name": "max_check_in_early_seconds",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "constraints": {
+              "min": 0
+            },
+            "name": "max_check_in_late_seconds",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "name": "OccurrenceAdmissionPolicy",
+        "relationships": []
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "doc_id": "CONSENT-1",
+      "edge_type": "requires",
+      "min_version": "1.1.0",
+      "reason": "consent gating for tracking + communications"
+    },
+    {
+      "doc_id": "ERR-1",
+      "edge_type": "requires",
+      "min_version": "2.0.1",
+      "reason": "Stable occurrence admission-policy error subcodes used by EVT-2 actions."
+    },
+    {
+      "doc_id": "EVT-1",
+      "edge_type": "registry_floor",
+      "min_version": "2.16.4",
+      "reason": "event registry: domain event names emitted by EVT-2"
+    },
+    {
+      "doc_id": "IAM-1",
+      "edge_type": "requires",
+      "min_version": "4.2.0",
+      "reason": "Organizer identity, role, and the EVT-2 occurrence admission-policy management capability."
+    },
+    {
+      "doc_id": "LOCKS-1",
+      "edge_type": "requires",
+      "min_version": "2.1.0",
+      "purpose": "physics-layer alignment"
+    },
+    {
+      "doc_id": "OBQC-1",
+      "edge_type": "requires",
+      "min_version": "2.1.4",
+      "reason": "background processing capacity posture"
+    },
+    {
+      "doc_id": "OBS-1",
+      "edge_type": "requires",
+      "min_version": "2.7.6",
+      "reason": "trace_id/request_id propagation + observability posture"
+    },
+    {
+      "doc_id": "ORD-1",
+      "edge_type": "requires",
+      "min_version": "3.0.10",
+      "reason": "orders reference event_id/occurrence_id + checkout snapshots"
+    },
+    {
+      "doc_id": "PRICE-1",
+      "edge_type": "requires",
+      "min_version": "3.0.9",
+      "reason": "pricing phases + discounts + ledgery immutability"
+    },
+    {
+      "doc_id": "SEAT-1",
+      "edge_type": "requires",
+      "min_version": "3.0.5",
+      "reason": "occurrence_id referenced by holds + seat truth"
+    },
+    {
+      "doc_id": "SM-0",
+      "edge_type": "requires",
+      "min_version": "1.2.0",
+      "purpose": "physics-layer alignment"
+    },
+    {
+      "doc_id": "SUB-1",
+      "edge_type": "requires",
+      "min_version": "1.0.0",
+      "reason": "Entitlement programs (subscriber tiers) referenced by EVT-2 content blocks for public-visible but purchase-locked VIP offers."
+    },
+    {
+      "doc_id": "TEN-1",
+      "edge_type": "requires",
+      "min_version": "1.7.1",
+      "reason": "org_id tenancy + isolation"
+    },
+    {
+      "doc_id": "TRK-1",
+      "edge_type": "requires",
+      "min_version": "1.2.3",
+      "reason": "analytics attribution + consent-gated subject identity"
+    },
+    {
+      "doc_id": "V42-0",
+      "edge_type": "foundation_floor",
+      "min_version": "1.6.0",
+      "reason": "Constitutional invariants"
+    }
+  ],
+  "dependency_floors": {
+    "EVT-1": "2.16.4"
+  },
+  "doc_id": "EVT-2",
+  "domain_actions": {
+    "approve_cancel_occurrence": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_CANCEL_NOT_PENDING"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "occurrence_id",
+        "status"
+      ],
+      "purpose": "Super admin approves cancellation request and finalizes cancellation."
+    },
+    "archive_event": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_EVENT_NOT_FOUND",
+        "ERR_EVENT_HAS_SALES"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "event_id",
+        "status",
+        "archived_at_utc"
+      ],
+      "purpose": "Archive event; redirects retained for default retention window; no delete when sales exist."
+    },
+    "close_occurrence_sales": {
+      "authorization_policies": {
+        "automatic_close": {
+          "action": "EVT-2.close_occurrence_sales",
+          "context": [
+            "tenant",
+            "actor",
+            "request",
+            "trace",
+            "audit"
+          ],
+          "guard": "canonical configured sales_close_at_utc exists and database UTC >= sales_close_at_utc",
+          "must_not": [
+            "impersonate organizer",
+            "use organizer capability",
+            "open sales",
+            "cancel",
+            "postpone",
+            "reschedule",
+            "complete Occurrence"
+          ],
+          "principal": "authenticated system only"
+        },
+        "human_close": {
+          "action": "EVT-2.close_occurrence_sales",
+          "capability": "evt.occurrence.sales_close",
+          "principal": "authorized organization organizer"
+        }
+      },
+      "errors": [
+        "ERR_FORBIDDEN",
+        "ERR_NOT_FOUND",
+        "ERR_PRECONDITION"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "outbox_event": "ticketing.occurrence.sales.closed.v1",
+      "output_minimum": [
+        "occurrence_id",
+        "status"
+      ],
+      "purpose": "Close occurrence sales through an explicit governed action.",
+      "side_effects_separation": "after_commit_only",
+      "state_transition": {
+        "from": "sales_open",
+        "side_effects": "Atomically set status=sales_closed, closed_at_utc=database_now, increment version, derive closed_reason from the authorized initiating policy, and enqueue ticketing.occurrence.sales.closed.v1.",
+        "terminal": true,
+        "to": "sales_closed"
+      },
+      "validation_rules": [
+        "Occurrence MUST be sales_open and belong to event_id and org_id.",
+        "Sales close action MUST preserve event cancellation, postponement and rescheduling sovereignty.",
+        "Buyer eligibility MUST fail closed when database UTC is at or after sales_close_at_utc even if stored status remains sales_open.",
+        "Human close MUST require capability evt.occurrence.sales_close for an authorized organization organizer.",
+        "Automatic close MUST accept only an authenticated system principal and MUST pass the canonical sales_close_at_utc guard.",
+        "Automatic close MUST preserve tenant, actor, request, trace, and audit context. It MUST NOT perform any action other than closing sales.",
+        "The emitted closed_reason MUST be organizer_requested when an authorized organization organizer invokes the action with evt.occurrence.sales_close.",
+        "The emitted closed_reason MUST be configured_sales_close_time when an authenticated system principal invokes the action after the canonical configured sales_close_at_utc guard passes.",
+        "The Occurrence sales status transition, closed_at_utc database timestamp, version increment, and ticketing.occurrence.sales.closed.v1 outbox row MUST commit atomically."
+      ]
+    },
+    "confirm_stop_experiment": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_EXPERIMENT_NOT_STOP_PROPOSED"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "experiment_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "experiment_id",
+        "status"
+      ],
+      "purpose": "Super admin confirms stop proposal."
+    },
+    "create_content_revision": {
+      "errors": [
+        "ERR_LOCALE_NOT_SUPPORTED",
+        "ERR_CANONICAL_INVALID",
+        "ERR_BLOCKS_INVALID"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "locale",
+        "supersedes_revision_id",
+        "canonical_url",
+        "seo",
+        "content_blocks",
+        "media_refs",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "revision_id",
+        "status"
+      ],
+      "purpose": "Create a new draft content revision (immutable)."
+    },
+    "create_event": {
+      "creation_field_sources": {
+        "archived_at_utc": "null",
+        "created_at_utc": "database clock",
+        "default_locale": "explicit input",
+        "event_id": "deterministic UUIDv7 generated by the action",
+        "featured": "explicit input",
+        "lock_version": "canonical default 1",
+        "org_id": "explicit input, tenant context must match",
+        "public_event_key": "deterministically generated unique key scoped to org_id",
+        "published_at_utc": "null",
+        "slug": "explicit input",
+        "status": "canonical default draft",
+        "supported_locales": "explicit input",
+        "taxonomy_refs": "explicit input, empty array when no references",
+        "updated_at_utc": "database clock",
+        "version": "canonical default 1",
+        "visibility": "explicit input"
+      },
+      "errors": [
+        "ERR_NOT_FOUND",
+        "ERR_VALIDATION",
+        "ERR_CONFLICT"
+      ],
+      "inputs_required": [
+        "org_id",
+        "slug",
+        "visibility",
+        "default_locale",
+        "supported_locales",
+        "featured",
+        "taxonomy_refs",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "event_id",
+        "public_event_key",
+        "status",
+        "version",
+        "published_at_utc"
+      ],
+      "purpose": "Create an event container (no pricing/money) and mint public_event_key.",
+      "validation_rules": [
+        "Create Event with status=draft, version=1, and published_at_utc=null.",
+        "Event identity and all organizer-owned values MUST belong to org_id."
+      ]
+    },
+    "create_occurrence": {
+      "admission_policy_resolution": {
+        "caller_supplied_policy_override_allowed": false,
+        "missing_policy": {
+          "behavior": "fail_closed",
+          "code": "ERR_PRECONDITION",
+          "subcode": "EVT_ADMISSION_POLICY_MISSING"
+        },
+        "resolution": "inside_the_same_governed_create_transaction",
+        "resource": "OccurrenceAdmissionPolicy",
+        "tenant_key": "org_id"
+      },
+      "creation_field_sources": {
+        "cached_parent_status": "deterministic derivation from same-tenant parent for child; null for T0 root occurrence",
+        "capacity_max": "explicit input",
+        "check_in_close_at_utc": "explicit input",
+        "check_in_open_at_utc": "explicit input",
+        "check_out_close_at_utc": "explicit input when reentry_policy=scan_out_required; otherwise null",
+        "check_out_open_at_utc": "explicit input when reentry_policy=scan_out_required; otherwise null",
+        "created_at_utc": "database clock",
+        "depth_level": "canonical default 0 for T0 root occurrence; child value 1 is deferred",
+        "ends_at_utc": "explicit input",
+        "event_id": "explicit input",
+        "inventory_mode": "explicit input",
+        "lock_version": "canonical default 1",
+        "occurrence_id": "fresh UUIDv7 allocated exactly once by the action for each deliberate internal call",
+        "occurrence_kind": "explicit input",
+        "org_id": "explicit input, tenant context must match",
+        "parent_occurrence_id": "explicit input when creating a child; null for T0 root occurrence",
+        "parent_sovereignty_verified_at_utc": "database clock at successful parent check for child; null for T0 root occurrence",
+        "parent_state_fingerprint": "deterministic derivation from same-tenant parent identity, state, and status_changed_at_utc for child; null for T0 root occurrence",
+        "reentry_policy": "explicit input",
+        "sales_close_at_utc": "explicit input",
+        "sales_open_at_utc": "explicit input",
+        "scan_duplicate_grace_seconds": "explicit input",
+        "scan_max_offline_age_seconds": "explicit input",
+        "scan_preferred_authority": "explicit input",
+        "scan_stale_behavior": "explicit input",
+        "standalone_allowed": "explicit input",
+        "starts_at_utc": "explicit input",
+        "status": "canonical default scheduled",
+        "superseded_by_occurrence_id": "null at creation",
+        "supersedes_occurrence_id": "explicit input only for a governed reschedule; null for T0 creation",
+        "timezone": "explicit input",
+        "updated_at_utc": "database clock",
+        "venue": "explicit input",
+        "version": "canonical default 1",
+        "workshops_require_primary_access": "explicit input"
+      },
+      "error_mappings": [
+        {
+          "code": "ERR_PRECONDITION",
+          "condition": "No configured same-tenant OccurrenceAdmissionPolicy exists for org_id.",
+          "subcode": "EVT_ADMISSION_POLICY_MISSING"
+        },
+        {
+          "code": "ERR_VALIDATION",
+          "condition": "Any check-in window bound in invariants.occurrence_admission_policy is violated.",
+          "subcode": "EVT_CHECK_IN_WINDOW_OUT_OF_POLICY"
+        }
+      ],
+      "errors": [
+        "ERR_PRECONDITION",
+        "ERR_VALIDATION"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_kind",
+        "timezone",
+        "starts_at_utc",
+        "ends_at_utc",
+        "capacity_max",
+        "inventory_mode",
+        "venue",
+        "workshops_require_primary_access",
+        "standalone_allowed",
+        "sales_open_at_utc",
+        "sales_close_at_utc",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id",
+        "depth_level",
+        "check_in_open_at_utc",
+        "check_in_close_at_utc",
+        "reentry_policy",
+        "scan_preferred_authority",
+        "scan_max_offline_age_seconds",
+        "scan_duplicate_grace_seconds",
+        "scan_stale_behavior"
+      ],
+      "output_minimum": [
+        "occurrence_id",
+        "status"
+      ],
+      "purpose": "Create an occurrence (main/session/workshop/add-on) with timezone + UTC times + capacity.",
+      "repeat_semantics": [
+        "The action MUST allocate a distinct occurrence_id for each deliberate internal create_occurrence call, even when the inputs match. It MUST NOT derive occurrence_id from request fields or implicitly replay a prior call.",
+        "Callers MUST NOT retry an unkeyed create_occurrence call after an uncertain commit.",
+        "Any future business REST mutation for create_occurrence MUST require the API-0 1.2.0 Idempotency-Key header and the durable replay semantics of LOCKS-1 3.0.0. That mutation is deferred."
+      ],
+      "t0_scope": "T0 permits creation of root Occurrence resources only. Child occurrence creation is deferred.",
+      "validation_rules": [
+        "Resolve the stored OccurrenceAdmissionPolicy for the matching org_id inside the same governed create transaction before Occurrence insertion.",
+        "Validate check_in_open_at_utc and check_in_close_at_utc against every predicate in invariants.occurrence_admission_policy.check_in_window_bounds using the resolved policy values.",
+        "Do not accept a caller-supplied policy, policy identifier, or policy-value override."
+      ]
+    },
+    "create_redirect": {
+      "errors": [
+        "ERR_REDIRECT_CONFLICT",
+        "ERR_SLUG_INVALID",
+        "ERR_AUTHZ_DENIED"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "from_slug",
+        "to_slug",
+        "expires_at_utc",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "redirect_id",
+        "status"
+      ],
+      "purpose": "Create a redirect from an old slug to a new slug; retained until archive + retention window."
+    },
+    "open_occurrence_sales": {
+      "errors": [
+        "ERR_FORBIDDEN",
+        "ERR_NOT_FOUND",
+        "ERR_PRECONDITION"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "occurrence_id",
+        "status"
+      ],
+      "purpose": "Open occurrence sales through an explicit governed action.",
+      "side_effects_separation": "after_commit_only",
+      "state_transition": {
+        "from": "scheduled",
+        "terminal": false,
+        "to": "sales_open"
+      },
+      "validation_rules": [
+        "Occurrence MUST be scheduled and belong to event_id and org_id.",
+        "Parent Event MUST be published in org_id.",
+        "sales_open_at_utc and sales_close_at_utc MUST both be present and sales_open_at_utc < sales_close_at_utc.",
+        "Database now MUST be >= sales_open_at_utc and < sales_close_at_utc.",
+        "Actor MUST be authorized to manage sales for org_id.",
+        "Buyer eligibility MUST independently evaluate database UTC against both configured timestamps and fail closed even if stored status lags."
+      ]
+    },
+    "postpone_occurrence": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_OCCURRENCE_NOT_FOUND",
+        "ERR_INVALID_DEADLINE"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "reason_code",
+        "reason_text",
+        "choice_deadline_at_utc",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "occurrence_id",
+        "status",
+        "choice_deadline_at_utc"
+      ],
+      "purpose": "Mark occurrence postponed; stop sales; open customer-choice workflow (deadline + events)."
+    },
+    "propose_stop_experiment": {
+      "errors": [
+        "ERR_EXPERIMENT_NOT_RUNNING"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "experiment_id",
+        "proposal_metrics",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "experiment_id",
+        "status"
+      ],
+      "purpose": "System proposes stopping based on thresholds; requires super_admin confirmation."
+    },
+    "publish_event": {
+      "errors": [
+        "ERR_FORBIDDEN",
+        "ERR_NOT_FOUND",
+        "ERR_PRECONDITION"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "outbox_event": "ticketing.event.published.v1",
+      "output_minimum": [
+        "event_id",
+        "status",
+        "version",
+        "published_at_utc"
+      ],
+      "purpose": "Publish a draft Event through a governed organizer action.",
+      "side_effects_separation": "after_commit_only",
+      "state_transition": {
+        "from": "draft",
+        "side_effects": "Atomically set status=published, published_at_utc=database_now, increment version, and enqueue ticketing.event.published.v1.",
+        "terminal": false,
+        "to": "published"
+      },
+      "validation_rules": [
+        "Event MUST exist within org_id, status MUST be draft, and published_at_utc MUST be null.",
+        "Actor MUST be authorized to publish this event in org_id.",
+        "Atomically set status=published, set published_at_utc=database_now, increment Event.version, and enqueue the registered EVT-1 ticketing.event.published.v1 outbox record using the committed version.",
+        "Event payload MUST contain exactly the registered required data keys event_id and version plus required envelope extensions org_id, trace_id, and request_id; published_at_utc remains durable Event state and is not an unregistered payload key.",
+        "The publication transition, timestamp, version, and outbox record MUST commit or roll back together."
+      ]
+    },
+    "publish_revision": {
+      "errors": [
+        "ERR_REVISION_NOT_FOUND",
+        "ERR_REVISION_NOT_DRAFT",
+        "ERR_AUTHZ_DENIED"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "revision_id",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "revision_id",
+        "published_at_utc"
+      ],
+      "purpose": "Publish a draft revision (becomes immutable). Supersedes prior published revision in locale."
+    },
+    "request_cancel_occurrence": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_OCCURRENCE_NOT_FOUND"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "reason_code",
+        "reason_text",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "occurrence_id",
+        "status"
+      ],
+      "purpose": "Request cancellation with required reason; requires super_admin approval to finalize."
+    },
+    "reschedule_occurrence": {
+      "errors": [
+        "ERR_AUTHZ_DENIED",
+        "ERR_OCCURRENCE_NOT_FOUND",
+        "ERR_TIME_RANGE_INVALID"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "occurrence_id",
+        "new_timezone",
+        "new_starts_at_utc",
+        "new_ends_at_utc",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "new_occurrence_id",
+        "old_occurrence_id"
+      ],
+      "purpose": "Create a new occurrence that supersedes the old one; old stops sales immediately."
+    },
+    "set_occurrence_admission_policy": {
+      "authorization_capability": "evt.occurrence.admission_policy.manage",
+      "errors": [
+        "ERR_FORBIDDEN",
+        "ERR_VALIDATION"
+      ],
+      "inputs_required": [
+        "org_id",
+        "max_check_in_early_seconds",
+        "max_check_in_late_seconds",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "org_id",
+        "max_check_in_early_seconds",
+        "max_check_in_late_seconds"
+      ],
+      "policy_write": "create_if_absent_or_replace_existing_for_same_org",
+      "purpose": "Set or replace the single tenant-scoped Occurrence admission policy for an organization.",
+      "validation_rules": [
+        "The explicit org_id MUST match the authenticated active organization tenant context.",
+        "Both policy values MUST be integers greater than or equal to zero; zero is valid. Invalid values return ERR_VALIDATION / EVT_ADMISSION_POLICY_INVALID without a policy write.",
+        "IAM-1 MUST authorize this human organization action through evt.occurrence.admission_policy.manage.",
+        "A policy change MUST NOT modify or revalidate already-persisted Occurrence check-in windows."
+      ],
+      "error_mappings": [
+        {
+          "code": "ERR_VALIDATION",
+          "condition": "Either max_check_in_early_seconds or max_check_in_late_seconds is not an integer greater than or equal to zero.",
+          "subcode": "EVT_ADMISSION_POLICY_INVALID"
+        }
+      ]
+    },
+    "start_experiment": {
+      "errors": [
+        "ERR_EXPERIMENT_CONFLICT",
+        "ERR_AUTHZ_DENIED",
+        "ERR_EXPERIMENT_INVALID"
+      ],
+      "inputs_required": [
+        "org_id",
+        "event_id",
+        "surface",
+        "audience",
+        "variants",
+        "success_metrics",
+        "min_duration_hours",
+        "min_sample_size",
+        "allow_seo_field_variation",
+        "actor_id",
+        "actor_kind",
+        "request_id",
+        "trace_id"
+      ],
+      "output_minimum": [
+        "experiment_id",
+        "status"
+      ],
+      "purpose": "Start an A/B experiment (super_admin only)."
+    }
+  },
+  "emits_events": true,
+  "generated_at_utc": "2026-10-30T07:28:46Z",
+  "invariants": {
+    "addons": {
+      "default_requires_primary_access": true,
+      "standalone_only_when_enabled": true
+    },
+    "commerce_blocks": {
+      "experiments": {
+        "default": "experiments must not mutate purchase_eligibility unless explicitly enabled per experiment",
+        "rationale": "Prevents experiment variants from weakening entitlement gates or creating inconsistent upsell promises."
+      },
+      "no_money_fields": true,
+      "offer_teasers": {
+        "eligibility_rule": "If purchase_eligibility.requires_entitlement=true, then purchase_eligibility must include entitlement_program_id and either allowed_sub_tier_ids (preferred) or allow_any_tier=true.",
+        "ref_rule": "price_item_ref_type + price_item_ref_id must reference PRICE-1 PriceLine item_ref_type/item_ref_id for the current pricing program revision",
+        "visibility_rule": "Public visibility is allowed even when purchase is locked; UI must mark as locked and ORD-1 must re-check at finalize."
+      }
+    },
+    "concurrency": {
+      "locks_session_affinity_required": {
+        "default": true,
+        "rationale": "All advisory locks that guard writes MUST be acquired and used within the same Repo.transaction / DB backend session as the protected mutation. This aligns EVT-2 actions with LOCKS-1@2.1.0 session-affinity hardening."
+      },
+      "require_sm0_fencing_for_stateful_mutations": {
+        "default": true,
+        "rationale": "All stateful mutations executed by workers or asynchronous flows MUST use SM-0 style fencing/optimistic-lock predicates (Compare-And-Swap on lock_version/state) so a stale worker cannot overwrite newer state."
+      }
+    },
+    "deletion": {
+      "no_delete_if_sales_exist": true
+    },
+    "experiments": {
+      "default_one_experiment_per_surface": true,
+      "multiple_only_non_overlapping_surface_and_audience": true,
+      "no_fully_automatic_stop": true,
+      "seo_field_variation_default_false": true,
+      "super_admin_only": true
+    },
+    "occurrence_admission_policy": {
+      "admission_decision_source": "persisted_Occurrence_check_in_window_not_current_org_policy",
+      "cardinality": "zero_or_one_per_org",
+      "changes_apply_prospectively": true,
+      "check_in_window_bounds": [
+        "check_in_open_at_utc <= check_in_close_at_utc",
+        "check_in_open_at_utc >= starts_at_utc - max_check_in_early_seconds",
+        "check_in_close_at_utc <= ends_at_utc + max_check_in_late_seconds"
+      ],
+      "existing_occurrence_windows": "remain_unchanged_and_continue_to_govern_admission_decisions",
+      "identity": [
+        "org_id"
+      ],
+      "implicit_platform_default": false,
+      "lifecycle": "presence_configuration_only; absent is the pre-resource origin and configured is the only persisted state",
+      "missing_policy": {
+        "behavior": "fail_closed",
+        "code": "ERR_PRECONDITION",
+        "subcode": "EVT_ADMISSION_POLICY_MISSING"
+      },
+      "out_of_policy_window_error": {
+        "code": "ERR_VALIDATION",
+        "subcode": "EVT_CHECK_IN_WINDOW_OUT_OF_POLICY"
+      },
+      "required_values": {
+        "max_check_in_early_seconds": {
+          "minimum": 0,
+          "type": "integer",
+          "zero_valid": true
+        },
+        "max_check_in_late_seconds": {
+          "minimum": 0,
+          "type": "integer",
+          "zero_valid": true
+        }
+      },
+      "tenant_key": "org_id"
+    },
+    "occurrences": {
+      "admission_scope": "Admission truth is occurrence-scoped. SCAN-1 and TKT-1 MUST key admission decisions to occurrence_id.",
+      "capacity_required": true,
+      "check_in_window_bounds": "Each Occurrence check-in interval MUST satisfy every bound in invariants.occurrence_admission_policy using the policy resolved during creation.",
+      "check_in_window_required": "check_in_open_at_utc and check_in_close_at_utc MUST be present for every occurrence.",
+      "denormalized_reality_recommendation": "To avoid hot-path joins, child occurrences SHOULD persist cached_parent_status updated during parent->child cascade. If cached_parent_status is present and differs from the actual parent.status, the child MUST be treated as failed (fail-closed).",
+      "hierarchy_depth_law": "depth_level MUST be 0 for root. If parent_occurrence_id is present then depth_level MUST be 1. parent_occurrence_id MUST NOT reference an occurrence with depth_level=1.",
+      "hierarchy_depth_max_level": 1,
+      "reentry_policy_rules": "If reentry_policy=scan_out_required then check_out_open_at_utc and check_out_close_at_utc MUST be present and check_out_open_at_utc <= check_out_close_at_utc.",
+      "reschedule_creates_new_occurrence": true,
+      "scan_policy_required": "scan_preferred_authority, scan_max_offline_age_seconds, scan_duplicate_grace_seconds, scan_stale_behavior MUST be present for every occurrence.",
+      "sovereignty_verification_law": "Any projection or API response that includes a child occurrence with parent_occurrence_id MUST include parent_sovereignty_verified_at_utc, representing the time at which parent sovereignty was checked.",
+      "stale_reality_seal": "Child occurrences MAY persist parent_state_fingerprint to detect stale cached_parent_status. If parent_state_fingerprint is present and does not match the current parent state fingerprint, the child MUST be treated as failed (fail-closed) until reconciled.",
+      "state_entailment_law": "If depth_level=1 and status is sales_open then parent.status MUST NOT be in {cancel_pending,cancelled,completed}. Consumers MUST check parent status on read paths.",
+      "supersession_chain_acyclic": true,
+      "timezone_required": true,
+      "utc_canonical": true
+    },
+    "redirects": {
+      "retain_until_archive_plus_days_default": 180
+    },
+    "revisioning": {
+      "analytics_must_include_revision_id": true,
+      "canonical_pinned_per_published_revision": true,
+      "published_revision_immutable": true
+    },
+    "t0_lock_fencing": {
+      "Event": "Every state transition MUST atomically compare the current lock_version and state, then increment lock_version. A stale comparison MUST write nothing.",
+      "Occurrence": "Every state transition MUST atomically compare the current lock_version and state, then increment lock_version and version. A stale comparison MUST write nothing."
+    },
+    "visibility": {
+      "private_requires_grant": true,
+      "public_unlisted_resolve_tenant_server_side": true
+    }
+  },
+  "last_updated_utc": "2026-10-30T07:28:46Z",
+  "law_constants": {
+    "occurrence_hierarchy": {
+      "max_depth_level": 1,
+      "selling_statuses": [
+        "sales_open"
+      ],
+      "terminal_non_active_parent_statuses": [
+        "cancel_pending",
+        "cancelled",
+        "completed"
+      ]
+    },
+    "parent_state_fingerprint": {
+      "algorithm": "sha256_hex_lowercase",
+      "input_format": "{parent_occurrence_id}|{parent_status}|{parent_status_changed_at_utc}",
+      "notes": "Parent status_changed timestamp is the canonical transition time used to invalidate stale caches."
+    }
+  },
+  "limits_and_budgets": {
+    "concurrency_limit": 20,
+    "max_blocks_per_revision": 250,
+    "max_experiments_active_per_event": 10,
+    "max_occurrences_per_event": 2000,
+    "max_redirects_per_event": 500,
+    "max_speakers_per_event": 500,
+    "p99_latency_ms": 350,
+    "rate_limit_per_tenant": 120
+  },
+  "lock_state": "locked",
+  "normative_source": {
+    "rounds": 4,
+    "type": "faq_lockdown"
+  },
+  "open_questions": {
+    "evt2_open_009": {
+      "impact": "P1",
+      "question": "Define exact SEO field allowlist vs denylist for experiments (field-level) and how it maps to search indexation controls.",
+      "status": "deferred"
+    },
+    "evt2_open_010": {
+      "impact": "P2",
+      "question": "Define canonical venue extraction boundary (VENUE-1) vs keeping venue json in EVT-2; decide timeline.",
+      "status": "deferred"
+    }
+  },
+  "outbox_events": [
+    {
+      "emission_semantics": {
+        "atomic_outbox_required": true,
+        "delivery": "at_least_once",
+        "idempotency_key": "org_id,event_id,version"
+      },
+      "event_name": "ticketing.event.published.v1",
+      "notes": "Emitted by publish_event after the Event status, published_at_utc, and version commit. Uses the existing EVT-1 registration and its required org_id, trace_id, request_id envelope extensions.",
+      "required_keys": [
+        "event_id",
+        "version"
+      ],
+      "schema_ref": "EVT-2",
+      "topic": "ticketing.event"
+    },
+    {
+      "emission_semantics": {
+        "atomic_outbox_required": true,
+        "delivery": "at_least_once",
+        "idempotency_key": "org_id,occurrence_id,version"
+      },
+      "event_name": "ticketing.occurrence.created.v1",
+      "payload_derivation": {
+        "event_id": "same-tenant parent Event identity",
+        "occurrence_id": "created Occurrence identity",
+        "starts_at_utc": "persisted Occurrence.starts_at_utc",
+        "timezone": "persisted Occurrence.timezone",
+        "version": "committed Occurrence.version"
+      },
+      "producer_action": "EVT-2.create_occurrence",
+      "required_keys": [
+        "occurrence_id",
+        "event_id",
+        "starts_at_utc",
+        "timezone",
+        "version"
+      ],
+      "resource_version_source": "committed Occurrence.version",
+      "schema_ref": "EVT-1 registered envelope",
+      "topic": "ticketing.occurrence"
+    },
+    {
+      "emission_semantics": {
+        "atomic_outbox_required": true,
+        "delivery": "at_least_once",
+        "idempotency_key": "org_id,occurrence_id,version"
+      },
+      "event_name": "ticketing.occurrence.sales.closed.v1",
+      "payload_derivation": {
+        "closed_at_utc": "database_now committed with the sales close transition",
+        "closed_reason": {
+          "authenticated_system": "configured_sales_close_time",
+          "authorized_organizer": "organizer_requested"
+        },
+        "event_id": "same-tenant parent Event identity",
+        "occurrence_id": "closed Occurrence identity",
+        "version": "committed Occurrence.version after increment"
+      },
+      "producer_action": "EVT-2.close_occurrence_sales",
+      "required_keys": [
+        "occurrence_id",
+        "event_id",
+        "closed_reason",
+        "closed_at_utc",
+        "version"
+      ],
+      "resource_version_source": "committed Occurrence.version after the close transition",
+      "schema_ref": "EVT-1 registered envelope",
+      "topic": "ticketing.occurrence"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "EVT-2-V251-STATE-SOVEREIGNTY",
+      "severity": "P0",
+      "text": "Zombie session prevention: a child occurrence is invalid-by-definition for selling/active read paths if its parent is terminal non-active. Orchestration may cascade statuses asynchronously, but correctness MUST be enforced synchronously on read and write paths."
+    },
+    {
+      "rule_id": "EVT-2-V251-DEPTH-LIMIT",
+      "severity": "P0",
+      "text": "Hierarchy depth is limited to one level (root + child). depth_level enables O(1) checks. No recursive lookup is required to enforce the limit."
+    },
+    {
+      "applies_to": [
+        "Occurrence"
+      ],
+      "rule_id": "EVT-2-V252-TENANCY-REINFORCEMENT",
+      "severity": "P0",
+      "text": "org_id is a partition constraint. Database-level RLS MUST prevent a child occurrence from linking to or reading a parent occurrence belonging to a different org_id."
+    },
+    {
+      "level": "P0",
+      "rule_id": "EVT-2-LAW-SOVEREIGNTY-VERIFICATION",
+      "text": "Read-time sovereignty: If a child occurrence has status in {:active,:selling,:sales_open} but its parent occurrence status is in {:cancel_pending,:cancelled,:archived,:failed,:completed}, the child MUST be treated as invalid (Ghost Reality) and MUST NOT be presented as sellable or scannable. If cached_parent_status and/or parent_state_fingerprint are stale, the system MUST fail-closed."
+    },
+    {
+      "id": "EVT-2-PRED-NO-PROVISIONAL",
+      "statement": "EVT-2.Occurrence completion (status -> :completed) is BLOCKED if any SCAN-1.Scan record for the same {org_id, occurrence_id} remains provisional=true and unresolved. The transition MUST fail closed with ERR_UNRESOLVED_PROVISIONAL_SCANS until a valid SCAN-1 ResolutionManifest attestation resolves all provisional scans to a terminal status.",
+      "strength": "MUST"
+    },
+    {
+      "level": "P0",
+      "rule_id": "EVT-2-T0-SALE-TRANSITIONS-001",
+      "text": "Event publication and occurrence sales opening/closing MUST occur only through publish_event, open_occurrence_sales and close_occurrence_sales. Opening requires a published parent Event and a valid configured UTC sale window. Buyer eligibility checks UTC time fail-closed even when stored status lags. These actions do not add a timer or worker and do not change cancellation, postponement or rescheduling sovereignty."
+    },
+    {
+      "level": "P0",
+      "rule_id": "EVT-2-T0-PUBLICATION-TEMPORAL-001",
+      "text": "Event.status=draft MUST imply published_at_utc=null. Event.status=published MUST imply published_at_utc is non-null and sourced from the database clock. publish_event MUST atomically persist status, published_at_utc, incremented version, and the registered event outbox record. Archival MUST preserve the historical published_at_utc."
+    },
+    {
+      "level": "P0",
+      "rule_id": "EVT-2-T0-OCCURRENCE-ADMISSION-POLICY-001",
+      "text": "Each org_id MAY have zero or one OccurrenceAdmissionPolicy row, keyed by org_id, with required non-negative integer max_check_in_early_seconds and max_check_in_late_seconds values (zero is valid). There is no implicit default and no active/inactive policy state. A human org_owner or org_admin MUST use set_occurrence_admission_policy, authorized by IAM-1 capability evt.occurrence.admission_policy.manage, to create or replace the same-tenant policy. create_occurrence MUST receive actual check_in_open_at_utc and check_in_close_at_utc inputs, resolve the policy within its governed create transaction, and enforce the three bounds in invariants.occurrence_admission_policy. A missing policy fails closed. Policy changes are prospective: persisted Occurrence windows are neither changed nor revalidated, and admission decisions use those persisted windows."
+    }
+  ],
+  "schema_version": "contract-suite/1.0",
+  "security_posture": {
+    "auth_boundary": "Ash.Policy; org_id context required; public_event_key resolution server-side for public/unlisted reads",
+    "data_retention_days": 1825,
+    "pii_fields": [
+      "venue.contact_email",
+      "venue.contact_phone",
+      "content.blocks.speaker.social_links",
+      "feedback.reviewer_display_name",
+      "feedback.review_text"
+    ]
+  },
+  "state_lifecycle": {
+    "Event": {
+      "states": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "transitions": [
+        {
+          "action": "create_event",
+          "from": "absent",
+          "guards": [
+            "valid tenant and event input"
+          ],
+          "initiator": "authorized organizer",
+          "invalid_behavior": "reject without write",
+          "side_effects": "persist Event",
+          "terminal": false,
+          "to": "draft"
+        },
+        {
+          "action": "publish_event",
+          "from": "draft",
+          "guards": [
+            "same-tenant Event in draft"
+          ],
+          "initiator": "authorized organizer",
+          "invalid_behavior": "ERR_PRECONDITION; no status/event partial write",
+          "side_effects": "Set status=published, published_at_utc=database_now, and increment version; enqueue ticketing.event.published.v1 atomically.",
+          "terminal": false,
+          "to": "published"
+        },
+        {
+          "action": "archive_event",
+          "from": [
+            "draft",
+            "published"
+          ],
+          "guards": [
+            "existing archive_event rules including no delete when sales exist"
+          ],
+          "initiator": "authorized organizer",
+          "invalid_behavior": "existing canonical archive errors; no partial write",
+          "side_effects": "Archive the Event and preserve its historical published_at_utc and publication version.",
+          "terminal": true,
+          "to": "archived"
+        }
+      ]
+    },
+    "Occurrence.sales": {
+      "states": [
+        "scheduled",
+        "sales_open",
+        "sales_closed"
+      ],
+      "transitions": [
+        {
+          "action": "create_occurrence",
+          "from": "absent",
+          "guards": [
+            "authorized tenant and event identity",
+            "explicit or canonically sourced values for every non-null T0 field",
+            "T0 root occurrence only",
+            "a same-tenant OccurrenceAdmissionPolicy exists and is resolved inside the same governed create transaction",
+            "the explicit check-in open and close times satisfy all configured policy bounds"
+          ],
+          "initiator": "authorized organization organizer",
+          "invalid_behavior": "Missing policy: ERR_PRECONDITION / EVT_ADMISSION_POLICY_MISSING; out-of-policy window: ERR_VALIDATION / EVT_CHECK_IN_WINDOW_OUT_OF_POLICY; no write.",
+          "side_effects": "persist Occurrence with version=1 and lock_version=1; enqueue ticketing.occurrence.created.v1 atomically",
+          "terminal": false,
+          "to": "scheduled"
+        },
+        {
+          "action": "open_occurrence_sales",
+          "from": "scheduled",
+          "guards": [
+            "parent Event published",
+            "valid nonempty UTC sale window",
+            "database now within configured window"
+          ],
+          "initiator": "authorized organization organizer",
+          "invalid_behavior": "ERR_PRECONDITION; no write",
+          "side_effects": "persist transition with compare-and-swap on lock_version and current state; increment version and lock_version atomically",
+          "terminal": false,
+          "to": "sales_open"
+        },
+        {
+          "action": "close_occurrence_sales",
+          "from": "sales_open",
+          "guards": [
+            "status sales_open",
+            "tenant and event identity verified",
+            "system initiator additionally requires database UTC >= canonical sales_close_at_utc"
+          ],
+          "initiator": "authorized organization organizer or authenticated system principal under separate policy",
+          "invalid_behavior": "ERR_PRECONDITION; no write",
+          "side_effects": "persist transition with compare-and-swap on lock_version and current state; increment version and lock_version atomically",
+          "terminal": true,
+          "to": "sales_closed"
+        }
+      ]
+    },
+    "buyer_eligibility": "Regardless of persisted sales status, buyer sale eligibility MUST fail closed unless database UTC satisfies sales_open_at_utc <= now < sales_close_at_utc, parent Event is published, and existing occurrence sovereignty/cancellation/postponement guards pass. No timer or worker is specified by this action law.",
+    "OccurrenceAdmissionPolicy": {
+      "origin": "absent",
+      "states": [
+        "configured"
+      ],
+      "terminal_states": [],
+      "transitions": [
+        {
+          "action": "set_occurrence_admission_policy",
+          "from": "absent",
+          "guards": [
+            "authenticated active organization tenant context",
+            "explicit org_id matches that tenant",
+            "no same-tenant OccurrenceAdmissionPolicy currently exists",
+            "both policy values are integers greater than or equal to zero"
+          ],
+          "initiator": {
+            "actor_kind": "human",
+            "authorization_contract": "IAM-1",
+            "capability": "evt.occurrence.admission_policy.manage",
+            "allowed_roles": [
+              "org_owner",
+              "org_admin"
+            ]
+          },
+          "invalid_behavior": "Authorization failure follows canonical IAM-1/ERR-1 semantics. Invalid policy values return ERR_VALIDATION / EVT_ADMISSION_POLICY_INVALID. No partial policy write.",
+          "side_effects": "Persist exactly one same-tenant OccurrenceAdmissionPolicy for org_id with the supplied early and late values.",
+          "terminal": false,
+          "to": "configured"
+        },
+        {
+          "action": "set_occurrence_admission_policy",
+          "from": "configured",
+          "guards": [
+            "authenticated active organization tenant context",
+            "explicit org_id matches that tenant",
+            "a same-tenant OccurrenceAdmissionPolicy exists",
+            "both replacement values are integers greater than or equal to zero"
+          ],
+          "initiator": {
+            "actor_kind": "human",
+            "authorization_contract": "IAM-1",
+            "capability": "evt.occurrence.admission_policy.manage",
+            "allowed_roles": [
+              "org_owner",
+              "org_admin"
+            ]
+          },
+          "invalid_behavior": "Authorization failure follows canonical IAM-1/ERR-1 semantics. Invalid policy values return ERR_VALIDATION / EVT_ADMISSION_POLICY_INVALID. No partial policy write.",
+          "side_effects": "Atomically replace the configured early and late values for that same organization as one governed policy mutation. Do not mutate or recompute existing Occurrence check-in windows.",
+          "terminal": false,
+          "to": "configured"
+        }
+      ]
+    }
+  },
+  "status": "draft",
+  "suite_schema": "CS-0@3.0.1",
+  "summary": "Event publication domain: events (identity, visibility, SEO), occurrences (timezone-aware scheduling), revisioned page content, redirect history, experiments governance, and auditability. Delegates pricing to PRICE-1, ordering to ORD-1, seating/inventory truth to SEAT-1 (+ SEAT-2 maps), tracking attribution to TRK-1 (consent-gated), and notifications to COMM-1 (future).",
+  "t0_quarantine": {
+    "deferred_lifecycle_states": [
+      "cancel_pending",
+      "cancelled",
+      "postponed",
+      "rescheduled"
+    ],
+    "deferred_operations": [
+      "child occurrence creation",
+      "postpone_occurrence",
+      "reschedule_occurrence",
+      "request_cancel_occurrence",
+      "approve_cancel_occurrence",
+      "completion"
+    ],
+    "draft_order_path": "The draft-order path MUST reject Occurrences outside T0 states and MUST NOT invoke child creation, postpone, reschedule, cancellation, or completion behavior.",
+    "not_a_new_action": "T0 quarantine does not add actions or event names."
+  },
+  "tenancy": {
+    "leakage_policy": "hide_existence",
+    "strategy": "attribute",
+    "tenant_key": "org_id"
+  },
+  "tier": 2,
+  "title": "EVT-2 Events Domain Contract",
+  "updated_at": "2026-12-04T12:17:23Z",
+  "updated_at_utc": "2026-12-04T12:17:23Z",
+  "version": "3.1.1"
+}

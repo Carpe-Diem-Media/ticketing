@@ -1,0 +1,775 @@
+{
+  "artifact_kind": "test_gates",
+  "contract_ref": {
+    "doc_id": "EVT-2",
+    "version": "3.1.1"
+  },
+  "doc_id": "EVT-2-GATE",
+  "gates": [
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "CS-0@3.0.1"
+          },
+          "mode": "automated",
+          "type": "suite_schema_matches"
+        }
+      ],
+      "description": "Suite schema pin.",
+      "failure_message": "EVT-2.GATE.0001 failed",
+      "id": "EVT-2.GATE.0001",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0001"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "bundle.manifest.json"
+          },
+          "mode": "automated",
+          "type": "require_bundle_manifest_filename"
+        }
+      ],
+      "description": "Require manifest canonical filename.",
+      "failure_message": "EVT-2.GATE.0002 failed",
+      "id": "EVT-2.GATE.0002",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0002"
+    },
+    {
+      "assertions": [
+        {
+          "details": {},
+          "mode": "automated",
+          "type": "require_bundle_files_match_manifest"
+        }
+      ],
+      "description": "Manifest must match bundle files.",
+      "failure_message": "EVT-2.GATE.0003 failed",
+      "id": "EVT-2.GATE.0003",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0003"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": 1,
+            "json_pointer": "/law_constants/occurrence_hierarchy/max_depth_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Depth limit constant pinned to 1 (root + child only).",
+      "failure_message": "EVT-2.GATE.0100 failed",
+      "id": "EVT-2.GATE.0100",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0100"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "parent_occurrence_id",
+            "json_pointer": "/data_model/resources/1/attributes/3/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "depth_level",
+            "json_pointer": "/data_model/resources/1/attributes/4/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Occurrence must include parent_occurrence_id and depth_level attributes for O(1) checks.",
+      "failure_message": "EVT-2.GATE.0101 failed",
+      "id": "EVT-2.GATE.0101",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0101"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "EVT-2-V251-STATE-SOVEREIGNTY",
+            "json_pointer": "/rules/0/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "State sovereignty rule id must exist (reject zombie sessions).",
+      "failure_message": "EVT-2.GATE.0200 failed",
+      "id": "EVT-2.GATE.0200",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2.GATE.0200"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "cached_parent_status",
+            "json_pointer": "/data_model/resources/1/attributes/25/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "EVT-2-V252-GATE-CACHED-PARENT-STATUS-ATTR",
+      "failure_message": "EVT-2-V252-GATE-CACHED-PARENT-STATUS-ATTR failed",
+      "id": "EVT-2-V252-GATE-CACHED-PARENT-STATUS-ATTR",
+      "level": "P1",
+      "must": false,
+      "title": "EVT-2-V252-GATE-CACHED-PARENT-STATUS-ATTR"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "To avoid hot-path joins, child occurrences SHOULD persist cached_parent_status updated during parent->child cascade. If cached_parent_status is present and differs from the actual parent.status, the child MUST be treated as failed (fail-closed).",
+            "json_pointer": "/invariants/occurrences/denormalized_reality_recommendation"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "EVT-2-V252-GATE-DENORMALIZED-REALITY-INV",
+      "failure_message": "EVT-2-V252-GATE-DENORMALIZED-REALITY-INV failed",
+      "id": "EVT-2-V252-GATE-DENORMALIZED-REALITY-INV",
+      "level": "P1",
+      "must": false,
+      "title": "EVT-2-V252-GATE-DENORMALIZED-REALITY-INV"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "EVT-2-V252-TENANCY-REINFORCEMENT",
+            "json_pointer": "/rules/2/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "EVT-2-V252-GATE-TENANCY-REINFORCEMENT-RULE",
+      "failure_message": "EVT-2-V252-GATE-TENANCY-REINFORCEMENT-RULE failed",
+      "id": "EVT-2-V252-GATE-TENANCY-REINFORCEMENT-RULE",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2-V252-GATE-TENANCY-REINFORCEMENT-RULE"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "parent_state_fingerprint",
+            "json_pointer": "/data_model/resources/1/attributes/26/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "assert EVT-2-GATE-PARENT-FP-ATTR",
+      "failure_message": "EVT-2-GATE-PARENT-FP-ATTR failed",
+      "id": "EVT-2-GATE-PARENT-FP-ATTR",
+      "level": "P1",
+      "must": true,
+      "title": "EVT-2-GATE-PARENT-FP-ATTR"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "parent_sovereignty_verified_at_utc",
+            "json_pointer": "/data_model/resources/1/attributes/27/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "assert EVT-2-GATE-PARENT-VERIFIED-ATTR",
+      "failure_message": "EVT-2-GATE-PARENT-VERIFIED-ATTR failed",
+      "id": "EVT-2-GATE-PARENT-VERIFIED-ATTR",
+      "level": "P1",
+      "must": true,
+      "title": "EVT-2-GATE-PARENT-VERIFIED-ATTR"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Read-time sovereignty: If a child occurrence has status in {:active,:selling,:sales_open} but its parent occurrence status is in {:cancel_pending,:cancelled,:archived,:failed,:completed}, the child MUST be treated as invalid (Ghost Reality) and MUST NOT be presented as sellable or scannable. If cached_parent_status and/or parent_state_fingerprint are stale, the system MUST fail-closed.",
+            "json_pointer": "/rules/3/text"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "assert EVT-2-GATE-LAW-SOVEREIGNTY-VERIFICATION",
+      "failure_message": "EVT-2-GATE-LAW-SOVEREIGNTY-VERIFICATION failed",
+      "id": "EVT-2-GATE-LAW-SOVEREIGNTY-VERIFICATION",
+      "level": "P1",
+      "must": true,
+      "title": "EVT-2-GATE-LAW-SOVEREIGNTY-VERIFICATION"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing.event.published.v1",
+            "json_pointer": "/domain_actions/publish_event/outbox_event"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "published",
+            "json_pointer": "/domain_actions/publish_event/state_transition/to"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Event publication is an explicit transition using the existing registered event.",
+      "failure_message": "EVT-2-T0-PUBLISH failed.",
+      "id": "EVT-2-T0-PUBLISH",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2-T0-PUBLISH"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "sales_open",
+            "json_pointer": "/domain_actions/open_occurrence_sales/state_transition/to"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "sales_closed",
+            "json_pointer": "/domain_actions/close_occurrence_sales/state_transition/to"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Regardless of persisted sales status, buyer sale eligibility MUST fail closed unless database UTC satisfies sales_open_at_utc <= now < sales_close_at_utc, parent Event is published, and existing occurrence sovereignty/cancellation/postponement guards pass. No timer or worker is specified by this action law.",
+            "json_pointer": "/state_lifecycle/buyer_eligibility"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Occurrence sale opening and closing are explicit guarded transitions.",
+      "failure_message": "EVT-2-T0-SALES failed.",
+      "id": "EVT-2-T0-SALES",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2-T0-SALES"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/emits_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing.event.published.v1",
+            "json_pointer": "/domain_actions/publish_event/outbox_event"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "published_at_utc",
+            "json_pointer": "/data_model/resources/0/attributes/13/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Atomically set status=published, published_at_utc=database_now, increment version, and enqueue ticketing.event.published.v1.",
+            "json_pointer": "/domain_actions/publish_event/state_transition/side_effects"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing.event.published.v1",
+            "json_pointer": "/outbox_events/0/event_name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Publication timestamp, version, and registered outbox event agree with publish_event.",
+      "failure_message": "EVT-2-T0-PUBLISH-STATE failed.",
+      "id": "EVT-2-T0-PUBLISH-STATE",
+      "level": "P0",
+      "must": true,
+      "title": "EVT-2-T0-PUBLISH-STATE"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "create_event and create_occurrence define a source for every non-null T0 resource field."
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "create_event and create_occurrence define a source for every non-null T0 resource field.",
+      "failure_message": "create_event and create_occurrence define a source for every non-null T0 resource field.",
+      "id": "EVT2-T0-CREATION-SOURCES",
+      "level": "P0",
+      "must": true,
+      "title": "T0 creation sources"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "Event and Occurrence declare non-null lock_version default 1, and every T0 transition uses CAS fencing."
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "Event and Occurrence declare non-null lock_version default 1, and every T0 transition uses CAS fencing.",
+      "failure_message": "Event and Occurrence declare non-null lock_version default 1, and every T0 transition uses CAS fencing.",
+      "id": "EVT2-T0-LOCK-VERSION",
+      "level": "P0",
+      "must": true,
+      "title": "T0 state CAS fencing"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "Human close uses evt.occurrence.sales_close. Automatic close accepts authenticated system only after sales_close_at_utc and preserves request context."
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "Human close uses evt.occurrence.sales_close. Automatic close accepts authenticated system only after sales_close_at_utc and preserves request context.",
+      "failure_message": "Human close uses evt.occurrence.sales_close. Automatic close accepts authenticated system only after sales_close_at_utc and preserves request context.",
+      "id": "EVT2-T0-SALES-CLOSE-PRINCIPALS",
+      "level": "P0",
+      "must": true,
+      "title": "Sales close initiators"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "scheduled",
+              "sales_open",
+              "sales_closed",
+              "postponed",
+              "rescheduled",
+              "cancel_pending",
+              "cancelled",
+              "completed"
+            ],
+            "json_pointer": "/data_model/resources/1/attributes/24/one_of"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "cancel_pending",
+              "cancelled",
+              "postponed",
+              "rescheduled"
+            ],
+            "json_pointer": "/t0_quarantine/deferred_lifecycle_states"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "child occurrence creation",
+              "postpone_occurrence",
+              "reschedule_occurrence",
+              "request_cancel_occurrence",
+              "approve_cancel_occurrence",
+              "completion"
+            ],
+            "json_pointer": "/t0_quarantine/deferred_operations"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Mark occurrence postponed; stop sales; open customer-choice workflow (deadline + events).",
+            "json_pointer": "/domain_actions/postpone_occurrence/purpose"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "Retain cancel_pending, cancelled, postponed, rescheduled, and postpone_occurrence as EVT-2 lifecycle concepts. The T0 path must quarantine child occurrence creation, postponement, rescheduling, cancellation, and completion. The quarantine does not add actions or event names."
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "EVT-2 retains deferred lifecycle states and postpone_occurrence while T0 quarantines child creation, postponement, rescheduling, cancellation, and completion.",
+      "failure_message": "EVT-2 lifecycle states or T0 deferred-operation quarantine changed unexpectedly.",
+      "id": "EVT2-T0-QUARANTINE",
+      "level": "P0",
+      "must": true,
+      "title": "T0 deferred lifecycle quarantine"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing.occurrence.sales.closed.v1",
+            "json_pointer": "/domain_actions/close_occurrence_sales/outbox_event"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing.occurrence.sales.closed.v1",
+            "json_pointer": "/outbox_events/2/event_name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "expected": "The payload derives closed_reason as organizer_requested for authorized organizers and configured_sales_close_time for authenticated system principals; closed_at_utc is database time; version is committed Occurrence.version; state transition and outbox row commit atomically."
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "The governed sales-close action derives all registered payload fields and commits the outbox row atomically.",
+      "failure_message": "T0 sales-close producer payload or atomic outbox boundary is incomplete.",
+      "id": "EVT2-T0-SALES-CLOSE-EVENT",
+      "level": "P0",
+      "must": true,
+      "title": "T0 sales close event parity"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_NOT_FOUND",
+              "ERR_VALIDATION",
+              "ERR_CONFLICT"
+            ],
+            "json_pointer": "/domain_actions/create_event/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_PRECONDITION",
+              "ERR_VALIDATION"
+            ],
+            "json_pointer": "/domain_actions/create_occurrence/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_FORBIDDEN",
+              "ERR_NOT_FOUND",
+              "ERR_PRECONDITION"
+            ],
+            "json_pointer": "/domain_actions/publish_event/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_FORBIDDEN",
+              "ERR_NOT_FOUND",
+              "ERR_PRECONDITION"
+            ],
+            "json_pointer": "/domain_actions/open_occurrence_sales/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_FORBIDDEN",
+              "ERR_NOT_FOUND",
+              "ERR_PRECONDITION"
+            ],
+            "json_pointer": "/domain_actions/close_occurrence_sales/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "ERR_FORBIDDEN",
+              "ERR_VALIDATION"
+            ],
+            "json_pointer": "/domain_actions/set_occurrence_admission_policy/errors"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_occurrence_creation_resolves_and_enforces_same_tenant_policy"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_VALIDATION",
+            "json_pointer": "/domain_actions/set_occurrence_admission_policy/error_mappings/0/code"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "EVT_ADMISSION_POLICY_INVALID",
+            "json_pointer": "/domain_actions/set_occurrence_admission_policy/error_mappings/0/subcode"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_policy_management_is_prospective_and_uses_owner_admin_capability"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        }
+      ],
+      "description": "T0 setup action errors use registered top-level codes; invalid policy values map to EVT_ADMISSION_POLICY_INVALID without changing authorization errors.",
+      "failure_message": "Gate EVT2_T0_SETUP_ACTION_ERROR_CODES failed.",
+      "id": "EVT2_T0_SETUP_ACTION_ERROR_CODES",
+      "level": "P0",
+      "must": true,
+      "title": "T0 setup action error codes registered"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "zero_or_one_per_org",
+            "json_pointer": "/invariants/occurrence_admission_policy/cardinality"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "check_in_open_at_utc <= check_in_close_at_utc",
+              "check_in_open_at_utc >= starts_at_utc - max_check_in_early_seconds",
+              "check_in_close_at_utc <= ends_at_utc + max_check_in_late_seconds"
+            ],
+            "json_pointer": "/invariants/occurrence_admission_policy/check_in_window_bounds"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_occurrence_admission_policy_is_a_zero_or_one_org_singleton"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_policy_management_is_prospective_and_uses_owner_admin_capability"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_occurrence_creation_resolves_and_enforces_same_tenant_policy"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "absent",
+            "json_pointer": "/state_lifecycle/OccurrenceAdmissionPolicy/origin"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "configured"
+            ],
+            "json_pointer": "/state_lifecycle/OccurrenceAdmissionPolicy/states"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [],
+            "json_pointer": "/state_lifecycle/OccurrenceAdmissionPolicy/terminal_states"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_policy_presence_lifecycle_is_explicit_and_bounded"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        },
+        {
+          "details": {
+            "ci_task": "python -m pytest -q tests/test_occurrence_admission_policy_authority.py::test_negative_policy_values_are_invalid_and_zero_remains_valid"
+          },
+          "mode": "automated",
+          "type": "property_tests"
+        }
+      ],
+      "description": "EVT-2 defines the singleton org policy, create-transaction lookup, interval bounds, prospective updates, and the bounded absent/configured lifecycle.",
+      "failure_message": "EVT-2 Occurrence admission-policy errors, lifecycle, or policy semantics are incomplete or drifted.",
+      "id": "EVT2-T0-OCCURRENCE-ADMISSION-POLICY",
+      "level": "P0",
+      "must": true,
+      "title": "Tenant-scoped Occurrence admission policy"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "fresh UUIDv7 allocated exactly once by the action for each deliberate internal call",
+            "json_pointer": "/domain_actions/create_occurrence/creation_field_sources/occurrence_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "The action MUST allocate a distinct occurrence_id for each deliberate internal create_occurrence call, even when the inputs match. It MUST NOT derive occurrence_id from request fields or implicitly replay a prior call.",
+              "Callers MUST NOT retry an unkeyed create_occurrence call after an uncertain commit.",
+              "Any future business REST mutation for create_occurrence MUST require the API-0 1.2.0 Idempotency-Key header and the durable replay semantics of LOCKS-1 3.0.0. That mutation is deferred."
+            ],
+            "json_pointer": "/domain_actions/create_occurrence/repeat_semantics"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "The Occurrence create contract defines fresh action-owned identity, prohibits replay and uncertain-commit retries for the internal call, and reserves keyed durable replay for any future business REST mutation.",
+      "failure_message": "Occurrence create identity or repeat semantics are missing or have drifted.",
+      "id": "EVT2-OCCURRENCE-CREATE-IDENTITY",
+      "level": "P0",
+      "must": true,
+      "title": "Occurrence create identity and repeat semantics"
+    }
+  ],
+  "schema_version": "test-gates/1.0",
+  "status": "active",
+  "suite_schema": "CS-0@3.0.1",
+  "title": "EVT-2 v3.1.1 Test Gates",
+  "version": "3.1.1"
+}

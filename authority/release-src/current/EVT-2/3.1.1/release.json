@@ -1,0 +1,14 @@
+{
+  "doc_id": "EVT-2",
+  "generated_at_utc": "2026-12-04T12:17:23Z",
+  "release_intent": "TICK-70: Define Occurrence identity allocation, unkeyed retry behavior, and the requirements for any future business REST create mutation.",
+  "release_status": "candidate",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "3.1.0",
+    "source_zip_sha256": "76ebe85a62f3cc065f5e964a48fe4f01087119b73a51edf0ec685cc46e053bd9"
+  },
+  "suite_schema": "CS-0@3.0.1",
+  "version": "3.1.1"
+}
