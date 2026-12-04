@@ -4,7 +4,7 @@
 >
 > Last verified implementation main SHA: `4d4bd508eff8247692d73fa75179c21a8e224e4f`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency-security restoration.
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the current Ash, ash_sql and yaml_elixir baseline.
 >
 > Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
