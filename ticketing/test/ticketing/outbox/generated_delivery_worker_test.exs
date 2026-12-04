@@ -377,24 +377,40 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert timer
 
         assert_receive {:trace_ts, ^timer_server, :call,
+                        {:timer, :handle_call,
+                         [
+                           {:apply_once,
+                            {requested_at, interval,
+                             {:erlang, :exit, [^pid, %Oban.TimeoutError{} = timeout_error]}}},
+                           _from,
+                           _table
+                         ]}, _handled_at},
+                       3_000
+
+        assert_receive {:trace_ts, ^timer_server, :call,
                         {:erlang, :start_timer,
                          [
-                           _timeout_at,
+                           deadline,
                            ^timer_server,
-                           {:apply_once, {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}},
+                           {:apply_once, {:erlang, :exit, [^pid, ^timeout_error]}},
                            [abs: true]
                          ]}, installed_at},
                        3_000
 
-        assert_receive {:trace_ts, ^timer_server, :call,
-                        {:erlang, :exit, [^pid, %Oban.TimeoutError{}]}, signal_at},
+        assert_receive {:trace_ts, ^timer_server, :call, {:erlang, :exit, [^pid, ^timeout_error]},
+                        signal_at},
                        52_000
 
-        assert_receive {:trace_ts, ^pid, :exit, %Oban.TimeoutError{}, stopped}, 5_000
+        assert_receive {:trace_ts, ^pid, :exit, ^timeout_error, stopped}, 5_000
         assert_receive {:ack_entry, ack}, 5_000
+
+        # OTP sets the deadline from the request timestamp. Time spent waiting
+        # for the timer server counts toward the interval before installation.
+        assert interval == 49_000
+        assert deadline - requested_at == interval
+        assert System.convert_time_unit(signal_at, :native, :millisecond) >= deadline
         assert fetched <= installed_at and installed_at <= timer_set
         assert installed_at - fetched <= System.convert_time_unit(5, :second, :native)
-        assert signal_at - installed_at >= System.convert_time_unit(49, :second, :native)
         assert signal_at - installed_at <= System.convert_time_unit(50, :second, :native)
         assert timer_set <= signal_at and signal_at <= stopped and stopped <= ack
         assert ack - signal_at <= System.convert_time_unit(5, :second, :native)
@@ -432,10 +448,13 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     payload = Map.new(input.payload, fn {key, _} -> {key, body} end)
     actor = %{org_id: input.org, permission_snapshot: sensitive.permissions}
     {handler, events} = attach_delivery_diagnostics()
+    previous_level = Logger.level()
 
     try do
+      :ok = Logger.configure(level: :info)
+
       {{event, inserted, job, result}, log} =
-        with_log([level: :warning], fn ->
+        with_log([level: :info], fn ->
           {event, inserted} = enqueue_job(%{input | payload: payload}, actor)
           configure_diagnostic_fault(fault, input.org, inserted.id, sensitive)
           job = fetch_job(input.org)
@@ -452,6 +471,7 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       assert event_state(event)["state"] == "pending"
       assert_cleared_context()
     after
+      :ok = Logger.configure(level: previous_level)
       :telemetry.detach(handler)
       Oban.Telemetry.detach_default_logger(oban_name: Oban)
     end
@@ -509,7 +529,7 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       Oban.Telemetry.attach_default_logger(
         oban_name: Oban,
         events: [:job],
-        level: :warning,
+        level: :info,
         encode: false
       )
 
@@ -707,8 +727,10 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
     server = Process.whereis(:timer_server)
     assert is_pid(server)
 
-    # Capture the installed deadline and the exit signal from the timer server.
+    # Trace the request, installed deadline and exit signal on the timer server.
+    request_match = [{[{:apply_once, {:_, :_, {:erlang, :exit, [:_, :_]}}}, :_, :_], [], []}]
     schedule_match = [{[:_, :_, {:apply_once, {:erlang, :exit, [:_, :_]}}, [abs: true]], [], []}]
+    assert :trace.function(session, {:timer, :handle_call, 3}, request_match, []) == 1
     assert :trace.function(session, {:erlang, :start_timer, 4}, schedule_match, []) == 1
     assert :trace.function(session, {:erlang, :exit, 2}, true, []) == 1
     assert :trace.process(session, server, true, [:call, :monotonic_timestamp]) == 1
