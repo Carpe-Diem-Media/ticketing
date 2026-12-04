@@ -1,0 +1,256 @@
+defmodule Ticketing.Outbox.OutboxEvent do
+  @moduledoc """
+  The immutable event envelope and mutable delivery evidence for one tenant event.
+  """
+
+  use Ash.Resource,
+    domain: Ticketing.Outbox,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
+
+  postgres do
+    repo Ticketing.Repo
+    table "outbox_events"
+
+    migration_defaults created_at_utc: "fragment(\"(now() AT TIME ZONE 'utc')\")",
+                       updated_at_utc: "fragment(\"(now() AT TIME ZONE 'utc')\")"
+
+    migration_types claim_generation: :bigint, claim_job_id: :bigint, ordering_sequence: :bigint
+
+    custom_indexes do
+      index [:org_id, :state, :lease_expires_at_utc]
+      index [:org_id, :state, :pending_head_deadline_at_utc]
+    end
+
+    check_constraints do
+      check_constraint :outbox_event_id, "outbox_events_id_v7",
+        check: "uuid_extract_version(outbox_event_id) IS NOT DISTINCT FROM 7"
+
+      check_constraint :cloud_event_id, "outbox_events_cloud_event_id_v7",
+        check: "uuid_extract_version(cloud_event_id) IS NOT DISTINCT FROM 7"
+
+      check_constraint :state, "outbox_events_state_valid",
+        check: "state IN ('pending', 'claimed', 'delivered', 'recovery_required')"
+
+      check_constraint :claim_generation, "outbox_events_claim_generation_nonnegative",
+        check: "claim_generation >= 0"
+
+      check_constraint :attempt_count, "outbox_events_attempt_count_nonnegative",
+        check: "attempt_count >= 0"
+
+      check_constraint :ordering_sequence, "outbox_events_ordering_sequence_positive",
+        check: "ordering_sequence >= 1"
+
+      check_constraint :dedupe_window_seconds, "outbox_events_dedupe_window_positive",
+        check: "dedupe_window_seconds >= 1"
+
+      check_constraint :dedupe_key_sha256, "outbox_events_dedupe_digest_format",
+        check: "dedupe_key_sha256 ~ '^[0-9a-f]{64}$'"
+
+      check_constraint :ordering_key_sha256, "outbox_events_ordering_digest_format",
+        check: "ordering_key_sha256 ~ '^[0-9a-f]{64}$'"
+
+      check_constraint :registry_version_sha, "outbox_events_registry_digest_format",
+        check: "registry_version_sha ~ '^[0-9a-f]{64}$'"
+    end
+
+    custom_statements do
+      statement :tenant_rls do
+        code? true
+
+        up ~S'''
+        execute("ALTER TABLE outbox_events ENABLE ROW LEVEL SECURITY")
+        execute("ALTER TABLE outbox_events FORCE ROW LEVEL SECURITY")
+        execute("""
+        CREATE POLICY tenant_context_isolation ON outbox_events
+        FOR ALL
+        USING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)
+        WITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)
+        """)
+        '''
+
+        down """
+        execute("DROP POLICY IF EXISTS tenant_context_isolation ON outbox_events")
+        execute("ALTER TABLE outbox_events NO FORCE ROW LEVEL SECURITY")
+        execute("ALTER TABLE outbox_events DISABLE ROW LEVEL SECURITY")
+        """
+      end
+    end
+  end
+
+  # Governed actions are added with their concurrency and authorization rules.
+  actions do
+    defaults []
+  end
+
+  multitenancy do
+    strategy :attribute
+    attribute :org_id
+    global? false
+  end
+
+  attributes do
+    attribute :org_id, :uuid_v7 do
+      allow_nil? false
+      writable? false
+      primary_key? true
+    end
+
+    attribute :outbox_event_id, :uuid_v7 do
+      allow_nil? false
+      writable? false
+      primary_key? true
+    end
+
+    attribute :cloud_event_id, :uuid_v7 do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :specversion, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :source, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :event_type, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :event_time_utc, :utc_datetime_usec do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :datacontenttype, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :topic, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :registry_version_sha, :string do
+      allow_nil? false
+      writable? false
+      constraints min_length: 64, max_length: 64, match: ~r/\A[0-9a-f]{64}\z/
+    end
+
+    attribute :trace_id, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :request_id, :string do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :data, :map do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :dedupe_key_sha256, :string do
+      allow_nil? false
+      writable? false
+      constraints min_length: 64, max_length: 64, match: ~r/\A[0-9a-f]{64}\z/
+    end
+
+    attribute :dedupe_window_seconds, :integer do
+      allow_nil? false
+      writable? false
+      constraints min: 1
+    end
+
+    attribute :dedupe_active_until_utc, :utc_datetime_usec do
+      allow_nil? false
+      writable? false
+    end
+
+    attribute :ordering_key_sha256, :string do
+      allow_nil? false
+      writable? false
+      constraints min_length: 64, max_length: 64, match: ~r/\A[0-9a-f]{64}\z/
+    end
+
+    attribute :ordering_sequence, :integer do
+      allow_nil? false
+      writable? false
+      constraints min: 1
+    end
+
+    attribute :state, :string do
+      allow_nil? false
+      default "pending"
+      constraints match: ~r/\A(?:pending|claimed|delivered|recovery_required)\z/
+    end
+
+    attribute :claim_generation, :integer do
+      allow_nil? false
+      default 0
+      constraints min: 0
+    end
+
+    attribute :claim_job_id, :integer
+
+    attribute :claim_job_attempt, :integer
+
+    attribute :claim_job_attempted_at_utc, :utc_datetime_usec
+
+    attribute :claimed_at_utc, :utc_datetime_usec
+
+    attribute :lease_expires_at_utc, :utc_datetime_usec
+
+    attribute :attempt_count, :integer do
+      allow_nil? false
+      default 0
+      constraints min: 0
+    end
+
+    attribute :delivered_at_utc, :utc_datetime_usec
+
+    attribute :recovery_required_at_utc, :utc_datetime_usec
+
+    attribute :pending_head_deadline_at_utc, :utc_datetime_usec do
+      writable? false
+    end
+
+    attribute :retry_released_at_utc, :utc_datetime_usec
+
+    attribute :retry_not_before_utc, :utc_datetime_usec
+
+    attribute :blocked_head_alert_custody, :map
+
+    attribute :last_error_code, :string
+
+    attribute :last_error_category, :string
+
+    attribute :last_error_at_utc, :utc_datetime_usec
+
+    attribute :last_error_retryable, :boolean
+
+    attribute :created_at_utc, :utc_datetime_usec do
+      allow_nil? false
+      writable? false
+      generated? true
+    end
+
+    attribute :updated_at_utc, :utc_datetime_usec do
+      allow_nil? false
+      writable? false
+      generated? true
+    end
+  end
+
+  identities do
+    identity :unique_stream_sequence, [:org_id, :ordering_key_sha256, :ordering_sequence]
+  end
+end

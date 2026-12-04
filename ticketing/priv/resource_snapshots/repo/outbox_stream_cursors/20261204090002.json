@@ -1,0 +1,127 @@
+{
+  "attributes": [
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "org_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "ordering_key_sha256",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "last_enqueued_sequence",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "last_delivered_sequence",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "created_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "updated_at_utc",
+      "type": "utc_datetime_usec"
+    }
+  ],
+  "base_filter": null,
+  "check_constraints": [
+    {
+      "attribute": [
+        "ordering_key_sha256"
+      ],
+      "base_filter": null,
+      "check": "ordering_key_sha256 ~ '^[0-9a-f]{64}$'",
+      "name": "outbox_stream_cursors_digest_format"
+    },
+    {
+      "attribute": [
+        "last_enqueued_sequence"
+      ],
+      "base_filter": null,
+      "check": "last_enqueued_sequence >= 1",
+      "name": "outbox_stream_cursors_enqueued_positive"
+    },
+    {
+      "attribute": [
+        "last_delivered_sequence"
+      ],
+      "base_filter": null,
+      "check": "last_delivered_sequence BETWEEN 0 AND last_enqueued_sequence",
+      "name": "outbox_stream_cursors_delivered_range"
+    }
+  ],
+  "create_table_options": null,
+  "custom_indexes": [],
+  "custom_statements": [
+    {
+      "after_tables": [],
+      "code?": true,
+      "down": "execute(\"DROP POLICY IF EXISTS tenant_context_isolation ON outbox_stream_cursors\")\nexecute(\"ALTER TABLE outbox_stream_cursors NO FORCE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE outbox_stream_cursors DISABLE ROW LEVEL SECURITY\")\n",
+      "global?": false,
+      "name": "tenant_rls",
+      "up": "execute(\"ALTER TABLE outbox_stream_cursors ENABLE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE outbox_stream_cursors FORCE ROW LEVEL SECURITY\")\nexecute(\"\"\"\nCREATE POLICY tenant_context_isolation ON outbox_stream_cursors\nFOR ALL\nUSING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\nWITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\n\"\"\")\n"
+    }
+  ],
+  "has_create_action": false,
+  "hash": "ADE14163E98E17D85EF875147C29CA3A5D0200BC89B3CE7F5A3335125E1A58D3",
+  "identities": [],
+  "multitenancy": {
+    "attribute": "org_id",
+    "global": false,
+    "strategy": "attribute"
+  },
+  "repo": "Elixir.Ticketing.Repo",
+  "schema": null,
+  "table": "outbox_stream_cursors",
+  "temporal": null
+}
