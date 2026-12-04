@@ -1,6 +1,6 @@
 # SPEC-T0-02A v0.1.1 — Tenant-Bound Durable Outbox
 
-**Status:** DRAFT DERIVATIVE. Owner acceptance follows explicit JIP approval and fidelity review. Plane TICK-70 records the selections dated 2026-12-03 and 2026-12-04. TICK-89 authority is installed. TICK-90 is Done with the accepted fenced race. Decision 4 remains pending.
+**Status:** ACCEPTED by the owner on 2026-12-04 under Decision 4 after independent review r30 PASS at `bed8108ee3426e5a1cb38d74b2e1496aeafe9046`. Plane TICK-70 records the selections dated 2026-12-03 and 2026-12-04. TICK-89 authority is installed. TICK-90 is Done with the accepted fenced race. Implementation remains non-READY pending the orchestrator readiness gate and the applicable signing-key custody and transport sequencer feasibility gates.
 **Governing draft:** [JIP-T0-02A v0.2.2](../jips/JIP-T0-02A_v0.2.2.md). [SPEC v0.1.0](SPEC-T0-02A_v0.1.0.md) remains the historical record and is stale for execution.
 **Execution:** Plane TICK-65. **Authority snapshot:** `881a115aafdc55f52d7a7602170b212e793ca47c`, CANON-1 2.0.22, TEN-1 2.1.0, OBQC-1 2.4.0, EVT-1 3.0.0, ERR-1 2.0.1, DATA-1 2.0.3. See JIP §2 for the full list.
 **Implementation baseline:** `881a115aafdc55f52d7a7602170b212e793ca47c`, including TICK-71. **Runtime:** Ash 3.39.0, AshPostgres 2.16.0, Ash SQL 0.8.9, Ecto 3.14.3 and PostgreSQL 18.7 for acceptance. AshOban 0.10.3 and direct Oban exactly 2.24.2 remain uninstalled prerequisites.
