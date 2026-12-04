@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `f439ec286df52cf436aa576c3f6bd06125f2a707`
+> Last verified implementation main SHA: `4d4bd508eff8247692d73fa75179c21a8e224e4f`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency-security restoration.
 >
@@ -42,6 +42,8 @@ JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26
 The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved in SEC-03. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
 
 SEC-04 updated seven packages to address the eleven advisories listed in [JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md#3-security-evidence). Post-merge [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including `mix hex.audit`, and `check_types` on `736dae4843810c9b95b728d5d267e7a4e1e92ecb`. This is historical audit evidence, not a claim about future advisory feeds. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for runtime evidence and accepted dashboard limitation.
+
+SEC-05 updated Ash, `ash_sql`, and `yaml_elixir`. Merged-main [CI run 47291099378](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47291099378) passed bootstrap, including a clean `mix hex.audit`, and `check_types`. This records the advisory feed at that run. See the [SEC-05 handoff](../handoffs/JIP-T0-SEC-05.md).
 
 ## Security runtime evidence
 

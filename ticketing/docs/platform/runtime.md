@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged implementation state and does not define product semantics.
 >
-> Last verified implementation main SHA: `736dae4843810c9b95b728d5d267e7a4e1e92ecb`
+> Last verified implementation main SHA: `4d4bd508eff8247692d73fa75179c21a8e224e4f`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 for the current dependency baseline.
 >
@@ -18,10 +18,11 @@
 | Erlang/OTP | 29.1.2 |
 | Phoenix | 1.8.17 |
 | Phoenix LiveView | 1.2.15 |
-| Ash | 3.39.0 |
+| Ash | 3.39.1 |
 | AshPhoenix | 2.3.26 |
 | AshPostgres | 2.16.0 |
-| ash_sql | 0.8.9 (transitive) |
+| ash_sql | 0.9.1 (transitive) |
+| yaml_elixir | 2.13.0 (transitive) |
 | SimpleSat | 0.1.4 |
 | Postgrex | 0.22.4 |
 | Bandit | 1.15.0 |
@@ -46,7 +47,7 @@ The merged TICK-26 slice ends at creation of one tenant-owned draft Event. Occur
 
 ## Ash capability posture
 
-JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 sets Ash 3.39.0 with requirement `~> 3.39`. AshPostgres 2.16.0 and transitive `ash_sql` 0.8.9 remain locked. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for the complete dependency change.
+JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 set the Ash requirement to `~> 3.39`. SEC-05 locks Ash 3.39.1, transitive `ash_sql` 0.9.1 and `yaml_elixir` 2.13.0. AshPostgres remains at 2.16.0. See the [SEC-05 handoff](../handoffs/JIP-T0-SEC-05.md) for the dependency change.
 
 SimpleSat 0.1.4 is a direct runtime dependency used as the approved Ash policy SAT backend. PicoSAT remains unselected. The merged dependency baseline must continue to satisfy the repository security gate; known-vulnerable Ash 3.36.1 / AshPostgres 2.15.1 are not an accepted rollback target.
 
