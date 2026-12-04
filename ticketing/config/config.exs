@@ -49,6 +49,16 @@ config :ticketing,
   ash_domains: [Ticketing.Identity, Ticketing.Events],
   generators: [timestamp_type: :utc_datetime]
 
+# Queue startup is gated by the outbox rollout. Tests start isolated instances.
+config :ticketing, Oban,
+  repo: Ticketing.Repo,
+  engine: Ticketing.Outbox.SanitizingObanEngine,
+  prefix: "public",
+  plugins: [],
+  pruner: false,
+  lifeline: false,
+  queues: false
+
 # Configure the endpoint
 config :ticketing, TicketingWeb.Endpoint,
   url: [host: "localhost"],

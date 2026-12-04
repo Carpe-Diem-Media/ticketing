@@ -1,4 +1,10 @@
 import Config
+
+config :ticketing, Oban,
+  notifier: Oban.Notifiers.PG,
+  peer: {Oban.Peers.Isolated, [leader?: true]},
+  stage_interval: 25
+
 config :ash, policies: [show_policy_breakdowns?: true]
 # Ash's resource transformer requires an explicit string length unit.
 config :ash, default_string_length_count: :codepoints
