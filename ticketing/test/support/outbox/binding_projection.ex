@@ -29,6 +29,7 @@ defmodule Ticketing.Outbox.BindingProjection do
     attribute :org_id, :uuid_v7, primary_key?: true, allow_nil?: false
     attribute :outbox_event_id, :uuid_v7, primary_key?: true, allow_nil?: false
     attribute :claim_generation, :integer
+    attribute :claim_execution_token, :uuid
     attribute :claim_job_id, :integer
     attribute :claim_job_attempt, :integer
     attribute :claim_job_attempted_at_utc, :utc_datetime_usec

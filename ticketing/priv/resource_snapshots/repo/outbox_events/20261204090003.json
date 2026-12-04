@@ -249,6 +249,18 @@
       "references": null,
       "scale": null,
       "size": null,
+      "source": "claim_execution_token",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
       "source": "claim_job_id",
       "type": "bigint"
     },
@@ -620,7 +632,7 @@
     }
   ],
   "has_create_action": false,
-  "hash": "74AA9D12472691FFEE132E30599B66F40C0537F6B32DFC61274F1D6B0541EF6B",
+  "hash": "A008653D18BFB63D84F4E6C6255E6CCDCE1434DBAAE7193F6C8C3337B321352B",
   "identities": [
     {
       "all_tenants?": false,

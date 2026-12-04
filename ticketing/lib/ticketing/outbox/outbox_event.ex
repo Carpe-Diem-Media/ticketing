@@ -199,6 +199,9 @@ defmodule Ticketing.Outbox.OutboxEvent do
       constraints min: 0
     end
 
+    # The token and generation fence claim ownership. The job tuple is diagnostic.
+    attribute :claim_execution_token, :uuid
+
     attribute :claim_job_id, :integer
 
     attribute :claim_job_attempt, :integer

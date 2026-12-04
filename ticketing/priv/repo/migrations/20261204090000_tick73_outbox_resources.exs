@@ -69,6 +69,7 @@ defmodule Ticketing.Repo.Migrations.Tick73OutboxResources do
       add :ordering_sequence, :bigint, null: false
       add :state, :text, null: false, default: "pending"
       add :claim_generation, :bigint, null: false, default: 0
+      add :claim_execution_token, :uuid
       add :claim_job_id, :bigint
       add :claim_job_attempt, :bigint
       add :claim_job_attempted_at_utc, :utc_datetime_usec

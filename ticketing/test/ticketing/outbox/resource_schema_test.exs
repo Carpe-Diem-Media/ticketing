@@ -15,7 +15,7 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
   @other_event "01962907-7c00-7000-8000-000000000004"
   @digest String.duplicate("a", 64)
   @attempted_at ~U[2026-12-04 08:12:34.123457Z]
-  @binding_fields ~w(claim_generation claim_job_id claim_job_attempt claim_job_attempted_at_utc
+  @binding_fields ~w(claim_generation claim_execution_token claim_job_id claim_job_attempt claim_job_attempted_at_utc
                       last_error_retryable)a
   @envelope ~w(org_id outbox_event_id cloud_event_id specversion source event_type event_time_utc
                datacontenttype topic registry_version_sha trace_id request_id data dedupe_key_sha256
@@ -210,9 +210,13 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
         set_tenant!(org_id)
         query!(event_insert(), [uuid!(org_id), uuid!(event_id), @digest])
       end)
+
+      assert Ash.get!(BindingProjection, key, tenant: org_id).claim_execution_token == nil
     end)
 
-    for retryable <- [true, false] do
+    for {retryable, generation} <- [{true, 1}, {false, 2}] do
+      token = Ash.UUIDv7.generate()
+
       with_runtime_connection(fn ->
         in_transaction(fn ->
           set_tenant!(org_id)
@@ -220,17 +224,26 @@ defmodule Ticketing.Outbox.ResourceSchemaTest do
           query!(
             """
             UPDATE outbox_events
-               SET state = 'claimed', claim_generation = 2, claim_job_id = 4294967296,
-                   claim_job_attempt = 3, claim_job_attempted_at_utc = $1, last_error_retryable = $2
-             WHERE org_id = $3 AND outbox_event_id = $4
+               SET state = 'claimed', claim_generation = $1, claim_execution_token = $2,
+                   claim_job_id = 4294967296, claim_job_attempt = 3,
+                   claim_job_attempted_at_utc = $3, last_error_retryable = $4
+             WHERE org_id = $5 AND outbox_event_id = $6
             """,
-            [DateTime.to_naive(@attempted_at), retryable, uuid!(org_id), uuid!(event_id)]
+            [
+              generation,
+              uuid!(token),
+              DateTime.to_naive(@attempted_at),
+              retryable,
+              uuid!(org_id),
+              uuid!(event_id)
+            ]
           )
         end)
       end)
 
       expected = %{
-        claim_generation: 2,
+        claim_generation: generation,
+        claim_execution_token: token,
         claim_job_id: 4_294_967_296,
         claim_job_attempt: 3,
         claim_job_attempted_at_utc: @attempted_at,
