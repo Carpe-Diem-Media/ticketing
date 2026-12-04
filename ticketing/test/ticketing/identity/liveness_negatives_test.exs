@@ -1,6 +1,7 @@
 defmodule Ticketing.Identity.LivenessNegativesTest do
   use Ticketing.DataCase, async: false
 
+  alias Ecto.Adapters.SQL
   alias Ticketing.Identity
   alias Ticketing.Identity.Actor
   alias Ticketing.Identity.OwnerFixtures
@@ -105,7 +106,7 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
                TenantContext.put_current_org!(@org_a)
 
                %{rows: [[expires_at]]} =
-                 Ecto.Adapters.SQL.query!(
+                 SQL.query!(
                    Repo,
                    "SELECT clock_timestamp() + interval '200 milliseconds'",
                    []
@@ -119,18 +120,18 @@ defmodule Ticketing.Identity.LivenessNegativesTest do
                })
 
                assert %{rows: [[true]]} =
-                        Ecto.Adapters.SQL.query!(Repo, "SELECT now() < $1::timestamptz", [
+                        SQL.query!(Repo, "SELECT now() < $1::timestamptz", [
                           expires_at
                         ])
 
-               Ecto.Adapters.SQL.query!(
+               SQL.query!(
                  Repo,
                  "SELECT pg_sleep(GREATEST(EXTRACT(EPOCH FROM ($1::timestamptz - clock_timestamp())), 0) + 0.01)",
                  [expires_at]
                )
 
                assert %{rows: [[true]]} =
-                        Ecto.Adapters.SQL.query!(
+                        SQL.query!(
                           Repo,
                           "SELECT clock_timestamp() > $1::timestamptz",
                           [expires_at]
