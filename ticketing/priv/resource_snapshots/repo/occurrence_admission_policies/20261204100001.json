@@ -1,0 +1,83 @@
+{
+  "attributes": [
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "org_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "max_check_in_early_seconds",
+      "type": "decimal"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "max_check_in_late_seconds",
+      "type": "decimal"
+    }
+  ],
+  "base_filter": null,
+  "check_constraints": [
+    {
+      "attribute": [
+        "max_check_in_early_seconds"
+      ],
+      "base_filter": null,
+      "check": "max_check_in_early_seconds >= 0 AND max_check_in_early_seconds < 'Infinity'::numeric AND scale(max_check_in_early_seconds) = 0",
+      "name": "occurrence_admission_policies_early_seconds_valid"
+    },
+    {
+      "attribute": [
+        "max_check_in_late_seconds"
+      ],
+      "base_filter": null,
+      "check": "max_check_in_late_seconds >= 0 AND max_check_in_late_seconds < 'Infinity'::numeric AND scale(max_check_in_late_seconds) = 0",
+      "name": "occurrence_admission_policies_late_seconds_valid"
+    }
+  ],
+  "create_table_options": null,
+  "custom_indexes": [],
+  "custom_statements": [
+    {
+      "after_tables": [],
+      "code?": true,
+      "down": "execute(\"DROP POLICY IF EXISTS tenant_context_isolation ON occurrence_admission_policies\")\nexecute(\"ALTER TABLE occurrence_admission_policies NO FORCE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE occurrence_admission_policies DISABLE ROW LEVEL SECURITY\")\n",
+      "global?": false,
+      "name": "tenant_rls",
+      "up": "execute(\"ALTER TABLE occurrence_admission_policies ENABLE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE occurrence_admission_policies FORCE ROW LEVEL SECURITY\")\nexecute(\"\"\"\nCREATE POLICY tenant_context_isolation ON occurrence_admission_policies\nFOR ALL\nUSING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\nWITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\n\"\"\")\n"
+    }
+  ],
+  "has_create_action": true,
+  "hash": "C3566EAE568E9CB2645D541707E0FC404145F2D54CE34E75BBC3B4339C25FF76",
+  "identities": [],
+  "multitenancy": {
+    "attribute": "org_id",
+    "global": false,
+    "strategy": "attribute"
+  },
+  "repo": "Elixir.Ticketing.Repo",
+  "schema": null,
+  "table": "occurrence_admission_policies",
+  "temporal": null
+}

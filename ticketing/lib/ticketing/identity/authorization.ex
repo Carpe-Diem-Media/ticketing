@@ -34,11 +34,41 @@ defmodule Ticketing.Identity.Authorization do
 
       run fn _input, _context -> {:ok, true} end
     end
+
+    action :authorize_occurrence_admission_policy_manage, :boolean do
+      public? false
+
+      argument :org_id, :uuid_v7, allow_nil?: false
+      argument :active_scope, :term
+      argument :active_role, :term, allow_nil?: false
+
+      argument :user, :struct,
+        allow_nil?: false,
+        constraints: [instance_of: Ticketing.Identity.User]
+
+      argument :membership, :struct,
+        allow_nil?: false,
+        constraints: [instance_of: Ticketing.Identity.OrgMembership]
+
+      argument :session, :struct,
+        allow_nil?: false,
+        constraints: [instance_of: Ticketing.Identity.Session]
+
+      argument :role_assignment, :struct,
+        allow_nil?: false,
+        constraints: [instance_of: Ticketing.Identity.OrgRoleAssignment]
+
+      run fn _input, _context -> {:ok, true} end
+    end
   end
 
   policies do
-    bypass private_action?() do
+    bypass action(:authorize_event_create) do
       authorize_if Ticketing.Identity.Checks.CanCreateEvent
+    end
+
+    bypass action(:authorize_occurrence_admission_policy_manage) do
+      authorize_if Ticketing.Identity.Checks.CanManageOccurrenceAdmissionPolicy
     end
   end
 end

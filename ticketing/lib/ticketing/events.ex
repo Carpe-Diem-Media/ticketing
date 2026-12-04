@@ -3,8 +3,16 @@ defmodule Ticketing.Events do
 
   use Ash.Domain, otp_app: :ticketing
 
+  alias Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy
+
   resources do
     resource Ticketing.Events.Event
+    resource Ticketing.Events.OccurrenceAdmissionPolicy
+  end
+
+  @doc "Sets the admission limits for future Occurrences in the authenticated organization."
+  def set_occurrence_admission_policy(attributes, opts \\ []) do
+    SetOccurrenceAdmissionPolicy.run(attributes, Keyword.get(opts, :actor))
   end
 
   def create_event(attributes, opts \\ []) do
