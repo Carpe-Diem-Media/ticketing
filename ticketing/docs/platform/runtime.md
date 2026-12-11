@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged implementation state and does not define product semantics.
 >
-> Last verified implementation main SHA: `4d4bd508eff8247692d73fa75179c21a8e224e4f`
+> Last verified implementation main SHA: `2a9d81e7691c4ab2f257d186363bcaebdd93a488`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the current Ash, ash_sql and yaml_elixir baseline.
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governs the current security baseline (TICK-102 and TICK-103).
 >
 > Plane work includes TICK-2, TICK-3, TICK-4, TICK-5, TICK-9, TICK-13, TICK-25, TICK-26, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
@@ -16,9 +16,15 @@
 | --- | --- |
 | Elixir | 1.20.4 |
 | Erlang/OTP | 29.1.2 |
-| Phoenix | 1.8.17 |
-| Phoenix LiveView | 1.2.15 |
-| Ash | 3.39.1 |
+| Phoenix | 1.8.18 |
+| Phoenix LiveView | 1.2.16 |
+| Ash | 3.41.0 |
+| AshOban | 0.10.3 |
+| Oban | 2.24.2 |
+| Ecto | 3.15.0 |
+| Ecto SQL | 3.15.0 |
+| Decimal | 3.2.1 |
+| HPAX | 1.1.1 |
 | AshPhoenix | 2.3.26 |
 | AshPostgres | 2.16.0 |
 | ash_sql | 0.9.1 (transitive) |
@@ -37,21 +43,25 @@ The root application namespace is `Ticketing`. Its OTP application identity is `
 - tenant `Ticketing.Identity.OrgMembership`;
 - tenant read-only T0 `Ticketing.Identity.Session`;
 - tenant `Ticketing.Identity.OrgRoleAssignment`;
-- non-persistent `Ticketing.Identity.Authorization` for the current organizer capability check.
+- non-persistent `Ticketing.Identity.Authorization` for Event creation and admission policy authorization.
 
 The domain exposes governed reads for User liveness, matching membership proof, Session liveness, and active role-assignment evidence. Session has no create, update, or destroy Ash action in this baseline, and its liveness read deliberately excludes the sensitive `token_hash` field. The private `authorize_event_create` action returns only boolean success for the current orchestration; it does not produce a reusable organizer persona or bearer capability.
 
-`Ticketing.Events` is now a merged Ash domain with `Ticketing.Events.Event` as its current resource. Its production create boundary is `Ticketing.Events.create_event/2`, which wraps the `Event.create_event` action in one `Ash.transact/3` tenant transaction. The action first consumes the persisted Identity evidence and IAM authorization, then assigns the protected tenant/Event identifiers and performs the single Event insert. There is no second `persist_draft` or equivalent Event write action.
+[`Ticketing.Events`](../../lib/ticketing/events.ex) registers `Ticketing.Events.Event` and `Ticketing.Events.OccurrenceAdmissionPolicy`. The domain exposes `Ticketing.Events.set_occurrence_admission_policy/2` to set admission limits for future Occurrences in the authenticated organization.
+
+The Event creation boundary is `Ticketing.Events.create_event/2`, which wraps the `Event.create_event` action in one `Ash.transact/3` tenant transaction. The action first consumes the persisted Identity evidence and IAM authorization, then assigns the protected tenant/Event identifiers and performs the single Event insert. There is no second `persist_draft` or equivalent Event write action.
 
 The merged TICK-26 slice ends at creation of one tenant-owned draft Event. Occurrence creation, publication, sales, pricing, inventory, orders, payments, tickets and ledger behavior are not part of this runtime yet.
 
 ## Ash capability posture
 
-JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 set the Ash requirement to `~> 3.39`. SEC-05 locks Ash 3.39.1, transitive `ash_sql` 0.9.1 and `yaml_elixir` 2.13.0. AshPostgres remains at 2.16.0. See the [SEC-05 handoff](../handoffs/JIP-T0-SEC-05.md) for the dependency change.
+JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 set the Ash requirement to `~> 3.39`. SEC-06 updated Ash to 3.41.0 and both Ecto packages to 3.15.0. AshPostgres, `ash_sql` and `yaml_elixir` retained their SEC-05 versions. See the [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) for the complete change.
+
+[The outbox](../../lib/ticketing/outbox.ex) uses AshOban to enqueue delivery jobs through Oban. SEC-06 retained both versions and the existing [worker identity checks](../../lib/ticketing/outbox/delivery_entry.ex).
 
 SimpleSat 0.1.4 is a direct runtime dependency used as the approved Ash policy SAT backend. PicoSAT remains unselected. The merged dependency baseline must continue to satisfy the repository security gate; known-vulnerable Ash 3.36.1 / AshPostgres 2.15.1 are not an accepted rollback target.
 
-The existing JIP posture still defers Ash Signals, Temporal Resources, AshStateMachine, AshOban, AshAuthentication, AshPaperTrail, Ash Storage, and Ash JSON:API unless a later approved JIP adopts them. Reactor is present transitively through Ash, but Ticketing has not adopted it as an architectural capability. AshArchival remains rejected as a substitute for canonical lifecycle transitions. These decisions do not add or change product semantics.
+The existing JIP posture still defers Ash Signals, Temporal Resources, AshStateMachine, AshAuthentication, AshPaperTrail, Ash Storage, and Ash JSON:API unless a later approved JIP adopts them. Reactor is present transitively through Ash, but Ticketing has not adopted it as an architectural capability. AshArchival remains rejected as a substitute for canonical lifecycle transitions. These decisions do not add or change product semantics.
 
 ## HTTP server security baseline
 
@@ -83,7 +93,7 @@ UsageRules is available in DEV and TEST. It supplies version-matched package gui
 
 | Tool | Baseline |
 | --- | --- |
-| Phoenix LiveView | 1.2.15 |
+| Phoenix LiveView | 1.2.16 |
 | Phoenix HTML | 4.4.0 |
 | Tailwind Elixir wrapper | 0.5.2 (requirement `~> 0.5.2`) |
 | Tailwind CSS binary | 4.3.5 |
