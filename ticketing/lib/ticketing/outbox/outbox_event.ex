@@ -539,7 +539,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       _invalid -> {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
     end
   rescue
-    _error -> {:error, delivery_failure()}
+    error -> delivery_error(error, "ERR_INTERNAL")
   end
 
   def deliver(_input, _context),
@@ -554,7 +554,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       {:ok, {:ok, :terminal}} -> :ok
       {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
       {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
-      _failure -> {:error, delivery_failure()}
+      {:error, error} -> delivery_error(error, "ERR_INTERNAL")
     end
   end
 
@@ -568,6 +568,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
            |> Ash.read_one() do
       admit_head(event, cursor, execution, opts)
     else
+      {:error, _} = error -> error
       _invalid -> {:error, :invalid_delivery_identity}
     end
   end
@@ -632,6 +633,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
             {:ok, :delivered}
           else
             {:error, :handler_retry} -> {:error, UnknownError.exception(error: :handler_retry)}
+            {:error, _} = error -> error
             _failure -> {:error, :delivery_rejected}
           end
         end,
@@ -645,8 +647,8 @@ defmodule Ticketing.Outbox.OutboxEvent do
       {:error, %UnknownError{error: :handler_retry}} ->
         retry_delivery(claimed, execution, fence, opts)
 
-      _failure ->
-        {:error, delivery_failure("ERR_UNAVAILABLE")}
+      {:error, error} ->
+        delivery_error(error, "ERR_UNAVAILABLE")
     end
   end
 
@@ -673,6 +675,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
            |> Ash.read_one() do
       {:ok, live}
     else
+      {:error, _} = error -> error
       _failure -> {:error, :stale_delivery}
     end
   end
@@ -680,7 +683,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
   defp retry_delivery(claimed, %{job_attempt: attempt}, fence, opts) when attempt in 1..6 do
     arguments = Map.put(fence, :retry_delay, (DeliveryBackoff.base(attempt) * 11) |> div(10))
 
-    _result =
+    result =
       Ash.transact(
         __MODULE__,
         fn ->
@@ -689,7 +692,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
         Keyword.take(opts, [:tenant])
       )
 
-    {:error, delivery_failure("ERR_UNAVAILABLE")}
+    case result do
+      {:error, error} -> delivery_error(error, "ERR_UNAVAILABLE")
+      {:ok, _} -> {:error, delivery_failure("ERR_UNAVAILABLE")}
+    end
   end
 
   defp retry_delivery(_claimed, _execution, _fence, _opts),
@@ -713,6 +719,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
         case deliver.(event, opts) do
           :ok -> :ok
           {:error, :retryable} -> {:error, :handler_retry}
+          {:error, %Ash.Error.Unknown{}} = error -> error
           _rejected -> {:error, :invalid_handler_result}
         end
 
@@ -721,7 +728,29 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
   end
 
-  defp delivery_failure(code \\ "ERR_INTERNAL") do
+  defp delivery_error(error, fallback) do
+    if concurrency_conflict?(error) do
+      {:error,
+       delivery_failure(%{code: "ERR_CONFLICT", subcode: "LOCKS_DEADLOCK_OR_SERIALIZATION"})}
+    else
+      {:error, delivery_failure(fallback)}
+    end
+  end
+
+  defp concurrency_conflict?(%Postgrex.Error{postgres: %{pg_code: code}}),
+    do: code in ["40P01", "40001"]
+
+  # AshPostgres can wrap Postgrex errors as formatted Splode errors. Match only
+  # the driver header, never the database message or the SQL text.
+  defp concurrency_conflict?(%UnknownError{error: message}) when is_binary(message),
+    do: Regex.match?(~r/\A\*\* \(Postgrex\.Error\) \S+ (40P01|40001) \([a-z_]+\)/, message)
+
+  defp concurrency_conflict?(%{errors: errors}) when is_list(errors),
+    do: Enum.any?(errors, &concurrency_conflict?/1)
+
+  defp concurrency_conflict?(_), do: false
+
+  defp delivery_failure(code) do
     trace = %Splode.Stacktrace{stacktrace: []}
     error = UnknownError.exception(error: code, stacktrace: trace)
     Unknown.exception(errors: [error], stacktrace: trace)

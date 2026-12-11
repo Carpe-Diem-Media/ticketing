@@ -146,10 +146,18 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert MapSet.new(params, &Ecto.UUID.load!/1) ==
                  MapSet.new([input.org, event.outbox_event_id])
 
-        for {kind, params} <- drain_delivery_queries() do
+        queries = drain_delivery_queries()
+        assert Keyword.has_key?(queries, :cursor)
+
+        for {kind, params} <- queries do
           case kind do
             :tenant ->
               assert params == [input.org]
+
+            :cursor ->
+              assert Ecto.UUID.dump!(input.org) in params
+              assert event.ordering_key_sha256 in params
+              refute Ecto.UUID.dump!(other.org) in params
 
             :event ->
               assert Ecto.UUID.dump!(input.org) in params
@@ -1069,7 +1077,10 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       String.contains?(query, "set_config('app.current_org_id'") ->
         send(owner, {:delivery_query, :tenant, params})
 
-      String.contains?(query, ~s(FROM "outbox_events")) ->
+      String.contains?(query, ~s("outbox_stream_cursors")) ->
+        send(owner, {:delivery_query, :cursor, params})
+
+      String.contains?(query, ~s("outbox_events")) ->
         send(owner, {:delivery_query, :event, params})
 
       true ->

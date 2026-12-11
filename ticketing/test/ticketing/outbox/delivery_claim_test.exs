@@ -3,6 +3,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
   import Ecto.Query
 
+  alias Ecto.Adapters.SQL
   alias Ecto.Adapters.SQL.Sandbox
   alias Oban.Queues.Executor
   alias Ticketing.Outbox
@@ -17,8 +18,16 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   @worker %{private: %{outbox_interaction?: true, ash_oban?: true}}
 
   setup tags do
-    unless tags[:unboxed], do: Ticketing.DataCase.setup_sandbox(tags)
-    :ok
+    if tags[:conflict] do
+      {state, sqlstate} = tags.conflict
+      input = EnqueueFixture.input()
+      inject_conflict(input.org, state, sqlstate)
+      Ticketing.DataCase.setup_sandbox(tags)
+      {:ok, input: input}
+    else
+      unless tags[:unboxed], do: Ticketing.DataCase.setup_sandbox(tags)
+      :ok
+    end
   end
 
   defmodule EffectDomain do
@@ -73,7 +82,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
              Keyword.put(opts, :action, :record)
            ) do
         {:ok, _effect} -> Process.get({__MODULE__, :result}, :ok)
-        {:error, _reason} -> {:error, :retryable}
+        {:error, _} = error -> error
       end
     end
   end
@@ -84,6 +93,10 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
     assert %Executor{state: :success} =
              execute(conf, job)
+
+    # The same fetched execution must not invoke the handler again.
+    Process.put({Handler, :result}, {:error, :retryable})
+    assert %Executor{state: :success} = execute(conf, job)
 
     assert %{rows: [["delivered", 1, true, 120]]} =
              Repo.query!(
@@ -276,6 +289,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   end
 
   for {fault, mutation} <- [
+        serialization:
+          "RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'private-conflict-marker';",
         expiry: """
         UPDATE outbox_events SET lease_expires_at_utc = clock_timestamp() - interval '1 second'
         WHERE org_id = NEW.org_id AND outbox_event_id = NEW.event_id;
@@ -304,7 +319,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
       FOR EACH ROW EXECUTE FUNCTION pg_temp.inject_delivery_fault()
       """)
 
-      assert %{state: :failure} = execute(conf, job)
+      assert %{state: :failure} = result = execute(conf, job)
+      if unquote(fault) == :serialization, do: assert_conflict(result)
       assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
 
       assert %{rows: [[0]]} =
@@ -465,7 +481,79 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   defp execute(conf, job),
     do: conf |> Executor.new(job, ack: false) |> Executor.call()
 
-  defp delivery_fixture do
+  for {target, sqlstate, prior, generation} <- [
+        {"claimed", "40P01", "pending", 0},
+        {"delivered", "40001", "claimed", 1},
+        {"pending", "40P01", "claimed", 1}
+      ] do
+    @tag conflict: {target, sqlstate}
+    test "#{sqlstate} on transition to #{target} returns a bounded conflict and rolls back", %{
+      input: input
+    } do
+      {_event, job, conf} = delivery_fixture(input)
+      if unquote(target) == "pending", do: Process.put({Handler, :result}, {:error, :retryable})
+
+      assert_conflict(execute(conf, job))
+
+      assert %{rows: [[unquote(prior), unquote(generation)]]} =
+               Repo.query!("SELECT state, claim_generation FROM outbox_events")
+
+      assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+
+      assert %{rows: [[0]]} =
+               Repo.query!("SELECT last_delivered_sequence FROM outbox_stream_cursors")
+    end
+  end
+
+  defp assert_conflict(%Executor{state: :failure, error: error, stacktrace: []}) do
+    assert %Ash.Error.Unknown{
+             errors: [
+               %Ash.Error.Unknown.UnknownError{
+                 error: %{
+                   code: "ERR_CONFLICT",
+                   subcode: "LOCKS_DEADLOCK_OR_SERIALIZATION"
+                 }
+               }
+             ]
+           } = error
+
+    refute :erlang.term_to_binary(error) =~ "private-conflict-marker"
+  end
+
+  # Install before sandbox checkout so on_exit releases the test transaction before removing DDL.
+  defp inject_conflict(org, state, sqlstate) do
+    name = "claim_error_" <> String.replace(org, "-", "")
+
+    on_exit(fn ->
+      owner_ddl([
+        "DROP TRIGGER IF EXISTS #{name} ON outbox_events",
+        "DROP FUNCTION IF EXISTS #{name}()"
+      ])
+    end)
+
+    owner_ddl([
+      """
+      CREATE FUNCTION #{name}() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        RAISE EXCEPTION USING ERRCODE = '#{sqlstate}', MESSAGE = 'private-conflict-marker';
+      END $$
+      """,
+      """
+      CREATE TRIGGER #{name} BEFORE UPDATE ON outbox_events
+      FOR EACH ROW WHEN (NEW.org_id = '#{org}'::uuid AND NEW.state = '#{state}')
+      EXECUTE FUNCTION #{name}()
+      """
+    ])
+  end
+
+  defp owner_ddl(statements) do
+    {:ok, {:ok, :ok}, _} =
+      Ecto.Migrator.with_repo(Ticketing.MigrationRepo, fn repo ->
+        repo.transaction(fn -> Enum.each(statements, &SQL.query!(repo, &1, [])) end)
+      end)
+  end
+
+  defp delivery_fixture(input \\ EnqueueFixture.input()) do
     config = Application.fetch_env!(:ticketing, Oban)
     start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
 
@@ -475,7 +563,6 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     ) ON COMMIT DROP
     """)
 
-    input = EnqueueFixture.input()
     ctx = Map.put(input.context, "source", "/test/outbox/delivery-claim")
 
     assert {:ok, event} =
