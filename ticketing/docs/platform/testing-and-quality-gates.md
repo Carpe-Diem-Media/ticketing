@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `4d4bd508eff8247692d73fa75179c21a8e224e4f`
+> Last verified implementation main SHA: `2a9d81e7691c4ab2f257d186363bcaebdd93a488`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the current Ash, ash_sql and yaml_elixir baseline.
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governs the current security baseline (TICK-102 and TICK-103).
 >
 > Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
@@ -44,6 +44,8 @@ The SEC-03 implementation changed exactly those two dependency declarations and 
 SEC-04 updated seven packages to address the eleven advisories listed in [JIP §3](../../../planning/jips/JIP-T0-SEC-04_v0.1.0.md#3-security-evidence). Post-merge [CI run 47075868784](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47075868784) passed bootstrap, including `mix hex.audit`, and `check_types` on `736dae4843810c9b95b728d5d267e7a4e1e92ecb`. This is historical audit evidence, not a claim about future advisory feeds. See the [SEC-04 handoff](../handoffs/JIP-T0-SEC-04.md) for runtime evidence and accepted dashboard limitation.
 
 SEC-05 updated Ash, `ash_sql`, and `yaml_elixir`. Merged-main [CI run 47291099378](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47291099378) passed bootstrap, including a clean `mix hex.audit`, and `check_types`. This records the advisory feed at that run. See the [SEC-05 handoff](../handoffs/JIP-T0-SEC-05.md).
+
+SEC-06 resolved nine audit findings across five packages. Ash 3.41.0 also required compatible Ecto and Ecto SQL versions. [Merged-main CI](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/48891109496) found no retired packages or advisories at that run. The [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) records both PRs, the generated reference correction and PostgreSQL 18.7 test results.
 
 ## Security runtime evidence
 
