@@ -43,11 +43,13 @@ The root application namespace is `Ticketing`. Its OTP application identity is `
 - tenant `Ticketing.Identity.OrgMembership`;
 - tenant read-only T0 `Ticketing.Identity.Session`;
 - tenant `Ticketing.Identity.OrgRoleAssignment`;
-- non-persistent `Ticketing.Identity.Authorization` for the current organizer capability check.
+- non-persistent `Ticketing.Identity.Authorization` for Event creation and admission policy authorization.
 
 The domain exposes governed reads for User liveness, matching membership proof, Session liveness, and active role-assignment evidence. Session has no create, update, or destroy Ash action in this baseline, and its liveness read deliberately excludes the sensitive `token_hash` field. The private `authorize_event_create` action returns only boolean success for the current orchestration; it does not produce a reusable organizer persona or bearer capability.
 
-`Ticketing.Events` is now a merged Ash domain with `Ticketing.Events.Event` as its current resource. Its production create boundary is `Ticketing.Events.create_event/2`, which wraps the `Event.create_event` action in one `Ash.transact/3` tenant transaction. The action first consumes the persisted Identity evidence and IAM authorization, then assigns the protected tenant/Event identifiers and performs the single Event insert. There is no second `persist_draft` or equivalent Event write action.
+[`Ticketing.Events`](../../lib/ticketing/events.ex) registers `Ticketing.Events.Event` and `Ticketing.Events.OccurrenceAdmissionPolicy`. The domain exposes `Ticketing.Events.set_occurrence_admission_policy/2` to set admission limits for future Occurrences in the authenticated organization.
+
+The Event creation boundary is `Ticketing.Events.create_event/2`, which wraps the `Event.create_event` action in one `Ash.transact/3` tenant transaction. The action first consumes the persisted Identity evidence and IAM authorization, then assigns the protected tenant/Event identifiers and performs the single Event insert. There is no second `persist_draft` or equivalent Event write action.
 
 The merged TICK-26 slice ends at creation of one tenant-owned draft Event. Occurrence creation, publication, sales, pricing, inventory, orders, payments, tickets and ledger behavior are not part of this runtime yet.
 
