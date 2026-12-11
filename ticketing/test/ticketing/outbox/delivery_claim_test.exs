@@ -4,7 +4,10 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   import Ecto.Query
 
   alias Ecto.Adapters.SQL.Sandbox
+  alias Oban.Queues.Executor
   alias Ticketing.Outbox
+  alias Ticketing.Outbox.EnqueueFixture
+  alias Ticketing.Outbox.OutboxEvent
   alias Ticketing.Outbox.OutboxStreamCursor
   alias Ticketing.Platform.TenantContext
   alias Ticketing.Repo
@@ -79,8 +82,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     {event, job, conf} = delivery_fixture()
     org = event.org_id
 
-    assert %Oban.Queues.Executor{state: :success} =
-             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+    assert %Executor{state: :success} =
+             execute(conf, job)
 
     assert %{rows: [["delivered", 1, true, 120]]} =
              Repo.query!(
@@ -127,22 +130,18 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     refute_received {:delivery_lock, _}
   end
 
-  def observe_lock_query(_name, _measurements, %{query: query}, owner) do
-    if self() == owner do
-      case query do
-        "SET LOCAL transaction_timeout = '1500ms'" ->
-          send(owner, {:delivery_lock, :backstop})
+  def observe_lock_query(_name, _measurements, %{query: query}, owner)
+      when self() == owner and is_binary(query) do
+    cond do
+      query == "SET LOCAL transaction_timeout = '1500ms'" ->
+        send(owner, {:delivery_lock, :backstop})
 
-        query when is_binary(query) ->
-          if String.contains?(query, "FOR UPDATE") do
-            if String.contains?(query, "outbox_stream_cursors"),
-              do: send(owner, {:delivery_lock, :cursor}),
-              else: send(owner, {:delivery_lock, :event})
-          end
+      String.contains?(query, "FOR UPDATE") ->
+        target = if String.contains?(query, "outbox_stream_cursors"), do: :cursor, else: :event
+        send(owner, {:delivery_lock, target})
 
-        _query ->
-          :ok
-      end
+      true ->
+        :ok
     end
   end
 
@@ -152,8 +151,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     {event, job, conf} = delivery_fixture()
     Process.put({Handler, :result}, {:error, :retryable})
 
-    assert %Oban.Queues.Executor{state: :failure} =
-             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+    assert %Executor{state: :failure} =
+             execute(conf, job)
 
     assert %{rows: [["pending", 1, nil, true]]} =
              Repo.query!(
@@ -200,8 +199,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     {event, job, conf} = delivery_fixture()
     Process.put({Handler, :result}, {:snooze, 30})
 
-    assert %Oban.Queues.Executor{state: :failure} =
-             conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+    assert %Executor{state: :failure} =
+             execute(conf, job)
 
     org = event.org_id
 
@@ -257,10 +256,8 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
     Process.put({Handler, :result}, {:snooze, 30})
 
-    assert %Oban.Queues.Executor{state: :failure} =
-             conf
-             |> Oban.Queues.Executor.new(refetched, ack: false)
-             |> Oban.Queues.Executor.call()
+    assert %Executor{state: :failure} =
+             execute(conf, refetched)
 
     assert %{rows: [["claimed", true]]} =
              Repo.query!(
@@ -327,7 +324,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
   test "a blocked successor snoozes while another stream can deliver" do
     {head, first_job, conf} = delivery_fixture()
-    input = Ticketing.Outbox.EnqueueFixture.input()
+    input = EnqueueFixture.input()
 
     context =
       Map.merge(input.context, %{
@@ -380,7 +377,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   test "equal diagnostic tuples race for exactly one durable claim" do
     config = Application.fetch_env!(:ticketing, Oban)
     start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
-    input = Ticketing.Outbox.EnqueueFixture.input()
+    input = EnqueueFixture.input()
 
     on_exit(fn ->
       Sandbox.unboxed_run(Repo, fn ->
@@ -423,9 +420,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
             end
 
             result =
-              Oban.config()
-              |> Oban.Queues.Executor.new(execution, ack: false)
-              |> Oban.Queues.Executor.call()
+              execute(Oban.config(), execution)
 
             {execution.meta["execution_token"], result}
           end)
@@ -468,7 +463,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   end
 
   defp execute(conf, job),
-    do: conf |> Oban.Queues.Executor.new(job, ack: false) |> Oban.Queues.Executor.call()
+    do: conf |> Executor.new(job, ack: false) |> Executor.call()
 
   defp delivery_fixture do
     config = Application.fetch_env!(:ticketing, Oban)
@@ -480,7 +475,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     ) ON COMMIT DROP
     """)
 
-    input = Ticketing.Outbox.EnqueueFixture.input()
+    input = EnqueueFixture.input()
     ctx = Map.put(input.context, "source", "/test/outbox/delivery-claim")
 
     assert {:ok, event} =
@@ -502,7 +497,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
   test "claim execution rejects an absent or malformed token" do
     for meta <- [%{}, %{"execution_token" => "invalid"}] do
-      assert :error = Ticketing.Outbox.OutboxEvent.claim_execution(%Oban.Job{meta: meta})
+      assert :error = OutboxEvent.claim_execution(%Oban.Job{meta: meta})
     end
   end
 
@@ -511,7 +506,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     fetched_at = ~U[2026-12-04 10:00:00.000001Z]
 
     assert {:ok, %{token: ^token, job_id: 42, job_attempt: 1, job_attempted_at: ^fetched_at}} =
-             Ticketing.Outbox.OutboxEvent.claim_execution(%Oban.Job{
+             OutboxEvent.claim_execution(%Oban.Job{
                id: 42,
                attempt: 1,
                attempted_at: fetched_at,

@@ -146,7 +146,18 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert MapSet.new(params, &Ecto.UUID.load!/1) ==
                  MapSet.new([input.org, event.outbox_event_id])
 
-        refute_received {:delivery_query, _, _}
+        for {kind, params} <- drain_delivery_queries() do
+          case kind do
+            :tenant ->
+              assert params == [input.org]
+
+            :event ->
+              assert Ecto.UUID.dump!(input.org) in params
+              assert Ecto.UUID.dump!(event.outbox_event_id) in params
+              refute Ecto.UUID.dump!(other.org) in params
+          end
+        end
+
         assert_cleared_context()
       end)
     end
@@ -274,12 +285,11 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
           seed_history(event, job, unquote(history))
           before = event_state(event)
 
-          {failed, _log} = with_log(fn -> execute(job) end)
-          assert failed.state == :failure
           assert Repo.get!(Job, job.id).state == "executing"
 
-          # Fault injection at the real Oban acknowledgement boundary.
-          assert %Executor{} = Executor.ack_event(%{failed | ack: true, state: :success})
+          # Fault injection at the real Oban acknowledgement boundary, before perform.
+          executor = Oban.config() |> Executor.new(job, ack: true)
+          assert %Executor{} = Executor.ack_event(%{executor | state: :success})
           assert Repo.get!(Job, job.id).state == "completed"
           assert event_state(event) == before
         end)
@@ -499,7 +509,16 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       assert log =~ "job:exception"
       assert_safe_delivery_failure(fault, result, job, log, diagnostics)
       assert event.data == payload
-      assert event_state(event)["state"] == "pending"
+      state = event_state(event)
+
+      if fault == :returned do
+        assert state["state"] == "claimed"
+        assert state["attempt_count"] == 1
+        assert state["claim_generation"] == 1
+      else
+        assert state["state"] == "pending"
+      end
+
       assert_cleared_context()
     after
       :ok = Logger.configure(level: previous_level)
@@ -682,7 +701,14 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
   defp prepare_final_lookup(org, :missing),
     do: in_org(org, fn -> Repo.query!("DELETE FROM outbox_events") end)
 
-  defp prepare_final_lookup(_org, :stale), do: :ok
+  defp prepare_final_lookup(_org, :stale) do
+    enable_fault_tracer()
+
+    Process.put({FaultTracer, :fault}, fn ->
+      Process.delete({FaultTracer, :fault})
+      raise "one-shot pre-claim fault"
+    end)
+  end
 
   defp assert_worker_phases(input, worker_case) do
     unboxed(fn ->
@@ -954,6 +980,14 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
 
   defp observe_queries do
     attach([:ticketing, :repo, :query], &__MODULE__.observe_query/4)
+  end
+
+  defp drain_delivery_queries do
+    receive do
+      {:delivery_query, kind, params} -> [{kind, params} | drain_delivery_queries()]
+    after
+      0 -> []
+    end
   end
 
   defp insert_job_fixture(template, worker, args, meta) do

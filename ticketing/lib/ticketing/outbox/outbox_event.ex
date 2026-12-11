@@ -534,12 +534,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       context = put_in(context, [:private, :outbox_interaction?], true)
       opts = [tenant: org, actor: nil, authorize?: true, context: context]
 
-      case Ash.transact(__MODULE__, fn -> claim_head(refs, execution, opts) end, tenant: org) do
-        {:ok, {:ok, :terminal}} -> :ok
-        {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
-        {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
-        _failure -> {:error, delivery_failure()}
-      end
+      claim_and_deliver(refs, execution, opts)
     else
       _invalid -> {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
     end
@@ -549,6 +544,19 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
   def deliver(_input, _context),
     do: {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
+
+  defp claim_and_deliver(refs, execution, opts) do
+    case Ash.transact(
+           __MODULE__,
+           fn -> claim_head(refs, execution, opts) end,
+           Keyword.take(opts, [:tenant])
+         ) do
+      {:ok, {:ok, :terminal}} -> :ok
+      {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
+      {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
+      _failure -> {:error, delivery_failure()}
+    end
+  end
 
   defp claim_head(refs, execution, opts) do
     with {:ok, %__MODULE__{request_id: request_id} = event} when request_id == refs.request_id <-
@@ -627,7 +635,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
             _failure -> {:error, :delivery_rejected}
           end
         end,
-        tenant: claimed.org_id
+        Keyword.take(opts, [:tenant])
       )
 
     case result do
@@ -678,7 +686,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
         fn ->
           Ash.update(claimed, arguments, Keyword.put(opts, :action, :release_claim))
         end,
-        tenant: claimed.org_id
+        Keyword.take(opts, [:tenant])
       )
 
     {:error, delivery_failure("ERR_UNAVAILABLE")}
@@ -687,21 +695,31 @@ defmodule Ticketing.Outbox.OutboxEvent do
   defp retry_delivery(_claimed, _execution, _fence, _opts),
     do: {:error, delivery_failure("ERR_UNAVAILABLE")}
 
+  # The fixture module is loaded by ExUnit after application compilation.
   if Mix.env() == :test do
-    defp dispatch_test_handler(
-           %{event_type: "ticketing.event.published.v1", source: "/test/outbox/delivery-claim"} =
-             event,
-           opts
-         ) do
-      case apply(Ticketing.Outbox.DeliveryClaimTest.Handler, :deliver, [event, opts]) do
-        :ok -> :ok
-        {:error, :retryable} -> {:error, :handler_retry}
-        _rejected -> {:error, :invalid_handler_result}
-      end
-    end
+    @handlers [
+      {{"ticketing.event.published.v1", "/test/outbox/delivery-claim"},
+       Ticketing.Outbox.DeliveryClaimTest.Handler}
+    ]
+  else
+    @handlers []
   end
 
-  defp dispatch_test_handler(_event, _opts), do: {:error, :unregistered_handler}
+  defp dispatch_test_handler(event, opts) do
+    case List.keyfind(@handlers, {event.event_type, event.source}, 0) do
+      {_key, module} ->
+        deliver = Function.capture(module, :deliver, 2)
+
+        case deliver.(event, opts) do
+          :ok -> :ok
+          {:error, :retryable} -> {:error, :handler_retry}
+          _rejected -> {:error, :invalid_handler_result}
+        end
+
+      nil ->
+        {:error, :unregistered_handler}
+    end
+  end
 
   defp delivery_failure(code \\ "ERR_INTERNAL") do
     trace = %Splode.Stacktrace{stacktrace: []}
