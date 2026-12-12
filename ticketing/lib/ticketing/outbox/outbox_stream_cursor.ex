@@ -101,8 +101,19 @@ defmodule Ticketing.Outbox.OutboxStreamCursor do
   end
 
   policies do
-    policy action([:allocate_sequence, :acknowledge_delivery, :read_for_outbox]) do
+    policy action(:allocate_sequence) do
       forbid_unless context_equals([:private, :outbox_interaction?], true)
+
+      authorize_if matches(
+                     "actor belongs to the outbox tenant",
+                     &Ticketing.Outbox.tenant_actor?/2
+                   )
+    end
+
+    policy action([:acknowledge_delivery, :read_for_outbox]) do
+      forbid_unless context_equals([:private, :outbox_interaction?], true)
+
+      authorize_if AshOban.Checks.AshObanInteraction
 
       authorize_if matches(
                      "actor belongs to the outbox tenant",

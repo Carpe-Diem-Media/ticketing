@@ -146,7 +146,26 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert MapSet.new(params, &Ecto.UUID.load!/1) ==
                  MapSet.new([input.org, event.outbox_event_id])
 
-        refute_received {:delivery_query, _, _}
+        queries = drain_delivery_queries()
+        assert Keyword.has_key?(queries, :cursor)
+
+        for {kind, params} <- queries do
+          case kind do
+            :tenant ->
+              assert params == [input.org]
+
+            :cursor ->
+              assert Ecto.UUID.dump!(input.org) in params
+              assert event.ordering_key_sha256 in params
+              refute Ecto.UUID.dump!(other.org) in params
+
+            :event ->
+              assert Ecto.UUID.dump!(input.org) in params
+              assert Ecto.UUID.dump!(event.outbox_event_id) in params
+              refute Ecto.UUID.dump!(other.org) in params
+          end
+        end
+
         assert_cleared_context()
       end)
     end
@@ -267,21 +286,52 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       end)
     end
 
-    for history <- [:never_claimed, :live_lease, :expired_lease, :released_to_pending] do
+    for history <- [:never_claimed, :released_to_pending] do
       test "an injected completion preserves #{history} delivery evidence", %{input: input} do
         unboxed(fn ->
           {event, job} = enqueue_and_fetch(input)
           seed_history(event, job, unquote(history))
           before = event_state(event)
 
-          {failed, _log} = with_log(fn -> execute(job) end)
-          assert failed.state == :failure
           assert Repo.get!(Job, job.id).state == "executing"
 
-          # Fault injection at the real Oban acknowledgement boundary.
-          assert %Executor{} = Executor.ack_event(%{failed | ack: true, state: :success})
+          # Fault injection at the real Oban acknowledgement boundary, before perform.
+          executor = Oban.config() |> Executor.new(job, ack: true)
+          assert %Executor{} = Executor.ack_event(%{executor | state: :success})
           assert Repo.get!(Job, job.id).state == "completed"
           assert event_state(event) == before
+        end)
+      end
+    end
+
+    for history <- [:live_lease, :expired_lease] do
+      test "an injected completion preserves #{history} delivery evidence", %{input: input} do
+        unboxed(fn ->
+          {event, job} = enqueue_and_fetch(input)
+          seed_history(event, job, unquote(history))
+          before = {event_state(event), delivery_cursor_state(event)}
+
+          assert_preclaim_snooze(job)
+          assert {event_state(event), delivery_cursor_state(event)} == before
+
+          {1, _} =
+            Repo.update_all(from(row in Job, where: row.id == ^job.id),
+              set: [state: "available", scheduled_at: DateTime.utc_now()]
+            )
+
+          refetched = fetch_job(input.org)
+          assert refetched.id == job.id
+          assert refetched.attempt == job.attempt
+          assert Repo.get!(Job, job.id).state == "executing"
+
+          {snoozed, _log} = with_log(fn -> execute(refetched) end)
+          assert %{state: :snoozed, result: {:snooze, seconds}} = snoozed
+          assert seconds in 1..30
+
+          # Fault injection at the real Oban acknowledgement boundary.
+          assert %Executor{} = Executor.ack_event(%{snoozed | ack: true, state: :success})
+          assert Repo.get!(Job, job.id).state == "completed"
+          assert {event_state(event), delivery_cursor_state(event)} == before
         end)
       end
     end
@@ -290,7 +340,7 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       unboxed(fn ->
         {event, job} = enqueue_and_fetch(input)
         seed_history(event, job, :live_lease)
-        before = event_state(event)
+        before = {event_state(event), delivery_cursor_state(event)}
 
         # Stage the last attempt of the same job without altering the governed lease.
         {1, _} =
@@ -303,9 +353,8 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
         assert later.attempt == 7
         assert later.meta["execution_token"] != job.meta["execution_token"]
 
-        {result, _log} = with_log(fn -> execute(later) end)
-        assert result.result == {:cancel, :trigger_no_longer_applies}
-        assert event_state(event) == before
+        assert_preclaim_snooze(later)
+        assert {event_state(event), delivery_cursor_state(event)} == before
       end)
     end
 
@@ -468,7 +517,16 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       assert log =~ "job:exception"
       assert_safe_delivery_failure(fault, result, job, log, diagnostics)
       assert event.data == payload
-      assert event_state(event)["state"] == "pending"
+      state = event_state(event)
+
+      if fault == :returned do
+        assert state["state"] == "claimed"
+        assert state["attempt_count"] == 1
+        assert state["claim_generation"] == 1
+      else
+        assert state["state"] == "pending"
+      end
+
       assert_cleared_context()
     after
       :ok = Logger.configure(level: previous_level)
@@ -651,7 +709,14 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
   defp prepare_final_lookup(org, :missing),
     do: in_org(org, fn -> Repo.query!("DELETE FROM outbox_events") end)
 
-  defp prepare_final_lookup(_org, :stale), do: :ok
+  defp prepare_final_lookup(_org, :stale) do
+    enable_fault_tracer()
+
+    Process.put({FaultTracer, :fault}, fn ->
+      Process.delete({FaultTracer, :fault})
+      raise "one-shot pre-claim fault"
+    end)
+  end
 
   defp assert_worker_phases(input, worker_case) do
     unboxed(fn ->
@@ -889,6 +954,21 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
              )
   end
 
+  defp assert_preclaim_snooze(job) do
+    {result, _log} = with_log(fn -> execute(job) end)
+    assert %{state: :snoozed, result: {:snooze, seconds}} = result
+    assert seconds in 1..30
+    assert %Executor{} = Executor.ack_event(%{result | ack: true})
+    assert %Job{state: "scheduled", attempt: attempt} = Repo.get!(Job, job.id)
+    assert attempt == job.attempt - 1
+  end
+
+  defp delivery_cursor_state(event) do
+    in_org(event.org_id, fn ->
+      Repo.query!("SELECT to_jsonb(outbox_stream_cursors) FROM outbox_stream_cursors").rows
+    end)
+  end
+
   defp event_state(event) do
     in_org(event.org_id, fn ->
       case Repo.query!("SELECT to_jsonb(outbox_events) FROM outbox_events").rows do
@@ -908,6 +988,14 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
 
   defp observe_queries do
     attach([:ticketing, :repo, :query], &__MODULE__.observe_query/4)
+  end
+
+  defp drain_delivery_queries do
+    receive do
+      {:delivery_query, kind, params} -> [{kind, params} | drain_delivery_queries()]
+    after
+      0 -> []
+    end
   end
 
   defp insert_job_fixture(template, worker, args, meta) do
@@ -989,7 +1077,10 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       String.contains?(query, "set_config('app.current_org_id'") ->
         send(owner, {:delivery_query, :tenant, params})
 
-      String.contains?(query, ~s(FROM "outbox_events")) ->
+      String.contains?(query, ~s("outbox_stream_cursors")) ->
+        send(owner, {:delivery_query, :cursor, params})
+
+      String.contains?(query, ~s("outbox_events")) ->
         send(owner, {:delivery_query, :event, params})
 
       true ->
