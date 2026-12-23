@@ -1,14 +1,14 @@
 # VS1 general admission delivery plan
 
-Planning backlog at Ticketing main 080908b7135a9d043c8414b479283328fc39ce19. CANON-1 2.0.23 and the installed [manifest](../../authority/contracts/manifest.json) at a2dda0ec7872ba253934e7bb4a73074fe1be0fea govern. Follow the [roadmap](../../authority/planning/ROADMAP.md), [T0 tracer](../../authority/planning/tracers/T0-tenant-scoped-ga-pending-sale.md) and [workflow](../WORKFLOW.md). Only T0 has a tracer. Later entries describe proposed planning work. Each needs current authority, an approved packet and reviewed Plane decomposition before implementation.
+Planning backlog at SEC-07 main 0df690c4e1126bc83bcedf6674b9b564348d516d. CANON-1 2.0.23 and the installed [manifest](../../authority/contracts/manifest.json) at a2dda0ec7872ba253934e7bb4a73074fe1be0fea govern. Follow the [roadmap](../../authority/planning/ROADMAP.md), [T0 tracer](../../authority/planning/tracers/T0-tenant-scoped-ga-pending-sale.md) and [workflow](../WORKFLOW.md). Only T0 has a tracer. Later entries describe proposed planning work. Each needs current authority, an approved packet and reviewed Plane decomposition before implementation.
 
 ## Current execution
 
-[TICK-104 revision 2](../jips/JIP-T0-02A-TICK-104.md) received explicit owner approval, recorded in Plane comment 46aa0744-2787-4aa0-a358-3296e148995d. Preserve the existing TICK-70 and TICK-97 graphs. Require the merged amendment and verified main before TICK-78 readiness. Verify readiness individually.
+[TICK-104 revision 2](../jips/JIP-T0-02A-TICK-104.md) received explicit owner approval, recorded in Plane comment 46aa0744-2787-4aa0-a358-3296e148995d. Apply the [approved revision 3 supplement](../jips/JIP-T0-02A-TICK-104-rev3.md) for the new dependency lock and bounded worker evidence reads. TICK-118 delivered the dependency fix in PR 97. TICK-117 tracks documentation and verification in PR 98. Preserve the existing TICK-70 and TICK-97 graphs. Require the merged amendment and verified main before TICK-78 readiness. Verify readiness individually.
 
 | Plane | Requires | Evidence for completion |
 |---|---|---|
-| TICK-78 | TICK-77 and TICK-104 | Exercise the generated worker, shutdown before entry, interrupted execution, stale ownership, rollback, final-error callbacks and lost acknowledgements. Prove at most one effect and no acknowledgement on uncertainty. |
+| TICK-78 | TICK-77, TICK-104 and TICK-117 | Exercise the generated worker, shutdown before entry, interrupted execution, stale ownership, rollback, final-error callbacks and lost acknowledgements. Prove at most one effect and no acknowledgement on uncertainty. |
 | TICK-93 | TICK-78 and TICK-89 | Reconcile overdue jobs under tenant isolation and prove safe contention with live workers. |
 | TICK-79 | TICK-78 and TICK-93 | Qualify rollout, regression and previous-job compatibility. Complete the 02A handoff. |
 | TICK-98 | TICK-76 and TICK-93 | Preserve classified enqueue failures through transaction rollback. |
@@ -35,8 +35,8 @@ Plane TICK-105 tracks rows A through K as TICK-106 through TICK-116 respectively
 
 ## Decisions to settle before the affected build
 
-- IAM-1 grants buyer quote and checkout to the customer role. IAM-2 invites currently provision it. Resolve public onboarding before promising walk-up registration. T0 consumes an existing session.
-- Resolve ORD-1 AR-016 before finalization. Reconcile PAY-1 payment grace, worker authority for buyer proofs, tax evidence and event delivery timing. Keep draft apportionment fields null.
+- TICK-119 blocks A pending an onboarding decision. IAM-1 grants buyer quote and checkout to the customer role. IAM-2 invites currently provision it. Resolve public onboarding before promising walk-up registration. T0 consumes an existing session.
+- TICK-120 tracks payment and issuance decisions for F through H. Resolve ORD-1 AR-016 before finalization. Reconcile PAY-1 payment grace, worker authority for buyer proofs, tax evidence and event delivery timing. Keep draft apportionment fields null.
 - Confirm per-unit issuance identity, refund and cancellation behavior, support permissions and reporting access. Keep platform operations separate from organizer roles.
 - Recheck LiveFrames before interface work. Cover keyboard access, responsive views, loading, errors and empty states. Keep scanner admission outside browser camera workflows.
 
@@ -45,7 +45,7 @@ Plane TICK-105 tracks rows A through K as TICK-106 through TICK-116 respectively
 Recheck accepted main, tests, provenance and licensing at each JIT. Adapt compatible code through governed Ash interfaces. Preserve Ticketing role checks, tenant context, replay rules and payment ownership.
 
 - Store Blueprint Hardening 17c1ebf27c551229a8f983bec207557aaa6f1caa. Evaluate lib/store_web/auth_controller.ex and live_user_auth.ex for authenticated navigation. Adapt lib/store/payments/providers/paystack/webhook.ex verification and normalization if the provider is selected. Inspect webhook receipts and recovery workers.
-- NewYou 406b26f2a0cdcaea803139fd43705e9a967304fb. Evaluate lib/new_you_web/controllers/password_session_controller.ex and its controller tests for session handling. Compare lib/new_you/commerce/paystack_checkout.ex and dispute receipt workflows for payment binding and recovery. Keep campaign-specific logic outside Ticketing.
+- NewYou 406b26f2a0cdcaea803139fd43705e9a967304fb. Evaluate lib/new_you_web/controllers/password_session_controller.ex and its controller tests for session handling. Compare hosted_checkout.ex, hosted_dispatch.ex and verified_payment.ex in lib/new_you/commerce/ and the dispute receipt workflows for payment binding and recovery. Keep campaign-specific logic outside Ticketing.
 
 ## Integrated acceptance
 

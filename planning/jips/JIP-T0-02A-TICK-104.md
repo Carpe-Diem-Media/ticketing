@@ -1,6 +1,8 @@
 # TICK-104 revision 2 for JIP-T0-02A v0.2.2
 
-Approved by the owner in the VS1 session. Plane approval record `46aa0744-2787-4aa0-a358-3296e148995d` follows review record `3659c737-e0c2-4fbe-8127-f586f2e815bd`. Reviewed Plane description SHA-256 with trailing newline is `0fc0221954c13256014362f2d29a6e5b19738078c64a9f58941ee670306387ce`. The original heading records the state at review. This amendment supplements the [approved packet](JIP-T0-02A_v0.2.2.md) and [accepted specification](../specs/SPEC-T0-02A_v0.1.1.md) for TICK-78 only. It does not grant readiness.
+Approved by the owner in the VS1 session. Plane approval record `46aa0744-2787-4aa0-a358-3296e148995d` follows review record `3659c737-e0c2-4fbe-8127-f586f2e815bd`. SHA-256 of the original Plane description_html with a trailing newline is `0fc0221954c13256014362f2d29a6e5b19738078c64a9f58941ee670306387ce`. The Markdown under “Reviewed text” has SHA-256 `ab8e10523e4aa241429d50949909c21c7423750ed2d3597ce2ecbc3b45638323` including its final newline. The original heading records the state at review. This amendment supplements the [approved packet](JIP-T0-02A_v0.2.2.md) and [accepted specification](../specs/SPEC-T0-02A_v0.1.1.md) for TICK-78 only. It does not grant readiness.
+
+[Revision 3](JIP-T0-02A-TICK-104-rev3.md) supplements this text for SEC-07. Following independent Sol and Opus reviews, the Master Gate approved the technical supplement under the owner’s VS1 delegation in Plane record `7ed3cbb7-21a3-48a4-a56a-bbb0c260753c`. The complete revision 3 file has SHA-256 `239b050373ff7537aae9db48aa2494821a6d43c638908c04639e9d0d62a1ed4d`.
 
 ## Reviewed text
 
