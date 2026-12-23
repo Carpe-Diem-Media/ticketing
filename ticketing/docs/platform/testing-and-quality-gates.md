@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `2a9d81e7691c4ab2f257d186363bcaebdd93a488`
+> Last verified implementation main SHA: `0df690c4e1126bc83bcedf6674b9b564348d516d`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governs the current security baseline (TICK-102 and TICK-103).
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governs the current security baseline (TICK-117 and TICK-118).
 >
 > Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
@@ -24,7 +24,7 @@ The aliases below are defined in `ticketing/mix.exs`.
 
 The application workflow in [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) has two jobs. `bootstrap` starts a job-owned `postgres:18.7-alpine` service, runs application setup and `mix check.ci`, then runs the partitioned TEST smoke suite with `MIX_TEST_PARTITION=1`. `check_types` runs `mix check.types` as a separate Dialyzer job.
 
-The approved baseline is PostgreSQL 18.7. The tenant-context version assertion temporarily accepts 18.6 or 18.7 under the owner-approved workstation skew exception through 2026-12-17. [MAINT-02](../handoffs/JIP-T0-MAINT-02.md) records exact-run evidence and follow-up.
+The approved baseline is PostgreSQL 18.7. The tenant-context version assertion accepts 18.6 or 18.7. The workstation exception expired on 2026-12-17. On 2026-12-23 DevCore still reported 18.6 on both local clusters. [TICK-86](https://app.plane.so/symphony-development/browse/TICK-86) tracks the workstation follow-up. SEC-07 uses PostgreSQL 18.7 CI as acceptance evidence. [MAINT-02](../handoffs/JIP-T0-MAINT-02.md) records exact-run evidence and follow-up.
 
 The path-filtered [authority workflow](../../../.github/workflows/authority.yml) runs for changes under `authority/` and selected governance files. It runs authority tests, contract manifest verification, CANON pin verification, and a strict canonical audit. Application CI also invokes `mix contract.authority` through `mix check.ci`.
 
@@ -46,6 +46,8 @@ SEC-04 updated seven packages to address the eleven advisories listed in [JIP §
 SEC-05 updated Ash, `ash_sql`, and `yaml_elixir`. Merged-main [CI run 47291099378](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/47291099378) passed bootstrap, including a clean `mix hex.audit`, and `check_types`. This records the advisory feed at that run. See the [SEC-05 handoff](../handoffs/JIP-T0-SEC-05.md).
 
 SEC-06 resolved nine audit findings across five packages. Ash 3.41.0 also required compatible Ecto and Ecto SQL versions. [Merged-main CI](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/48891109496) found no retired packages or advisories at that run. The [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) records both PRs, the generated reference correction and PostgreSQL 18.7 test results.
+
+SEC-07 resolved 19 audit findings across six packages. Exact-head [CI run 51428030126](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51428030126) passed `bootstrap` and `check_types` on `687eb9a9c957f2e8724160e8622fc988e0208d48`. It found no retired packages or advisories at that run, and passed 276 full-suite tests and 26 partition tests on PostgreSQL 18.7. Merged main has the same tree. Its [CI run 51430658908](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51430658908) passed both jobs with the same full and partition test counts. See the [SEC-07 handoff](../handoffs/JIP-T0-SEC-07.md).
 
 ## Security runtime evidence
 
