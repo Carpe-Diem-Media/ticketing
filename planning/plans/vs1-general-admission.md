@@ -4,7 +4,7 @@ Planning backlog at Ticketing main 080908b7135a9d043c8414b479283328fc39ce19. CAN
 
 ## Current execution
 
-TICK-104 revision 2 received explicit owner approval, recorded in Plane comment 46aa0744-2787-4aa0-a358-3296e148995d. Preserve the existing TICK-70 and TICK-97 graphs. Verify readiness individually.
+[TICK-104 revision 2](../jips/JIP-T0-02A-TICK-104.md) received explicit owner approval, recorded in Plane comment 46aa0744-2787-4aa0-a358-3296e148995d. Preserve the existing TICK-70 and TICK-97 graphs. Require the merged amendment and verified main before TICK-78 readiness. Verify readiness individually.
 
 | Plane | Requires | Evidence for completion |
 |---|---|---|
@@ -17,19 +17,19 @@ TICK-104 revision 2 received explicit owner approval, recorded in Plane comment 
 
 ## Planning backlog
 
-The first column identifies local planning references. They confer no readiness. Each row identifies the proof the eventual implementation tickets must deliver.
+Plane TICK-105 tracks rows A through K as TICK-106 through TICK-116 respectively. The dependencies describe integrated product delivery. T0 can prove the internal path with an existing trusted session independently of A. Session issuance, public content and web interfaces require separate roadmap and tracer coverage outside the active T0 tracer. They confer no readiness. Each row identifies the proof the eventual implementation tickets must deliver.
 
 | Ref | Depends on | Scope and acceptance |
 |---|---|---|
-| A | IAM decision | Plan login, session issuance, logout, recovery and organization choice. Prove expired or revoked sessions fail, membership precedes tenant access and a role selector cannot grant permissions. IAM-1/2/3, TEN-1, SEC-1. |
-| B | A, TICK-101 | Organizer dashboard for draft events, public content, dates, admission policy, preview, publish and sales windows. Reject missing policy, wrong tenant and out-of-window transitions. Resolve public content ownership. EVT-2. |
+| A | Separate IAM roadmap and tracer decision | Establish first-organizer provisioning and IAM-2 customer invite acceptance with membership and role creation. Prove repeat acceptance and revoked membership handling. Plan login, session issuance, logout, recovery and organization choice. Prove expired or revoked sessions fail, membership precedes tenant access and a role selector cannot grant permissions. IAM-1/2/3, TEN-1, SEC-1. |
+| B | A, TICK-101 | Organizer dashboard for draft events, public content, dates, admission policy, preview, publish and sales windows. Reject missing policy, wrong tenant and out-of-window transitions. Use EVT-2 create_content_revision and publish_revision under separate content scope. EVT-2. |
 | C | B | Configure fixed prices and tax, revisions, products and public offers. Pin active same-tenant org-location tax and half-even minor-unit rounding. Verify immutable quote inputs. PRICE-1, TAX-1, OFFER-1. |
 | D | B | Set GA bucket capacity and expose authorized availability. Race the last unit, expire reservations and show zero oversell without seat IDs. SEAT-1, LOCKS-1. |
 | E | A, C, D | Buyer event page, quantity, signed quote, atomic hold, countdown, checkout and same-tenant draft retrieval. Test changed-key payloads, completed replay, expired proofs and cross-tenant denial. API-0, ORD-1. T0 ends here. |
-| F | E, T1 tracer | Bind one provider intent to an Order. Verify raw callbacks, persist before success response and replay duplicate deliveries. Browser return cannot establish payment. PAY-1/2/3. |
-| G | F | Recheck proofs at commit. Finalize allocation, Order, fee, tax and ledger records atomically. Test a forced ledger failure and a late capture requiring compensation without issuance. ORD-1, LED-1, TAX-1, PAY-3. |
-| H | G | Issue only on verified fully paid finalized orders. Bind each admission to its occurrence and price line. Test three units, event replay, one valid credential per ticket, private retrieval and email retry without reissuance. TKT-1, NOTIF-1, COMM-1, PII-1. |
-| I | H | Organizer order and ticket lookup, authorized resend, customer support, payment exceptions and live sales. Separate committed indicators from settled totals. Test restricted staff and tenant isolation. BI-1, IAM-1, DATA-1. |
+| F | E, TICK-79, T1 tracer | Obtain signing configuration and key custody approval. Qualify queue activation, approved production handler registrations and durable recovery before enabling provider traffic. Bind one provider intent to an Order. Verify raw callbacks, persist before success response and replay duplicate deliveries. Browser return cannot establish payment. PAY-1/2/3. |
+| G | F | Recheck proofs at commit. Finalize allocation, Order, fee, tax and ledger records atomically. Recover interrupted finalization without duplicate postings. Test a forced ledger failure and a late capture requiring compensation without issuance. ORD-1, LED-1, TAX-1, PAY-3. |
+| H | G, TICK-79 | Register the finalized-order handler and prove interrupted issuance resumes safely before accepting real payments. Issue only on verified fully paid finalized orders. Bind each admission to its occurrence and price line. Test three units, event replay, one valid credential per ticket, private retrieval and email retry without reissuance. TKT-1, NOTIF-1, COMM-1, PII-1. |
+| I | H, T1 dashboard coverage | Organizer order and ticket lookup, authorized resend, customer support, payment exceptions and live sales. Separate committed indicators from settled totals. Test restricted staff and tenant isolation. BI-1, IAM-1, DATA-1. |
 | J | I, T2 tracer | Refund review and processing, revocation, settlement discrepancies, retries, quarantine, recovery and operational alerts. Prove replay-safe corrections, constrained platform support access, load, migration and restore checks. REFUND-1, RECON-1, OBS-1, LED-1. |
 | K | J, T3 tracer | Native online scanner, staff and device authorization, admission windows and attendance. Race two gates for one redemption, deny revoked and wrong-occurrence credentials, keep validation read-only and reconcile closure. SCAN-1, EVT-2, TKT-1. |
 
