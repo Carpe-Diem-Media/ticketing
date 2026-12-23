@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged implementation state and does not define product semantics.
 >
-> Last verified implementation main SHA: `2a9d81e7691c4ab2f257d186363bcaebdd93a488`
+> Last verified implementation main SHA: `0df690c4e1126bc83bcedf6674b9b564348d516d`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governs the current security baseline (TICK-102 and TICK-103).
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governs the current security baseline (TICK-117 and TICK-118).
 >
 > Plane work includes TICK-2, TICK-3, TICK-4, TICK-5, TICK-9, TICK-13, TICK-25, TICK-26, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
@@ -17,20 +17,22 @@
 | Elixir | 1.20.4 |
 | Erlang/OTP | 29.1.2 |
 | Phoenix | 1.8.18 |
-| Phoenix LiveView | 1.2.16 |
-| Ash | 3.41.0 |
+| Phoenix LiveView | 1.2.18 |
+| Ash | 3.42.1 |
 | AshOban | 0.10.3 |
 | Oban | 2.24.2 |
 | Ecto | 3.15.0 |
 | Ecto SQL | 3.15.0 |
 | Decimal | 3.2.1 |
 | HPAX | 1.1.1 |
-| AshPhoenix | 2.3.26 |
+| AshPhoenix | 2.3.27 |
 | AshPostgres | 2.16.0 |
 | ash_sql | 0.9.1 (transitive) |
 | yaml_elixir | 2.13.0 (transitive) |
 | SimpleSat | 0.1.4 |
-| Postgrex | 0.22.4 |
+| Postgrex | 0.23.1 |
+| Plug | 1.21.0 (transitive) |
+| Mint | 1.12.1 (transitive) |
 | Bandit | 1.15.0 |
 
 The root application namespace is `Ticketing`. Its OTP application identity is `:ticketing`.
@@ -55,7 +57,7 @@ The merged TICK-26 slice ends at creation of one tenant-owned draft Event. Occur
 
 ## Ash capability posture
 
-JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 set the Ash requirement to `~> 3.39`. SEC-06 updated Ash to 3.41.0 and both Ecto packages to 3.15.0. AshPostgres, `ash_sql` and `yaml_elixir` retained their SEC-05 versions. See the [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) for the complete change.
+JIP-T0-00 records `ADOPT` for Ash core, AshPhoenix, and AshPostgres. JIP-T0-SEC-04 set the Ash requirement to `~> 3.39`. SEC-06 updated Ash to 3.41.0 and both Ecto packages to 3.15.0. AshPostgres, `ash_sql` and `yaml_elixir` retained their SEC-05 versions. See the [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) for the complete change. SEC-07 then updated Ash to 3.42.1 and AshPhoenix to 2.3.27 without adopting new framework features. The [SEC-07 handoff](../handoffs/JIP-T0-SEC-07.md) lists all six package updates.
 
 [The outbox](../../lib/ticketing/outbox.ex) uses AshOban to enqueue delivery jobs through Oban. SEC-06 retained both versions and the existing [worker identity checks](../../lib/ticketing/outbox/delivery_entry.ex).
 
@@ -93,7 +95,7 @@ UsageRules is available in DEV and TEST. It supplies version-matched package gui
 
 | Tool | Baseline |
 | --- | --- |
-| Phoenix LiveView | 1.2.16 |
+| Phoenix LiveView | 1.2.18 |
 | Phoenix HTML | 4.4.0 |
 | Tailwind Elixir wrapper | 0.5.2 (requirement `~> 0.5.2`) |
 | Tailwind CSS binary | 4.3.5 |
