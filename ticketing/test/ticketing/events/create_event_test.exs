@@ -29,7 +29,7 @@ defmodule Ticketing.Events.CreateEventTest do
     authorization_actions =
       Authorization |> Info.public_actions() |> Enum.map(& &1.name)
 
-    assert :create_event in event_actions
+    assert event_actions == [:create_event]
     refute :persist_draft in event_actions
     refute :authorize_event_create in authorization_actions
     refute function_exported?(Ticketing.Identity, :authorize_event_create, 8)
@@ -77,7 +77,7 @@ defmodule Ticketing.Events.CreateEventTest do
     end
 
     action_names = Event |> Info.actions() |> Enum.map(& &1.name)
-    assert action_names == [:create_event]
+    assert action_names == [:create_event, :read_for_occurrence_create]
 
     assert event_count(@org_id, "forged-internal-event") == 0
   end
