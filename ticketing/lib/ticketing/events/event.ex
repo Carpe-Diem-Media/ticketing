@@ -6,6 +6,8 @@ defmodule Ticketing.Events.Event do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Ticketing.Events.Actions.CreateOccurrence
+
   postgres do
     repo Ticketing.Repo
     table "events"
@@ -61,11 +63,29 @@ defmodule Ticketing.Events.Event do
 
       change Ticketing.Events.Actions.CreateEvent
     end
+
+    read :read_for_occurrence_create do
+      public? false
+      get? true
+      argument :event_id, :uuid_v7, allow_nil?: false
+
+      prepare build(select: [:org_id, :event_id])
+      filter expr(event_id == ^arg(:event_id))
+    end
   end
 
   policies do
     policy action(:create_event) do
       authorize_if Ticketing.Events.Checks.TrustedSessionActor
+    end
+
+    policy action(:read_for_occurrence_create) do
+      access_type :strict
+
+      authorize_if matches(
+                     "the domain authorized this Occurrence create",
+                     &CreateOccurrence.authorized?/2
+                   )
     end
   end
 

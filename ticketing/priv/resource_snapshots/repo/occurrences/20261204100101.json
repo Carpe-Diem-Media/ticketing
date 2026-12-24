@@ -1,0 +1,623 @@
+{
+  "attributes": [
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "org_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "occurrence_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": {
+        "deferrable": false,
+        "destination_attribute": "event_id",
+        "destination_attribute_default": null,
+        "destination_attribute_generated": null,
+        "index?": false,
+        "index_where": null,
+        "match_tenant?": false,
+        "match_type": null,
+        "match_with": {
+          "org_id": "org_id"
+        },
+        "multitenancy": {
+          "attribute": "org_id",
+          "global": false,
+          "strategy": "attribute"
+        },
+        "name": "occurrences_event_fkey",
+        "on_delete": "nothing",
+        "on_update": "nothing",
+        "primary_key?": true,
+        "schema": "public",
+        "table": "events"
+      },
+      "scale": null,
+      "size": null,
+      "source": "event_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "parent_occurrence_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "depth_level",
+      "type": "integer"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "occurrence_kind",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "timezone",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "starts_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "ends_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "check_in_open_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "check_in_close_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "check_out_open_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "check_out_close_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "reentry_policy",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "scan_preferred_authority",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "scan_max_offline_age_seconds",
+      "type": "integer"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "scan_duplicate_grace_seconds",
+      "type": "integer"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "scan_stale_behavior",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "sales_open_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "sales_close_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "capacity_max",
+      "type": "integer"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "inventory_mode",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "workshops_require_primary_access",
+      "type": "boolean"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "standalone_allowed",
+      "type": "boolean"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "venue",
+      "type": "map"
+    },
+    {
+      "allow_nil?": false,
+      "default": "\"scheduled\"",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "status",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "cached_parent_status",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "parent_state_fingerprint",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "parent_sovereignty_verified_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "supersedes_occurrence_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "superseded_by_occurrence_id",
+      "type": "uuid"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "created_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": true,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "updated_at_utc",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "1",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "version",
+      "type": "integer"
+    },
+    {
+      "allow_nil?": false,
+      "default": "1",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "lock_version",
+      "type": "integer"
+    }
+  ],
+  "base_filter": null,
+  "check_constraints": [
+    {
+      "attribute": [
+        "depth_level"
+      ],
+      "base_filter": null,
+      "check": "depth_level = 0 AND num_nonnulls(parent_occurrence_id, cached_parent_status, parent_state_fingerprint, parent_sovereignty_verified_at_utc, supersedes_occurrence_id, superseded_by_occurrence_id) = 0",
+      "name": "occurrences_root_shape_valid"
+    },
+    {
+      "attribute": [
+        "occurrence_kind"
+      ],
+      "base_filter": null,
+      "check": "occurrence_kind IN ('main', 'session', 'workshop', 'addon', 'vip_area', 'other')",
+      "name": "occurrences_kind_valid"
+    },
+    {
+      "attribute": [
+        "timezone"
+      ],
+      "base_filter": null,
+      "check": "timezone ~ '^[A-Za-z_]+/[A-Za-z_]+(/[A-Za-z_]+)?$'",
+      "name": "occurrences_timezone_valid"
+    },
+    {
+      "attribute": [
+        "check_in_open_at_utc"
+      ],
+      "base_filter": null,
+      "check": "check_in_open_at_utc <= check_in_close_at_utc",
+      "name": "occurrences_check_in_window_valid"
+    },
+    {
+      "attribute": [
+        "reentry_policy"
+      ],
+      "base_filter": null,
+      "check": "reentry_policy IN ('none', 'allowed', 'scan_out_required')",
+      "name": "occurrences_reentry_policy_valid"
+    },
+    {
+      "attribute": [
+        "check_out_open_at_utc"
+      ],
+      "base_filter": null,
+      "check": "CASE WHEN reentry_policy = 'scan_out_required' THEN num_nulls(check_out_open_at_utc, check_out_close_at_utc) = 0 AND check_out_open_at_utc <= check_out_close_at_utc ELSE num_nonnulls(check_out_open_at_utc, check_out_close_at_utc) = 0 END",
+      "name": "occurrences_check_out_window_valid"
+    },
+    {
+      "attribute": [
+        "scan_preferred_authority"
+      ],
+      "base_filter": null,
+      "check": "scan_preferred_authority IN ('edge', 'online')",
+      "name": "occurrences_scan_preferred_authority_valid"
+    },
+    {
+      "attribute": [
+        "scan_max_offline_age_seconds"
+      ],
+      "base_filter": null,
+      "check": "scan_max_offline_age_seconds BETWEEN 0 AND 604800",
+      "name": "occurrences_scan_max_offline_age_valid"
+    },
+    {
+      "attribute": [
+        "scan_duplicate_grace_seconds"
+      ],
+      "base_filter": null,
+      "check": "scan_duplicate_grace_seconds BETWEEN 0 AND 300",
+      "name": "occurrences_scan_duplicate_grace_valid"
+    },
+    {
+      "attribute": [
+        "scan_stale_behavior"
+      ],
+      "base_filter": null,
+      "check": "scan_stale_behavior IN ('deny', 'warn', 'accept_provisional')",
+      "name": "occurrences_scan_stale_behavior_valid"
+    },
+    {
+      "attribute": [
+        "capacity_max"
+      ],
+      "base_filter": null,
+      "check": "capacity_max BETWEEN 1 AND 200000",
+      "name": "occurrences_capacity_max_valid"
+    },
+    {
+      "attribute": [
+        "inventory_mode"
+      ],
+      "base_filter": null,
+      "check": "inventory_mode IN ('ga_capacity', 'seated', 'table_seated', 'standing_zone', 'mixed')",
+      "name": "occurrences_inventory_mode_valid"
+    },
+    {
+      "attribute": [
+        "status"
+      ],
+      "base_filter": null,
+      "check": "status IN ('scheduled', 'sales_open', 'sales_closed', 'postponed', 'rescheduled', 'cancel_pending', 'cancelled', 'completed')",
+      "name": "occurrences_status_valid"
+    },
+    {
+      "attribute": [
+        "venue"
+      ],
+      "base_filter": null,
+      "check": "jsonb_typeof(venue) = 'object'",
+      "name": "occurrences_venue_valid"
+    },
+    {
+      "attribute": [
+        "version"
+      ],
+      "base_filter": null,
+      "check": "version >= 1 AND lock_version >= 1",
+      "name": "occurrences_versions_valid"
+    }
+  ],
+  "create_table_options": null,
+  "custom_indexes": [
+    {
+      "all_tenants?": true,
+      "concurrently": false,
+      "error_fields": [
+        "org_id",
+        "event_id"
+      ],
+      "fields": [
+        {
+          "type": "atom",
+          "value": "org_id"
+        },
+        {
+          "type": "atom",
+          "value": "event_id"
+        }
+      ],
+      "include": null,
+      "include_base_filter?": true,
+      "message": null,
+      "name": "occurrences_org_id_event_id_index",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    }
+  ],
+  "custom_statements": [
+    {
+      "after_tables": [],
+      "code?": true,
+      "down": "execute(\"DROP POLICY IF EXISTS tenant_context_isolation ON occurrences\")\nexecute(\"ALTER TABLE occurrences NO FORCE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE occurrences DISABLE ROW LEVEL SECURITY\")\n",
+      "global?": false,
+      "name": "tenant_rls",
+      "up": "execute(\"ALTER TABLE occurrences ENABLE ROW LEVEL SECURITY\")\nexecute(\"ALTER TABLE occurrences FORCE ROW LEVEL SECURITY\")\nexecute(\"\"\"\nCREATE POLICY tenant_context_isolation ON occurrences\nFOR ALL\nUSING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\nWITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)\n\"\"\")\n"
+    }
+  ],
+  "has_create_action": true,
+  "hash": "0A8CEF84178B1BBFCD9584E0111C75E1E8E3AC8A955E5F020D69685B3B73577B",
+  "identities": [],
+  "multitenancy": {
+    "attribute": "org_id",
+    "global": false,
+    "strategy": "attribute"
+  },
+  "repo": "Elixir.Ticketing.Repo",
+  "schema": null,
+  "table": "occurrences",
+  "temporal": null
+}

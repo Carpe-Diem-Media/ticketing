@@ -290,7 +290,7 @@ defmodule Ticketing.Events.CreateEventTransactionTest do
   defp reset_events! do
     assert {:ok, _, _} =
              Migrator.with_repo(MigrationRepo, fn repo ->
-               SQL.query!(repo, "TRUNCATE TABLE events", [])
+               SQL.query!(repo, "TRUNCATE TABLE occurrences, events", [])
              end)
 
     :ok

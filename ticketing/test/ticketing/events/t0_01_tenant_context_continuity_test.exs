@@ -166,7 +166,7 @@ defmodule Ticketing.Events.T001TenantContextContinuityTest do
   defp reset_state! do
     assert {:ok, _, _} =
              Migrator.with_repo(MigrationRepo, fn repo ->
-               SQL.query!(repo, "TRUNCATE TABLE events", [])
+               SQL.query!(repo, "TRUNCATE TABLE occurrences, events", [])
              end)
 
     :ok = OwnerFixtures.reset_identity_tables!()
