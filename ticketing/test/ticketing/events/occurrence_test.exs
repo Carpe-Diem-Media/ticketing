@@ -334,6 +334,7 @@ defmodule Ticketing.Events.OccurrenceTest do
 
     test "revoked, inactive and incapable identities cannot create" do
       organizer = seed!()
+      organizer_identity = identity_rows(organizer.org_id)
 
       for {table, set, expected} <- [
             {"identity_org_memberships", "status = 'inactive'", @not_found},
@@ -342,12 +343,13 @@ defmodule Ticketing.Events.OccurrenceTest do
             {"identity_org_role_assignments", "status = 'inactive'", @forbidden}
           ] do
         fixture = seed!()
-        as_owner(fixture.org_id, "UPDATE #{table} SET #{set}")
+        update_identity!(fixture, table, set)
+        assert identity_rows(organizer.org_id) == organizer_identity
         assert {table, create(fixture)} == {table, expected}
         assert occurrences(fixture.org_id) == []
       end
 
-      as_owner(organizer.org_id, "UPDATE identity_org_role_assignments SET role = 'box_office'")
+      update_identity!(organizer, "identity_org_role_assignments", "role = 'box_office'")
       assert create(organizer, %{active_role: "box_office"}) == @forbidden
       forged = Map.merge(organizer.actor, %{role: "org_admin", org_id: organizer.org_id})
       assert create(%{organizer | actor: forged}) == @forbidden
@@ -361,10 +363,11 @@ defmodule Ticketing.Events.OccurrenceTest do
       creator = contender(repo, fixture, barrier)
       assert_receive {^barrier, creator_pid, _backend}, 5_000
 
-      %{rows: [[expires_at]]} =
+      %{num_rows: 1, rows: [[expires_at]]} =
         as_owner(fixture.org_id, """
         UPDATE identity_sessions
         SET expires_at_utc = clock_timestamp() AT TIME ZONE 'utc' + interval '200 milliseconds'
+        WHERE org_id = '#{fixture.org_id}' AND user_id = '#{fixture.actor.user_id}'
         RETURNING expires_at_utc AT TIME ZONE 'utc'
         """)
 
@@ -511,11 +514,13 @@ defmodule Ticketing.Events.OccurrenceTest do
       fixture = seed!()
       assert {:ok, _} = create(fixture)
 
-      as_owner(fixture.org_id, """
-      INSERT INTO occurrences
-      SELECT (jsonb_populate_record(o, jsonb_build_object('occurrence_id', uuidv7()))).*
-      FROM occurrences AS o, generate_series(1, 1998)
-      """)
+      assert %{num_rows: 1_998} =
+               as_owner(fixture.org_id, """
+               INSERT INTO occurrences
+               SELECT (jsonb_populate_record(o, jsonb_build_object('occurrence_id', uuidv7()))).*
+               FROM occurrences AS o, generate_series(1, 1998)
+               WHERE o.org_id = '#{fixture.org_id}' AND o.event_id = '#{fixture.event_id}'
+               """)
 
       assert length(occurrences(fixture.org_id)) == 1_999
       [_occurrences | outbox_before] = effects(fixture.org_id)
@@ -661,7 +666,16 @@ defmodule Ticketing.Events.OccurrenceTest do
     as_owner(org_id, "DELETE FROM identity_users WHERE id = '#{user_id}'")
   end
 
+  defp update_identity!(fixture, table, set) do
+    assert %{num_rows: 1} =
+             as_owner(fixture.org_id, """
+             UPDATE #{table} SET #{set}
+             WHERE org_id = '#{fixture.org_id}' AND user_id = '#{fixture.actor.user_id}'
+             """)
+  end
+
   # Owner statements run with the tenant set, because RLS is also forced on the owner.
+  # CI migrates as a superuser, which skips RLS, so every statement also names its tenant.
   defp as_owner(org_id, statements) do
     {:ok, {:ok, result}, _} =
       Migrator.with_repo(MigrationRepo, fn repo ->
@@ -708,6 +722,11 @@ defmodule Ticketing.Events.OccurrenceTest do
 
   defp occurrences(org_id), do: rows(org_id, "occurrences AS t", "occurrence_id") || []
   defp event_rows(org_id), do: rows(org_id, "events AS t", "event_id")
+
+  defp identity_rows(org_id) do
+    for table <- ~w(identity_org_memberships identity_sessions identity_org_role_assignments),
+        do: [_] = rows(org_id, "#{table} AS t", "org_id")
+  end
 
   defp effects(org_id) do
     [
