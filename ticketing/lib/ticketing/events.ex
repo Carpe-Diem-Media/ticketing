@@ -3,16 +3,27 @@ defmodule Ticketing.Events do
 
   use Ash.Domain, otp_app: :ticketing
 
-  alias Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy
+  alias Ticketing.Events.Actions.{CreateOccurrence, SetOccurrenceAdmissionPolicy}
 
   resources do
     resource Ticketing.Events.Event
+    resource Ticketing.Events.Occurrence
     resource Ticketing.Events.OccurrenceAdmissionPolicy
   end
 
   @doc "Sets the admission limits for future Occurrences in the authenticated organization."
   def set_occurrence_admission_policy(attributes, opts \\ []) do
     SetOccurrenceAdmissionPolicy.run(attributes, Keyword.get(opts, :actor))
+  end
+
+  @doc """
+  Creates a scheduled root Occurrence and enqueues its created event in one transaction.
+
+  Each call creates a new Occurrence. After `ERR_INTERNAL` the commit may have
+  succeeded, so callers must not retry automatically.
+  """
+  def create_occurrence(attributes, opts \\ []) do
+    CreateOccurrence.run(attributes, Keyword.get(opts, :actor))
   end
 
   def create_event(attributes, opts \\ []) do

@@ -40,7 +40,7 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicy do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Ticketing.Events.Actions.SetOccurrenceAdmissionPolicy
+  alias Ticketing.Events.Actions.{CreateOccurrence, SetOccurrenceAdmissionPolicy}
   alias Ticketing.Events.OccurrenceAdmissionPolicy.Seconds
 
   postgres do
@@ -93,6 +93,11 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicy do
       upsert? true
       upsert_fields [:max_check_in_early_seconds, :max_check_in_late_seconds]
     end
+
+    read :read_for_occurrence_create do
+      public? false
+      get? true
+    end
   end
 
   policies do
@@ -100,6 +105,15 @@ defmodule Ticketing.Events.OccurrenceAdmissionPolicy do
       authorize_if matches(
                      "the domain authorized this policy write",
                      &SetOccurrenceAdmissionPolicy.authorized_write?/2
+                   )
+    end
+
+    policy action(:read_for_occurrence_create) do
+      access_type :strict
+
+      authorize_if matches(
+                     "the domain authorized this Occurrence create",
+                     &CreateOccurrence.authorized?/2
                    )
     end
   end
