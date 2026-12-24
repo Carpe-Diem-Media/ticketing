@@ -249,6 +249,174 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
     end
   end
 
+  test "an invalid or copied execution reference reaches no query, reader or write", %{conf: conf} do
+    [job, donor] = fetch_bound_pair(conf)
+    donor_reference = donor.meta.ack_deadline
+    observe_queries()
+
+    invalid = [
+      Map.delete(job.meta, :ack_deadline),
+      %{job.meta | ack_deadline: :not_a_reference},
+      %{job.meta | ack_deadline: make_ref()},
+      %{job.meta | ack_deadline: :atomics.new(1, [])},
+      %{job.meta | ack_deadline: :atomics.new(3, [])},
+      %{job.meta | ack_deadline: donor_reference},
+      %{job.meta | "execution_token" => donor.meta["execution_token"]}
+    ]
+
+    for meta <- invalid, bad = failed(%{job | meta: meta}) do
+      assert SanitizingObanEngine.admit_delivery(bad) == :error
+
+      for acknowledge <- [
+            &Engine.complete_job/2,
+            &Engine.discard_job/2,
+            &Engine.cancel_job/2,
+            &Engine.error_job(&1, &2, 15),
+            &Engine.snooze_job(&1, &2, 1)
+          ] do
+        assert :ok = acknowledge.(conf, bad)
+        assert_received {:ack, :unconfirmed}
+      end
+    end
+
+    refute_received :query
+    refute_received {:read, _}
+
+    # The donor keeps an unstarted deadline and open admission.
+    assert for(slot <- 1..2, do: :atomics.get(donor_reference, slot)) == [0, 0]
+    assert %{state: "executing", errors: []} = Repo.get!(Job, job.id)
+    assert %{state: "executing", errors: []} = Repo.get!(Job, donor.id)
+    flush_queries()
+
+    assert :ok = Engine.discard_job(conf, failed(job))
+    assert_received :query
+    assert_received {:read, %{phase: :closed, branch: :discard}}
+    assert_received {:ack, :applied}
+  end
+
+  test "a spent acknowledgement budget reaches no query, reader or write", %{conf: conf} do
+    [job, _other] = fetch_bound_pair(conf)
+    :ok = :atomics.put(job.meta.ack_deadline, 1, System.monotonic_time(:millisecond))
+    observe_queries()
+    assert :ok = Engine.discard_job(conf, failed(job))
+    assert :ok = Engine.complete_job(conf, job)
+    assert_received {:ack, :unconfirmed}
+    assert_received {:ack, :unconfirmed}
+    refute_received :query
+    refute_received {:read, _}
+    assert %{state: "executing", errors: []} = Repo.get!(Job, job.id)
+  end
+
+  test "admission and closure have exactly one winner and closure is permanent", %{conf: conf} do
+    [job, _other] = fetch_bound_pair(conf)
+    parent = self()
+
+    for _round <- 1..200 do
+      raced = fresh_reference(job)
+
+      contenders =
+        for _contender <- 1..4 do
+          spawn_link(fn ->
+            receive do: (:go -> :ok)
+            send(parent, {:admission, self(), SanitizingObanEngine.admit_delivery(raced)})
+            receive do: (:stop -> :ok)
+          end)
+        end
+
+      Enum.each(contenders, &send(&1, :go))
+      results = for pid <- contenders, do: receive(do: ({:admission, ^pid, result} -> result))
+      assert Enum.sort(results) == [:error, :error, :error, :ok]
+      Enum.each(contenders, &send(&1, :stop))
+    end
+
+    # The first acknowledgement closes admission for every later worker and itself.
+    for _repeat <- 1..2 do
+      assert :ok = Engine.cancel_job(conf, failed(job))
+      assert_received {:read, %{phase: :closed, branch: :cancel}}
+      assert_received {:ack, :applied}
+      assert SanitizingObanEngine.admit_delivery(job) == :error
+      assert Task.await(Task.async(fn -> SanitizingObanEngine.admit_delivery(job) end)) == :error
+    end
+
+    assert %{state: "cancelled", errors: [_error]} = Repo.get!(Job, job.id)
+  end
+
+  test "a racing acknowledgement reports closure only when no worker was admitted", %{conf: conf} do
+    [job, _other] = fetch_bound_pair(conf)
+    parent = self()
+
+    outcomes =
+      for _round <- 1..40 do
+        raced = fresh_reference(job)
+
+        worker =
+          spawn_link(fn ->
+            receive do: (:go -> :ok)
+            send(parent, {:admission, SanitizingObanEngine.admit_delivery(raced)})
+            receive do: (:stop -> :ok)
+          end)
+
+        send(worker, :go)
+        assert :ok = Engine.discard_job(conf, failed(raced))
+        assert_receive {:admission, admission}
+        assert_received {:ack, acknowledged}
+        read = receive(do: ({:read, %{phase: phase}} -> phase), after: (0 -> nil))
+        send(worker, :stop)
+
+        Repo.update!(
+          Ecto.Changeset.change(Repo.get!(Job, job.id), state: "executing", errors: [])
+        )
+
+        # A live admitted worker blocks the acknowledgement. A closed fetch admits none.
+        assert {admission, acknowledged, read} in [
+                 {:ok, :unconfirmed, nil},
+                 {:error, :applied, :closed}
+               ]
+
+        admission
+      end
+
+    assert length(outcomes) == 40
+  end
+
+  test "only the admitted worker continues, and its death leaves an entered phase", %{conf: conf} do
+    [job, _other] = fetch_bound_pair(conf)
+    parent = self()
+
+    worker =
+      spawn(fn ->
+        first = SanitizingObanEngine.admit_delivery(job)
+        send(parent, {:admission, first, SanitizingObanEngine.admit_delivery(job)})
+        receive do: (:stop -> :ok)
+      end)
+
+    assert_receive {:admission, :ok, :ok}
+    assert SanitizingObanEngine.admit_delivery(job) == :error
+    assert :ok = Engine.discard_job(conf, failed(job))
+    assert_received {:ack, :unconfirmed}
+    refute_received {:read, _}
+
+    monitor = Process.monitor(worker)
+    send(worker, :stop)
+    assert_receive {:DOWN, ^monitor, _, _, _}
+    assert :ok = Engine.discard_job(conf, failed(job))
+    assert_received {:read, %{phase: :entered}}
+    assert_received {:ack, :applied}
+  end
+
+  test "the evidence identity separates a producer shutdown from other cancellations", %{
+    conf: conf
+  } do
+    [job, _other] = fetch_bound_pair(conf)
+    shutdown = Oban.PerformError.exception({job.worker, {:cancel, :shutdown}})
+    requested = Oban.PerformError.exception({job.worker, {:cancel, :requested}})
+
+    for {reason, branch} <- [{shutdown, :shutdown}, {requested, :cancel}, {:shutdown, :cancel}] do
+      Engine.cancel_job(conf, failed(job, reason))
+      assert_received {:read, %{branch: ^branch}}
+    end
+  end
+
   test "a lost executor reply re-enters through the producer under the same deadline", %{
     conf: conf
   } do
@@ -641,6 +809,46 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       :ok = stop_supervised(conf.name)
     end
   end
+
+  defp fetch_bound_pair(conf) do
+    owner = self()
+    {signer, verifier} = EngineEvidenceFixture.signing_material()
+
+    install_callbacks(conf, %{
+      sign: signer,
+      verify: verifier,
+      read_evidence: fn identity, _remaining ->
+        send(owner, {:read, identity})
+        {:ok, :ordinary, %{code: "ERR_UNAVAILABLE", retryable: true}}
+      end
+    })
+
+    attach_ack(&send(owner, {:ack, &1}))
+    ids = for _job <- 1..2, {:ok, job} = insert_bound(conf), do: job.id
+    assert {:ok, meta} = Engine.init(conf, queue: "integrations", limit: 2)
+    assert {:ok, {_, jobs}} = Engine.fetch_jobs(conf, meta, %{})
+    for id <- ids, do: Enum.find(jobs, &(&1.id == id))
+  end
+
+  defp failed(job, reason \\ :fixture),
+    do: %{job | unsaved_error: %{kind: :error, reason: reason, stacktrace: []}}
+
+  # Copies only the binding of the fetched execution into an unused reference.
+  defp fresh_reference(job) do
+    reference = :atomics.new(3, signed: true)
+    :atomics.put(reference, 3, :atomics.get(job.meta.ack_deadline, 3))
+    put_in(job.meta.ack_deadline, reference)
+  end
+
+  defp observe_queries do
+    id = {__MODULE__, make_ref()}
+    :ok = :telemetry.attach(id, [:ticketing, :repo, :query], &__MODULE__.observe_query/4, self())
+    on_exit(fn -> :telemetry.detach(id) end)
+  end
+
+  def observe_query(_event, _measurements, _metadata, owner), do: send(owner, :query)
+
+  defp flush_queries, do: receive(do: (:query -> flush_queries()), after: (0 -> :ok))
 
   defp pre_action_worker(:missing_worker, _owner), do: "Ticketing.Outbox.MissingFixtureWorker"
 

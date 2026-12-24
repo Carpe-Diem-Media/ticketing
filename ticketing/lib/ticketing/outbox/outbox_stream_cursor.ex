@@ -8,6 +8,10 @@ defmodule Ticketing.Outbox.OutboxStreamCursor do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  require Ash.Query
+
+  alias Ticketing.Outbox.{OutboxEvent, SanitizingObanEngine}
+
   postgres do
     repo Ticketing.Repo
     table "outbox_stream_cursors"
@@ -98,9 +102,26 @@ defmodule Ticketing.Outbox.OutboxStreamCursor do
       public? false
       transaction? true
     end
+
+    read :lock_acknowledgement_evidence do
+      description "Lock the stream of the engine's verified acknowledgement callback."
+      public? false
+      transaction? true
+      prepare build(lock: :for_update)
+      prepare before_action(&__MODULE__.scope_evidence/2)
+    end
   end
 
   policies do
+    policy action(:lock_acknowledgement_evidence) do
+      access_type :strict
+
+      authorize_if matches(
+                     "the engine verified this acknowledgement",
+                     &SanitizingObanEngine.verified_evidence?/2
+                   )
+    end
+
     policy action(:allocate_sequence) do
       forbid_unless context_equals([:private, :outbox_interaction?], true)
 
@@ -126,6 +147,28 @@ defmodule Ticketing.Outbox.OutboxStreamCursor do
     strategy :attribute
     attribute :org_id
     global? false
+  end
+
+  @doc false
+  # The verified event selects the stream. The caller cannot name one.
+  def scope_evidence(query, _context) do
+    event =
+      OutboxEvent
+      |> Ash.Query.for_read(:read_acknowledgement_evidence, %{},
+        tenant: query.tenant,
+        actor: nil,
+        authorize?: true
+      )
+      |> Ash.Query.select([:ordering_key_sha256])
+      |> Ash.read_one()
+
+    case event do
+      {:ok, %OutboxEvent{ordering_key_sha256: key}} ->
+        Ash.Query.filter(query, ordering_key_sha256 == ^key)
+
+      _missing ->
+        Ash.Query.filter(query, false)
+    end
   end
 
   attributes do

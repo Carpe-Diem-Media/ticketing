@@ -9,7 +9,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshOban]
 
+  import Ash.Expr, only: [expr: 1]
+
   require Ash.Query
+  require Logger
 
   alias Ash.Error.Unknown
   alias Ash.Error.Unknown.UnknownError
@@ -138,6 +141,28 @@ defmodule Ticketing.Outbox.OutboxEvent do
     :source,
     :event_type
   ]
+
+  @evidence_fields [
+    :request_id,
+    :state,
+    :ordering_key_sha256,
+    :ordering_sequence,
+    :claim_execution_token,
+    :claimed_at_utc,
+    :lease_expires_at_utc,
+    :retry_released_at_utc,
+    :retry_not_before_utc,
+    :last_error_code,
+    :last_error_retryable,
+    :blocked_head_alert_custody
+  ]
+
+  # Alert custody records which governed path committed the disposition.
+  @owning_worker "owning_worker"
+  @periodic_reconciler "periodic_reconciler"
+
+  # LOCKS-1 row_lock_for_update design budget.
+  @lock_hold_limit 2_000
 
   actions do
     action :deliver_event do
@@ -271,6 +296,31 @@ defmodule Ticketing.Outbox.OutboxEvent do
              )
     end
 
+    update :recover_claim do
+      description "Commit a permanent handler failure and its blocked-head alert intent."
+      public? false
+      accept []
+      action_select [:outbox_event_id, :org_id]
+      # The shared recovery change verifies the live execution before the fenced write.
+      require_atomic? false
+
+      argument :generation, :integer, allow_nil?: false
+      argument :token, :uuid, allow_nil?: false
+      argument :code, :string, allow_nil?: false
+
+      change fn changeset, _context ->
+        fence = Map.take(changeset.arguments, [:generation, :token])
+        recover(changeset, fence, %{code: changeset.arguments[:code], retryable: false})
+      end
+    end
+
+    read :read_acknowledgement_evidence do
+      description "Read the event of the engine's verified acknowledgement callback."
+      public? false
+      transaction? true
+      prepare &__MODULE__.prepare_evidence/2
+    end
+
     read :read_for_delivery_recovery do
       description "Read the referenced event on primary for a validated delivery execution."
       public? false
@@ -280,12 +330,11 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
 
     update :reject_delivery_recovery do
-      description "Reject recovery until the owning-worker transition is implemented."
+      description "Commit final recovery for the owning live execution and reject any other."
       public? false
       accept []
       require_atomic? false
       atomic_upgrade? false
-      transaction? false
       change &DeliveryEntry.reject_recovery/2
     end
 
@@ -310,13 +359,25 @@ defmodule Ticketing.Outbox.OutboxEvent do
              :read_for_claim,
              :claim_pending,
              :deliver_claim,
-             :release_claim
+             :release_claim,
+             :recover_claim
            ]) do
       authorize_if AshOban.Checks.AshObanInteraction
     end
 
     policy action(:reject_delivery_recovery) do
-      forbid_if always()
+      forbid_unless AshOban.Checks.AshObanInteraction
+      # Only the fenced recovery change sets this, after verifying the execution.
+      authorize_if context_equals([:private, :verified_recovery?], true)
+    end
+
+    policy action(:read_acknowledgement_evidence) do
+      access_type :strict
+
+      authorize_if matches(
+                     "the engine verified this acknowledgement",
+                     &SanitizingObanEngine.verified_evidence?/2
+                   )
     end
 
     policy action(:persist_pending) do
@@ -530,12 +591,16 @@ defmodule Ticketing.Outbox.OutboxEvent do
         %{actor: nil, tenant: org}
       ) do
     with {:ok, execution} <- claim_execution(job),
-         {:ok, %{org_id: ^org} = refs} <- SanitizingObanEngine.delivery_identity(job) do
+         {:ok, %{org_id: ^org} = refs} <- SanitizingObanEngine.delivery_identity(job),
+         :ok <- admit_execution(job) do
       context = put_in(context, [:private, :outbox_interaction?], true)
       opts = [tenant: org, actor: nil, authorize?: true, context: context]
 
       claim_and_deliver(refs, execution, opts)
     else
+      # This process does not own the fetch. It performs no governed work, and the
+      # engine refuses its acknowledgement while the owner is alive.
+      :not_admitted -> {:error, SnoozeJob.exception(snooze_for: 30)}
       _invalid -> {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
     end
   rescue
@@ -544,6 +609,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
   def deliver(_input, _context),
     do: {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
+
+  defp admit_execution(job) do
+    with :error <- SanitizingObanEngine.admit_delivery(job), do: :not_admitted
+  end
 
   defp claim_and_deliver(refs, execution, opts) do
     case Ash.transact(
@@ -612,6 +681,8 @@ defmodule Ticketing.Outbox.OutboxEvent do
   defp finish_delivery(claimed, execution, opts) do
     fence = %{token: execution.token, generation: claimed.claim_generation}
 
+    observer = observe_lock_hold()
+
     result =
       Ash.transact(
         __MODULE__,
@@ -619,6 +690,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
           with {:ok, _result} <-
                  Ticketing.Repo.query("SET LOCAL transaction_timeout = '1500ms'", [], log: false),
                {:ok, %OutboxStreamCursor{} = cursor} <- lock_cursor(claimed, opts),
+               _acquired = send(observer, {:acquired, System.monotonic_time()}),
                {:ok, %__MODULE__{} = event} <- lock_live_claim(claimed, fence, opts),
                true <- event.ordering_sequence == cursor.last_delivered_sequence + 1,
                :ok <- dispatch_test_handler(event, opts),
@@ -633,6 +705,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
             {:ok, :delivered}
           else
             {:error, :handler_retry} -> {:error, UnknownError.exception(error: :handler_retry)}
+            {:error, {:permanent, _} = error} -> {:error, UnknownError.exception(error: error)}
             {:error, _} = error -> error
             _failure -> {:error, :delivery_rejected}
           end
@@ -640,9 +713,14 @@ defmodule Ticketing.Outbox.OutboxEvent do
         Keyword.take(opts, [:tenant])
       )
 
+    send(observer, {:finished, hold_outcome(result), System.monotonic_time()})
+
     case result do
       {:ok, {:ok, :delivered}} ->
         :ok
+
+      {:error, %UnknownError{error: {:permanent, code}}} ->
+        recover_delivery(claimed, code, fence, opts)
 
       {:error, %UnknownError{error: :handler_retry}} ->
         retry_delivery(claimed, execution, fence, opts)
@@ -698,14 +776,234 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
   end
 
+  # The last attempt keeps its lease for the generated final-error recovery.
   defp retry_delivery(_claimed, _execution, _fence, _opts),
     do: {:error, delivery_failure("ERR_UNAVAILABLE")}
+
+  defp recover_delivery(claimed, code, fence, opts) do
+    arguments = Map.put(fence, :code, code)
+
+    case Ash.update(claimed, arguments, Keyword.put(opts, :action, :recover_claim)) do
+      {:ok, _recovered} -> {:error, delivery_failure(code)}
+      {:error, error} -> delivery_error(error, "ERR_UNAVAILABLE")
+    end
+  end
+
+  @doc false
+  # Every owning-worker recovery uses this fence. State, evidence and alert intent
+  # change in one statement. No match leaves the row unchanged and returns stale.
+  def recover(changeset, %{token: token, generation: generation}, %{code: code} = error) do
+    {:ok, category} = SanitizingObanEngine.error_category(code)
+
+    changeset
+    |> Ash.Changeset.filter(
+      expr(
+        state == "claimed" and claim_generation == ^generation and
+          claim_execution_token == ^token and
+          lease_expires_at_utc > fragment("(clock_timestamp() AT TIME ZONE 'UTC')")
+      )
+    )
+    |> Ash.Changeset.atomic_update(
+      state: expr("recovery_required"),
+      recovery_required_at_utc: expr(fragment("(statement_timestamp() AT TIME ZONE 'UTC')")),
+      last_error_at_utc: expr(fragment("(statement_timestamp() AT TIME ZONE 'UTC')"))
+    )
+    |> Ash.Changeset.force_change_attributes(%{
+      last_error_code: code,
+      last_error_category: category,
+      last_error_retryable: error.retryable,
+      blocked_head_alert_custody: alert_intent(changeset.data, @owning_worker)
+    })
+  end
+
+  # Tenant, event and delivery cycle key the intent. T0-02A has one cycle per event.
+  defp alert_intent(event, source) do
+    %{
+      "version" => 1,
+      "org_id" => event.org_id,
+      "outbox_event_id" => event.outbox_event_id,
+      "cycle" => 1,
+      "source" => source,
+      "status" => "pending"
+    }
+  end
+
+  @doc false
+  def prepare_evidence(query, _context) do
+    # The policy rejects a caller without a verified callback before any query.
+    case SanitizingObanEngine.evidence_identity() do
+      %{event_id: event_id} -> Ash.Query.filter(query, outbox_event_id == ^event_id)
+      nil -> Ash.Query.filter(query, false)
+    end
+  end
+
+  @doc """
+  Classifies the committed outcome of one acknowledged execution for the queue engine.
+
+  The engine calls this with an identity it has verified. The locking reread takes the
+  stream cursor before the event and waits for any transaction that holds them. It
+  returns after releasing both locks. Anything it cannot establish is `:unknown`.
+  """
+  def read_evidence(%{org_id: org} = identity, timeout) do
+    opts = [tenant: org, actor: nil, authorize?: true]
+
+    # An enclosing transaction could hold an older view of either row.
+    if identity == SanitizingObanEngine.evidence_identity() and timeout > 0 and
+         not Ash.DataLayer.in_transaction?(__MODULE__) do
+      __MODULE__
+      |> Ash.transact(fn -> lock_evidence(opts, timeout) end, tenant: org)
+      |> classify_locked(identity)
+    else
+      :unknown
+    end
+  rescue
+    _unverified -> :unknown
+  end
+
+  defp classify_locked({:ok, {:ok, event, cursor}}, identity),
+    do: classify_evidence(event, cursor, identity)
+
+  defp classify_locked(_unverified, _identity), do: :unknown
+
+  defp lock_evidence(opts, timeout) do
+    data_layer = %{data_layer: %{timeout: timeout}}
+
+    with {:ok, %OutboxStreamCursor{} = cursor} <-
+           OutboxStreamCursor
+           |> Ash.Query.for_read(:lock_acknowledgement_evidence, %{}, opts)
+           |> Ash.Query.set_context(data_layer)
+           |> Ash.read_one(),
+         {:ok, %__MODULE__{} = event} <-
+           __MODULE__
+           |> Ash.Query.for_read(:read_acknowledgement_evidence, %{}, opts)
+           |> Ash.Query.set_context(data_layer)
+           |> Ash.Query.select(@evidence_fields)
+           |> Ash.Query.lock(:for_update)
+           |> Ash.read_one(),
+         true <- event.ordering_key_sha256 == cursor.ordering_key_sha256 do
+      {:ok, event, cursor}
+    else
+      _unverified -> {:error, :unverified_evidence}
+    end
+  end
+
+  defp classify_evidence(%{request_id: stored}, _cursor, %{request_id: expected})
+       when stored != expected,
+       do: :unknown
+
+  # The engine confirmed that the queue row still carries this token. A later claim
+  # needs a later fetch, so a different claim token means this execution committed none.
+  defp classify_evidence(%{claim_execution_token: claim}, _cursor, %{execution_token: token} = id)
+       when claim != token,
+       do: unclaimed_evidence(id)
+
+  # A claim cannot exist for an execution whose admission closed before entry.
+  defp classify_evidence(_event, _cursor, %{phase: :closed}), do: :unknown
+
+  defp classify_evidence(%{state: "recovery_required"} = event, _cursor, _identity),
+    do: recovery_evidence(event)
+
+  defp classify_evidence(%{state: "delivered"} = event, cursor, _identity) do
+    if cursor.last_delivered_sequence >= event.ordering_sequence, do: retryable(), else: :unknown
+  end
+
+  defp classify_evidence(%{state: "pending"} = event, _cursor, _identity) do
+    released? =
+      is_nil(event.lease_expires_at_utc) and not is_nil(event.retry_not_before_utc) and
+        not is_nil(event.retry_released_at_utc) and
+        DateTime.compare(event.retry_released_at_utc, event.claimed_at_utc) != :lt
+
+    if released?, do: retryable(), else: :unknown
+  end
+
+  # The locking read followed the end of the only worker that could write. Delivery,
+  # release and recovery each change this state, so its claim proves they aborted.
+  defp classify_evidence(%{state: "claimed"}, _cursor, _identity), do: retryable()
+
+  defp unclaimed_evidence(%{phase: :closed, branch: :cancel}), do: :unknown
+  defp unclaimed_evidence(%{phase: phase}) when phase in [:closed, :entered], do: retryable()
+  defp unclaimed_evidence(_identity), do: :unknown
+
+  defp recovery_evidence(%{blocked_head_alert_custody: custody} = event) do
+    cond do
+      custody == alert_intent(event, @owning_worker) and event.last_error_retryable == false ->
+        {:ok, :committed_recovery, %{code: event.last_error_code, retryable: false}}
+
+      custody == alert_intent(event, @owning_worker) and event.last_error_retryable ->
+        {:ok, :ordinary, %{code: event.last_error_code, retryable: true}}
+
+      # Periodic disposition classifies nothing for the worker, whose own lifecycle
+      # writes all aborted: the reconciler acts only on an unresolved claim.
+      custody == alert_intent(event, @periodic_reconciler) ->
+        retryable()
+
+      true ->
+        :unknown
+    end
+  end
+
+  defp retryable, do: {:ok, :ordinary, %{code: "ERR_UNAVAILABLE", retryable: true}}
+
+  # The observer outlives the worker. It reports a duration only for a confirmed end.
+  # It is unsupervised because it holds no state worth restarting and always ends
+  # with the worker or its report.
+  defp observe_lock_hold do
+    worker = self()
+
+    spawn(fn ->
+      monitor = Process.monitor(worker)
+
+      receive do
+        {:acquired, started} -> await_lock_release(monitor, started, @lock_hold_limit)
+        {:finished, _outcome, _finished} -> :ok
+        {:DOWN, ^monitor, _, _, _} -> :ok
+      end
+    end)
+  end
+
+  defp await_lock_release(monitor, started, limit) do
+    receive do
+      {:finished, :unconfirmed, _finished} -> lock_hold(:unconfirmed, %{count: 1})
+      {:finished, outcome, finished} -> confirmed_lock_hold(outcome, finished - started, limit)
+      {:DOWN, ^monitor, _, _, _} -> lock_hold(:unconfirmed, %{count: 1})
+    after
+      limit ->
+        lock_hold_alert(:in_progress)
+        await_lock_release(monitor, started, :infinity)
+    end
+  end
+
+  defp confirmed_lock_hold(outcome, native, limit) do
+    duration = System.convert_time_unit(native, :native, :millisecond)
+    # A finite limit means the in-progress alert has not fired.
+    if limit != :infinity and duration > @lock_hold_limit, do: lock_hold_alert(outcome)
+    lock_hold(outcome, %{count: 1, duration_ms: duration})
+  end
+
+  defp lock_hold(outcome, measurements),
+    do: :telemetry.execute([:ticketing, :outbox, :lock_hold], measurements, %{outcome: outcome})
+
+  defp lock_hold_alert(outcome) do
+    Logger.warning("Outbox delivery lock hold exceeded #{@lock_hold_limit} ms")
+    :telemetry.execute([:ticketing, :outbox, :lock_hold_alert], %{count: 1}, %{outcome: outcome})
+  end
+
+  # Only a commit reply or this module's own rollback confirms the transaction end.
+  defp hold_outcome({:ok, _}), do: :committed
+
+  defp hold_outcome({:error, %UnknownError{error: reason}})
+       when reason == :handler_retry or (is_tuple(reason) and elem(reason, 0) == :permanent),
+       do: :aborted
+
+  defp hold_outcome(_uncertain), do: :unconfirmed
 
   # The fixture module is loaded by ExUnit after application compilation.
   if Mix.env() == :test do
     @handlers [
       {{"ticketing.event.published.v1", "/test/outbox/delivery-claim"},
-       Ticketing.Outbox.DeliveryClaimTest.Handler}
+       Ticketing.Outbox.DeliveryClaimTest.Handler},
+      {{"ticketing.event.published.v1", "/test/outbox/delivery-recovery"},
+       Ticketing.Outbox.DeliveryRecoveryTest.Handler}
     ]
   else
     @handlers []
@@ -719,12 +1017,21 @@ defmodule Ticketing.Outbox.OutboxEvent do
         case deliver.(event, opts) do
           :ok -> :ok
           {:error, :retryable} -> {:error, :handler_retry}
+          {:error, {:permanent, code}} -> permanent_failure(code)
           {:error, %Ash.Error.Unknown{}} = error -> error
           _rejected -> {:error, :invalid_handler_result}
         end
 
       nil ->
-        {:error, :unregistered_handler}
+        # JIP §15: a missing handler is a permanent configuration failure.
+        {:error, {:permanent, "ERR_UNAVAILABLE"}}
+    end
+  end
+
+  defp permanent_failure(code) do
+    case SanitizingObanEngine.error_category(code) do
+      {:ok, _category} -> {:error, {:permanent, code}}
+      :error -> {:error, :invalid_handler_result}
     end
   end
 
