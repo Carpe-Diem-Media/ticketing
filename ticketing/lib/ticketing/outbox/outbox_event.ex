@@ -154,7 +154,8 @@ defmodule Ticketing.Outbox.OutboxEvent do
     :retry_not_before_utc,
     :last_error_code,
     :last_error_retryable,
-    :blocked_head_alert_custody
+    :blocked_head_alert_custody,
+    :recovery_required_at_utc
   ]
 
   # Alert custody records which governed path committed the disposition.
@@ -920,12 +921,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
   end
 
   defp classify_evidence(%{state: "pending"} = event, _cursor, _identity) do
-    released? =
-      is_nil(event.lease_expires_at_utc) and not is_nil(event.retry_not_before_utc) and
-        not is_nil(event.retry_released_at_utc) and
-        DateTime.compare(event.retry_released_at_utc, event.claimed_at_utc) != :lt
-
-    if released?, do: retryable(), else: :unknown
+    if released?(event), do: retryable(), else: :unknown
   end
 
   # The locking read followed the end of the only worker that could write. Delivery,
@@ -944,14 +940,40 @@ defmodule Ticketing.Outbox.OutboxEvent do
       custody == alert_intent(event, @owning_worker) and event.last_error_retryable ->
         {:ok, :ordinary, %{code: event.last_error_code, retryable: true}}
 
-      # Periodic disposition classifies nothing for the worker, whose own lifecycle
-      # writes all aborted: the reconciler acts only on an unresolved claim.
-      custody == alert_intent(event, @periodic_reconciler) ->
+      # Periodic disposition classifies nothing for the worker. The retained lease and
+      # release timing must separately prove how the original execution ended.
+      custody == alert_intent(event, @periodic_reconciler) and
+          (released_before_disposition?(event) or unresolved_at_disposition?(event)) ->
         retryable()
 
       true ->
         :unknown
     end
+  end
+
+  # A committed release clears the lease and stamps its timing after the claim.
+  defp released?(event) do
+    is_nil(event.lease_expires_at_utc) and not is_nil(event.retry_not_before_utc) and
+      released_since_claim?(event)
+  end
+
+  defp released_since_claim?(%{retry_released_at_utc: nil}), do: false
+
+  defp released_since_claim?(event),
+    do: DateTime.compare(event.retry_released_at_utc, event.claimed_at_utc) != :lt
+
+  defp released_before_disposition?(event) do
+    released?(event) and
+      DateTime.compare(event.retry_released_at_utc, event.recovery_required_at_utc) != :gt
+  end
+
+  # Disposition of a claimed head keeps the original lease, which must have expired.
+  # Release timing from an earlier claim can remain on the row.
+  defp unresolved_at_disposition?(%{lease_expires_at_utc: nil}), do: false
+
+  defp unresolved_at_disposition?(event) do
+    not released_since_claim?(event) and
+      DateTime.compare(event.lease_expires_at_utc, event.recovery_required_at_utc) != :gt
   end
 
   defp retryable, do: {:ok, :ordinary, %{code: "ERR_UNAVAILABLE", retryable: true}}
