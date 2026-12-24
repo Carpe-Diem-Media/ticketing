@@ -145,7 +145,7 @@ The scope never searches a nested Ash error for the tag. The outer wrapper check
 
 - If the handler is missing and cannot be attached before `BEGIN`, the action returns `ERR_INTERNAL` without opening a transaction.
 - If it is lost later, a confirmed commit is still a success, because the producer discards no query error itself.
-- If it is lost later and the transaction fails with an empty slot, an Ash `Invalid` could be an unrecorded `23505` or `55P03` (S8). The `Invalid` row of the P2 translation then returns `ERR_INTERNAL`. The other translation rows and a failure already in the slot still apply.
+- If it is lost later and the transaction fails, the result table above still applies unchanged. A canonical result already in the slot comes first. Without one, outside `:enqueue`, the whole P2 translation applies, so an Ash `Invalid` with no leaf override or `Forbidden` error is `ERR_VALIDATION` and an unknown error is `ERR_INTERNAL`. Lost telemetry does not override ERR-1 `mappings.ash_3`. The scope does not infer a `23505` or `55P03` that the handler did not record, even though S8 shows that either can arrive as `Invalid`.
 
 ### P2. Error table (CONTRACT_LOCKED codes, IMPLEMENTATION_LOCKED recognition, proposed)
 
@@ -305,7 +305,7 @@ Run on PostgreSQL 18.7 with the constrained runtime role, the real TICK-76 trigg
 | T16 | A tagged failure returned inside the nested create, wrapped by Ash | The exact producer code and subcode |
 | T17 | A validation failure decided by the producer, then a failing `ROLLBACK`, once as a connection error and once as a typed error. Then an Ash `Invalid` from the insert with the same two rollback failures | The validation result for both producer cases. For the `Invalid`, `ERR_VALIDATION` after the connection error. The typed rollback error replaces the Ash error (S3), so that case is `ERR_INTERNAL` |
 | T18 | `40P01`, a real `25P04` and an active dedupe reservation inside enqueue | The wrapper's result each time. The producer slot stays empty |
-| T19 | Producer handler missing, not attachable, lost before a database error, and lost before a good commit | Reattached, then `ERR_INTERNAL` with no transaction, then `ERR_INTERNAL` even when Ash returns `Invalid`, then success |
+| T19 | Producer handler missing, not attachable, lost before a genuine Ash `Invalid` (the declared check violation in T26), lost before the T27 unknown error, and lost before a good commit | Reattached, then `ERR_INTERNAL` with no transaction, then `ERR_VALIDATION` with no effects, then `ERR_INTERNAL` with no effects, then success |
 | T20 | Enqueue handler lost, then a database error inside enqueue | `ERR_INTERNAL`. The producer does not supply a class |
 | T21 | Return, raise, throw and exit, each followed by a second create. Errors in another process | No scope remains, the next call works, and the slot is unaffected |
 | T22 | Marker values in venue, parameters, constraint names, Ash error fields and messages, and database error text | Absent from results, both slots, telemetry metadata added by this action, and captured logs |
@@ -336,7 +336,7 @@ None of T1 to T28 has run. TICK-98 results do not count toward them.
 - G2. Closed. The orchestrator reports that the independent review of head `e8f27942cb25cca3fe94020cb86d031513635e9a` accepted the EVT-2 error-list reading in P2.
 - G3. Closed. The orchestrator reports that the same review accepted `42501` as `ERR_NOT_FOUND`. It can also hide a missing database grant.
 
-That review required changes to the Ash `Invalid` handling. Plane comment `1ef63500` on TICK-100 records it. This revision answers it and still needs its own review.
+That review required changes to the Ash `Invalid` handling. Plane comment `1ef63500` on TICK-100 records it. The orchestrator also reports Plane finding `77d3675e` against head `9454e591397d0deb6605335ead8ae5fcf6c9c2ad`: an `Invalid` after handler loss must stay `ERR_VALIDATION`. This revision answers both and still needs its own review.
 
 **Stop and return for a re-Grill if** a typed error is missing at a required point, a result needs message text or elapsed time, `outbox.ex` or another path must change, another unique constraint appears on `occurrences`, a run exceeds 2,000 ms, or a pinned blob, library version or contract changes.
 
