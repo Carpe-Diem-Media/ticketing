@@ -9,12 +9,18 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   Instance capabilities are supplied by trusted configuration. The signer is used
   only in the fresh insertion callback. The verifier and evidence reader are used at
   acknowledgement, including from the detached producer task. The reader receives
-  validated tenant, event, execution token and request IDs plus the remaining time
-  in milliseconds. It must finish its authorized primary read before returning
+  validated tenant, event, execution token and request IDs, the acknowledgement
+  `branch` and the execution `phase`, plus the remaining time in milliseconds. It
+  must finish its authorized primary read before returning
   `{:ok, :ordinary, classification}`, `{:ok, :committed_recovery, classification}` or
   `:unknown`. Ordinary evidence requires verified transaction end or non-entry and
   the absence of a matching committed non-retryable recovery. Classification
   contains the ERR-1 `code` and `retryable` fields.
+
+  Each fetch carries one in-memory reference bound to its execution token. The first
+  governed worker entry and the first acknowledgement compete for it, so an
+  acknowledgement that wins proves no governed work from that fetch can start. An
+  `:entered` phase proves nothing about the transaction outcome.
   """
 
   @behaviour Oban.Engine
@@ -32,6 +38,14 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   @delivery_workers [inspect(DeliverEventWorker), Atom.to_string(DeliverEventWorker)]
   @claim_fields List.delete(Job.__schema__(:fields), :args)
   @ack_budget 30_000
+
+  # Slots of the per-fetch reference. The admission slot holds zero while open, the
+  # admitted worker as a positive integer or the closing process as a negative one.
+  @deadline_slot 1
+  @admission_slot 2
+  @binding_slot 3
+  @evidence_key {__MODULE__, :evidence}
+
   @err_categories %{
     "ERR_VALIDATION" => {"validation", false},
     "ERR_BAD_REQUEST" => {"validation", false},
@@ -127,10 +141,10 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       {dispatchable, rejected} = Enum.split_with(jobs, &dispatchable?/1)
       Enum.each(rejected, &report_rejected_dispatch(conf, &1))
 
-      # The executor and producer share a local acknowledgement deadline.
+      # The executor and producer share the acknowledgement deadline and admission.
       jobs =
         Enum.map(dispatchable, fn job ->
-          %{job | meta: Map.put(job.meta, :ack_deadline, :atomics.new(1, signed: true))}
+          %{job | meta: Map.put(job.meta, :ack_deadline, new_execution_reference(job))}
         end)
 
       {meta, jobs}
@@ -296,42 +310,121 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   def rescue_jobs(_conf, _queryable, _opts), do: {:ok, []}
 
   defp acknowledge(conf, job, action, seconds) do
-    case execution_token(job) do
-      nil ->
-        emit(action, :stale)
+    with token when is_binary(token) <- execution_token(job),
+         {:ok, reference} <- execution_reference(job) do
+      deadline = acknowledgement_deadline(reference)
+      # Close admission in the acknowledging process, not in the bounded task.
+      phase = close_admission(reference, process_id(self()))
 
-      token ->
-        deadline = acknowledgement_deadline(job)
+      result =
+        bounded(deadline, fn ->
+          acknowledge_current(conf, job, token, {action, phase}, seconds, deadline)
+        end)
 
-        result =
-          bounded(deadline, fn ->
-            acknowledge_current(conf, job, token, action, seconds, deadline)
-          end)
-
-        emit(action, result)
+      emit(action, result)
+    else
+      nil -> emit(action, :stale)
+      # Without its own reference the execution has no budget and no phase. Reject it
+      # before any query, and leave the clock of a copied reference untouched.
+      :error -> emit(action, :unconfirmed)
     end
   end
 
-  defp acknowledge_current(conf, job, token, action, seconds, deadline) do
+  defp acknowledge_current(conf, job, token, {action, phase}, seconds, deadline) do
     case read_execution(conf, job, token, deadline) do
-      {:ok, stored} -> apply_ack(conf, job, stored, token, action, seconds, deadline)
-      outcome -> outcome
+      {:ok, _stored} when phase == :ambiguous ->
+        :unconfirmed
+
+      {:ok, stored} when action in [:complete, :snooze] ->
+        persist(conf, job, stored, token, action, change(action, seconds, nil), nil, deadline)
+
+      {:ok, stored} ->
+        apply_error_ack(conf, job, stored, token, {action, phase}, seconds, deadline)
+
+      outcome ->
+        outcome
     end
   end
 
   defp execution_token(%Job{meta: %{"execution_token" => token}}) when is_binary(token), do: token
   defp execution_token(_job), do: nil
 
-  defp acknowledgement_deadline(%Job{meta: %{ack_deadline: clock}}) do
+  defp acknowledgement_deadline(clock) do
     deadline = System.monotonic_time(:millisecond) + @ack_budget
 
-    case :atomics.compare_exchange(clock, 1, 0, deadline) do
+    case :atomics.compare_exchange(clock, @deadline_slot, 0, deadline) do
       :ok -> deadline
       existing -> existing
     end
   end
 
-  defp acknowledgement_deadline(_job), do: System.monotonic_time(:millisecond)
+  defp new_execution_reference(job) do
+    reference = :atomics.new(3, signed: true)
+    :atomics.put(reference, @binding_slot, execution_binding(job))
+    reference
+  end
+
+  # A copied or mismatched reference must not certify another execution.
+  defp execution_binding(%Job{id: id, meta: %{"execution_token" => token}}) do
+    <<binding::62, _rest::bitstring>> =
+      :crypto.hash(:sha256, :erlang.term_to_binary({id, token}))
+
+    binding
+  end
+
+  defp execution_reference(%Job{meta: %{"execution_token" => _, ack_deadline: reference}} = job) do
+    if :atomics.info(reference).size == 3 and
+         :atomics.get(reference, @binding_slot) == execution_binding(job),
+       do: {:ok, reference},
+       else: :error
+  rescue
+    # The value is not an atomics array.
+    ArgumentError -> :error
+  end
+
+  defp execution_reference(_job), do: :error
+
+  @doc false
+  # The first call wins admission for the calling process. Later calls succeed only
+  # for that process, so nested reads and the final update continue one execution.
+  def admit_delivery(job) do
+    with {:ok, reference} <- execution_reference(job) do
+      worker = process_id(self())
+
+      case :atomics.compare_exchange(reference, @admission_slot, 0, worker) do
+        :ok -> :ok
+        ^worker -> :ok
+        _closed_or_other_worker -> :error
+      end
+    end
+  end
+
+  # An entered execution can be acknowledged by its own worker or once that worker is
+  # dead. Closure belongs to its first closer until that process dies.
+  defp close_admission(reference, caller) do
+    case :atomics.compare_exchange(reference, @admission_slot, 0, -caller) do
+      :ok -> :closed
+      owner when abs(owner) == caller -> phase(owner)
+      owner -> if process_alive?(abs(owner)), do: :ambiguous, else: phase(owner)
+    end
+  end
+
+  defp phase(owner) when owner < 0, do: :closed
+  defp phase(owner) when owner > 0, do: :entered
+
+  # Oban executes and acknowledges on the fetching node. Pack its local PID as one
+  # nonzero integer so admission and its owner change in a single exchange.
+  defp process_id(pid) do
+    ["0", id, serial] =
+      pid |> :erlang.pid_to_list() |> to_string() |> String.trim("<") |> split_pid()
+
+    String.to_integer(serial) * 0x1_0000_0000 + String.to_integer(id)
+  end
+
+  defp split_pid(text), do: text |> String.trim(">") |> String.split(".")
+
+  defp process_alive?(id),
+    do: 0 |> :c.pid(rem(id, 0x1_0000_0000), div(id, 0x1_0000_0000)) |> Process.alive?()
 
   defp remaining(deadline), do: max(0, deadline - System.monotonic_time(:millisecond))
 
@@ -382,20 +475,20 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
     end
   end
 
-  defp apply_ack(conf, job, stored, token, action, seconds, deadline)
-       when action in [:complete, :snooze] do
-    changes = change(action, seconds, nil)
-    persist(conf, job, stored, token, action, changes, nil, deadline)
-  end
-
-  defp apply_ack(conf, job, stored, token, action, seconds, deadline) do
+  defp apply_error_ack(conf, job, stored, token, {action, phase}, seconds, deadline) do
     with true <- stored.queue == job.queue and stored.args == job.args,
          {:ok, request_id} <- verify_binding(conf, job, stored.meta),
          {:ok, refs} <- references(stored.args),
          read when is_function(read, 2) <- capability(conf, :read_evidence),
-         identity = Map.merge(refs, %{execution_token: token, request_id: request_id}),
-         {:ok, action, record} <-
-           classify(read.(identity, remaining(deadline)), action, request_id),
+         identity =
+           Map.merge(refs, %{
+             execution_token: token,
+             request_id: request_id,
+             branch: branch(action, job.unsaved_error),
+             phase: phase
+           }),
+         evidence = with_evidence(identity, fn -> read.(identity, remaining(deadline)) end),
+         {:ok, action, record} <- classify(evidence, action, request_id),
          {:ok, seconds} <- backoff(action, job.attempt, seconds) do
       changes = change(action, seconds, record)
       persist(conf, job, stored, token, action, changes, record, deadline)
@@ -403,6 +496,36 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
       :unknown -> :retry
       _invalid -> :unconfirmed
     end
+  end
+
+  # Only Oban's structured reason identifies a producer shutdown.
+  defp branch(:cancel, %{reason: %Oban.PerformError{reason: {:cancel, :shutdown}}}),
+    do: :shutdown
+
+  defp branch(action, _error), do: action
+
+  # The verified identity authorizes the evidence reads for this one callback.
+  defp with_evidence(identity, read) do
+    Process.put(@evidence_key, identity)
+    read.()
+  after
+    Process.delete(@evidence_key)
+  end
+
+  @doc false
+  # Returns the identity this engine verified for the running evidence callback.
+  def evidence_identity, do: Process.get(@evidence_key)
+
+  @doc false
+  # The policy check for evidence reads. The caller supplies no identity.
+  def verified_evidence?(_actor, %{subject: %{tenant: tenant}}),
+    do: match?(%{org_id: ^tenant}, evidence_identity())
+
+  def verified_evidence?(_actor, _request), do: false
+
+  @doc false
+  def error_category(code) do
+    with {:ok, {category, _retryable}} <- Map.fetch(@err_categories, code), do: {:ok, category}
   end
 
   @doc false

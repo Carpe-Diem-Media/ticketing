@@ -3,6 +3,8 @@ defmodule Ticketing.Outbox.DeliveryEntry do
 
   require Ash.Query
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Ash.Error.Unknown
   alias Ash.Error.Unknown.UnknownError
   alias AshOban.Errors.{CancelJob, TriggerNoLongerApplies}
@@ -22,7 +24,7 @@ defmodule Ticketing.Outbox.DeliveryEntry do
       {:ok, %{org_id: org, event_id: event}} ->
         query
         |> Ash.Query.filter(org_id == ^org and outbox_event_id == ^event)
-        |> Ash.Query.select([:request_id])
+        |> Ash.Query.select([:request_id, :claim_generation])
         |> Ash.Query.around_transaction(&sanitize_read/2)
 
       :error ->
@@ -30,12 +32,20 @@ defmodule Ticketing.Outbox.DeliveryEntry do
     end
   end
 
-  # TICK-78 owns the fenced recovery write. This action has no write path.
+  # The generated final-error action. Only the execution that still holds the live
+  # claim commits recovery. Any other history returns the generated stale outcome.
   def reject_recovery(changeset, _context) do
-    case identity(changeset.context, changeset.tenant) do
-      {:ok, %{request_id: request_id}} when request_id == changeset.data.request_id ->
-        Ash.Changeset.add_error(changeset, TriggerNoLongerApplies.exception([]))
+    with {:ok, %{request_id: request_id}} <- identity(changeset.context, changeset.tenant),
+         true <- request_id == changeset.data.request_id,
+         {:ok, %{token: token}} <-
+           OutboxEvent.claim_execution(changeset.context.ash_oban.job) do
+      fence = %{token: token, generation: changeset.data.claim_generation}
 
+      changeset
+      |> Ash.Changeset.set_context(%{private: %{verified_recovery?: true}})
+      |> OutboxEvent.recover(fence, %{code: "ERR_UNAVAILABLE", retryable: true})
+      |> Ash.Changeset.around_transaction(&sanitize_recovery/2)
+    else
       _invalid ->
         # The update policy denies this action. Ash attaches the denied changeset
         # before calling this hook. Replace that error before AshOban receives it.
@@ -44,6 +54,23 @@ defmodule Ticketing.Outbox.DeliveryEntry do
         end)
     end
   end
+
+  defp sanitize_recovery(changeset, update) do
+    case update.(changeset) do
+      {:error, error} -> {:error, if(stale?(error), do: stale(), else: failure())}
+      result -> result
+    end
+  rescue
+    _error -> {:error, failure()}
+  end
+
+  defp stale?(%StaleRecord{}), do: true
+  defp stale?(%Invalid{errors: [error]}), do: stale?(error)
+  # Ash rolls back a rejected update with its changeset.
+  defp stale?(%Ash.Changeset{errors: [error]}), do: stale?(error)
+  defp stale?(_error), do: false
+
+  defp stale, do: Invalid.exception(errors: [TriggerNoLongerApplies.exception([])])
 
   defp sanitize_read(query, read) do
     case read.(query) do
@@ -79,8 +106,12 @@ defmodule Ticketing.Outbox.DeliveryEntry do
 
   defp identity(%{private: %{ash_oban?: true}, ash_oban: %{job: job}}, tenant) do
     case SanitizingObanEngine.delivery_identity(job) do
-      {:ok, %{org_id: ^tenant} = refs} -> {:ok, refs}
-      _invalid -> :error
+      # A nested read or the final update continues only the admitted execution.
+      {:ok, %{org_id: ^tenant} = refs} ->
+        with :ok <- SanitizingObanEngine.admit_delivery(job), do: {:ok, refs}
+
+      _invalid ->
+        :error
     end
   rescue
     _error -> :error

@@ -39,7 +39,10 @@ if config_env() == :prod do
     config :ticketing, :outbox_job_signing, %{Oban => signing_material}
 
     config :ticketing, Ticketing.Outbox.SanitizingObanEngine, %{
-      Oban => %{verify: verification_keys}
+      Oban => %{
+        verify: verification_keys,
+        read_evidence: &Ticketing.Outbox.OutboxEvent.read_evidence/2
+      }
     }
   end
 
