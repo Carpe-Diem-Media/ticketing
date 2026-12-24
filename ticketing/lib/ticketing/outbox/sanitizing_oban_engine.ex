@@ -239,7 +239,7 @@ defmodule Ticketing.Outbox.SanitizingObanEngine do
   end
 
   defp insert_bound(conf, changeset, opts, args, request_id) do
-    case Basic.insert_job(conf, changeset, opts) do
+    case Basic.insert_job(conf, changeset, Keyword.put(opts, :retry, false)) do
       {:ok, %Job{id: id, conflict?: false} = job} when is_integer(id) ->
         sign_bound_job(conf, job, args, request_id)
 
