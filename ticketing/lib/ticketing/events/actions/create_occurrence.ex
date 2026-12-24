@@ -45,6 +45,7 @@ defmodule Ticketing.Events.Actions.CreateOccurrence do
   @query_event [:ticketing, :repo, :query]
   @evidence_handler {__MODULE__, :producer_errors}
   @scope_key {__MODULE__, :producer_errors}
+  @known_ids_key {__MODULE__, :known_ids}
 
   def run(params, actor) do
     tracer = Application.get_env(:ash, :tracer)
@@ -59,16 +60,18 @@ defmodule Ticketing.Events.Actions.CreateOccurrence do
     started_at = System.monotonic_time()
 
     Ash.Tracer.span :action, @operation, tracer do
-      result =
-        with {:ok, actor} <- authenticated_actor(actor),
-             :ok <- validate_tenant(params[:org_id]) do
-          transact(params, actor, valid_correlation?)
-        end
+      {result, ids} =
+        with_known_ids(fn ->
+          with {:ok, actor} <- authenticated_actor(actor),
+               :ok <- validate_tenant(params[:org_id]) do
+            transact(params, actor, valid_correlation?)
+          end
+        end)
 
-      {error_code, ids} =
+      error_code =
         case result do
-          {:ok, occurrence} -> {nil, Map.take(occurrence, [:event_id, :occurrence_id])}
-          {:error, %{code: code}} -> {code, %{}}
+          {:ok, _occurrence} -> nil
+          {:error, %{code: code}} -> code
         end
 
       outcome = metadata |> Map.merge(ids) |> Map.put(:error_code, error_code)
@@ -84,6 +87,24 @@ defmodule Ticketing.Events.Actions.CreateOccurrence do
       result
     end
   end
+
+  # A rollback discards the callback's values, so the IDs this call has verified are kept
+  # beside the transaction for its terminal log and span. Input alone never sets one.
+  defp with_known_ids(run) do
+    previous = Process.put(@known_ids_key, %{})
+
+    try do
+      result = run.()
+      {result, Process.get(@known_ids_key)}
+    after
+      if previous,
+        do: Process.put(@known_ids_key, previous),
+        else: Process.delete(@known_ids_key)
+    end
+  end
+
+  defp know(key, id),
+    do: Process.put(@known_ids_key, Map.put(Process.get(@known_ids_key), key, id))
 
   defp authenticated_actor(%{user_id: user_id} = actor) do
     case Ash.Type.cast_input(:uuid_v7, user_id) do
@@ -276,9 +297,15 @@ defmodule Ticketing.Events.Actions.CreateOccurrence do
 
   defp require_event(query) do
     case Ash.read_one(query) do
-      {:ok, nil} -> failure("ERR_NOT_FOUND")
-      {:ok, _event} -> :ok
-      {:error, error} -> {:error, error}
+      {:ok, nil} ->
+        failure("ERR_NOT_FOUND")
+
+      {:ok, event} ->
+        know(:event_id, event.event_id)
+        :ok
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 
@@ -342,6 +369,8 @@ defmodule Ticketing.Events.Actions.CreateOccurrence do
   defp insert(changeset, params, descriptor, deadline) do
     changeset
     |> Ash.Changeset.after_action(fn _changeset, occurrence ->
+      know(:occurrence_id, occurrence.occurrence_id)
+
       case within(deadline) do
         :ok -> enqueue(occurrence, params, descriptor)
         {:error, %{code: code, subcode: subcode}} -> reject(code, subcode)

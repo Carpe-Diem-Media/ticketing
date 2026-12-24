@@ -21,7 +21,8 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
   alias Ecto.Adapters.SQL
   alias Ecto.Adapters.SQL.Sandbox
   alias Ecto.Migrator
-  alias Oban.Engine
+  alias Oban.{Engine, Job}
+  alias Oban.Engines.Basic
   alias Ticketing.Events
   alias Ticketing.Events.Actions.CreateOccurrence
   alias Ticketing.Events.{Occurrence, OccurrenceCreatedDescriptor}
@@ -58,6 +59,32 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
   @unique {:error, %{code: "ERR_CONFLICT", subcode: "LOCKS_UNIQUE_VIOLATION"}}
   @replay {:error, %{code: "ERR_CONFLICT", subcode: "EVT_IDEMPOTENCY_REPLAY"}}
   @out_of_policy {:error, %{code: "ERR_VALIDATION", subcode: "EVT_CHECK_IN_WINDOW_OUT_OF_POLICY"}}
+
+  defmodule SpanTracer do
+    @moduledoc false
+    @behaviour Ash.Tracer
+
+    # Reports metadata, with the span that carries it, to this process and its callers.
+    def start_span(_type, name), do: put_spans([name | spans()])
+    def stop_span, do: put_spans(tl(spans()))
+    def get_span_context, do: nil
+    def set_span_context(_context), do: :ok
+    def set_error(_error), do: :ok
+
+    def set_metadata(:action, %{operation_id: _operation} = metadata) do
+      message = {:span, hd(spans()), metadata}
+      Enum.each([self() | Process.get(:"$callers", [])], &send(&1, message))
+    end
+
+    def set_metadata(_type, _metadata), do: :ok
+
+    defp spans, do: Process.get(__MODULE__, [])
+
+    defp put_spans(spans) do
+      Process.put(__MODULE__, spans)
+      :ok
+    end
+  end
 
   setup_all do
     install_faults()
@@ -381,6 +408,50 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
     end
   end
 
+  describe "an older job for the same event" do
+    test "a conflict-only insertion rolls back the create and keeps the older job", ctx do
+      %{fixture: fixture, repo: repo, before: before} = ctx
+      test = self()
+      session = :trace.session_create(:tick100_conflict, self(), [])
+      on_exit(fn -> :trace.session_destroy(session) end)
+      :trace.function(session, {Basic, :insert_job, 3}, [{:_, [], [{:return_trace}]}], [])
+
+      # Runs in the create after its event insert and before the generated trigger.
+      conflict = fn ->
+        :trace.process(session, self(), true, [:call])
+
+        %{rows: [[event_id]]} =
+          Repo.query!(
+            "SELECT outbox_event_id::text FROM outbox_events WHERE ordering_sequence = 2"
+          )
+
+        send(test, {:older, separately(fn -> insert_older_job(fixture, event_id) end)})
+      end
+
+      hooks = [{~r/INSERT INTO "outbox_events"/, conflict}]
+      assert create(repo, params(fixture), fixture, hooks) == @internal
+
+      assert_received {:older, {older_id, with_older}}
+      assert Enum.take(with_older, 4) == Enum.take(before, 4)
+      assert [%{"id" => ^older_id}] = List.last(with_older) -- List.last(before)
+
+      # Oban found the older row and reported a conflict without an error.
+      assert_received {:trace, _pid, :return_from, {Basic, :insert_job, 3},
+                       {:ok, %Job{id: ^older_id, conflict?: true}}}
+
+      queries = queries()
+      assert Enum.all?(queries, &(&1.error == nil))
+      assert Enum.any?(queries, &(&1.sql =~ @insert))
+      refute Enum.any?(queries, &(&1.sql =~ ~r/INSERT INTO .*oban_jobs/s))
+      refute Enum.any?(queries, &(&1.sql =~ @last_enqueue_write))
+      assert %{sql: "rollback", producer: {:enqueue, nil}} = List.last(queries)
+
+      %{rows: [[observer]]} = Repo.query!("SELECT pg_backend_pid()")
+      assert observer != backend(repo)
+      assert effects(fixture.org_id) == with_older
+    end
+  end
+
   describe "the end of the transaction" do
     test "T10 a transaction timeout as the commit reply is a confirmed timeout", ctx do
       fault!(ctx.repo, "commit")
@@ -629,6 +700,84 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
       end
     end
 
+    test "a failure reports only the Event and Occurrence IDs it has verified", ctx do
+      %{fixture: fixture, repo: repo} = ctx
+      foreign = seed!()
+      observe_outcomes()
+      event_id = fixture.event_id
+      event_only = %{event_id: event_id}
+      params = params(fixture)
+
+      # Nothing is known before the Event is found in the caller's tenant.
+      for {changes, expected} <- [
+            {%{event_id: Ash.UUIDv7.generate()}, @not_found},
+            {%{event_id: foreign.event_id}, @not_found},
+            {%{active_role: "unassigned"}, {:error, %{code: "ERR_FORBIDDEN", subcode: nil}}},
+            {%{capacity_max: 0}, @validation}
+          ] do
+        params = Map.merge(params, changes)
+        assert {^expected, ids, log} = outcome(fn -> create(repo, params, fixture, []) end)
+        assert ids == %{}
+        refute log =~ params.event_id
+      end
+
+      outside = %{params | check_in_open_at_utc: ~U[2027-01-01 00:00:00.000000Z]}
+
+      assert {@out_of_policy, ^event_only, _} =
+               outcome(fn -> create(repo, outside, fixture, []) end)
+
+      # A failed insert returned no Occurrence.
+      fault!(repo, "id", ctx.seeded.occurrence_id)
+      assert {@unique, ^event_only, _} = outcome(fn -> create(repo, fixture) end)
+
+      # The row was inserted, then rolled back by a failure inside enqueue.
+      id = Ash.UUIDv7.generate()
+      reserve!(ctx, id)
+      fault!(repo, "id", id)
+      assert {@replay, ids, _} = outcome(fn -> create(repo, fixture) end)
+      assert ids == %{event_id: event_id, occurrence_id: id}
+
+      # The same for a deadline between the insert and enqueue, and for a failed commit.
+      fault!(repo, "")
+      late = [{@insert, &outlast_budget/0}]
+      assert {@timeout, ids, _} = outcome(fn -> create(repo, params, fixture, late) end)
+      assert %{event_id: ^event_id, occurrence_id: late_id} = ids
+
+      fault!(repo, "commit")
+      assert {@timeout, ids, _} = outcome(fn -> create(repo, fixture) end)
+      assert %{event_id: ^event_id, occurrence_id: commit_id} = ids
+      assert length(Enum.uniq([ctx.seeded.occurrence_id, id, late_id, commit_id])) == 4
+
+      # Without a commit reply, the reported ID finds the committed row.
+      lost = proxied_repo!(:withhold_commit_reply)
+      assert {@internal, ids, _} = outcome(fn -> create(lost, fixture) end)
+      assert %{event_id: ^event_id, occurrence_id: committed} = ids
+      sql = "SELECT occurrence_id::text FROM occurrences WHERE occurrence_id = '#{committed}'"
+      assert in_org(fixture.org_id, sql).rows == [[committed]]
+    end
+
+    test "a create does not report the IDs of an earlier create in its process", ctx do
+      observe_outcomes()
+      %{fixture: fixture} = ctx
+      missing = %{params(fixture) | event_id: Ash.UUIDv7.generate()}
+      run = fn params -> Events.create_occurrence(params, actor: fixture.actor) end
+
+      for {site, code, expected} <- [{"", "", nil}, {"job", "40P01", @conflict}] do
+        fault!(ctx.repo, site, code)
+
+        {first, second} =
+          on_repo(ctx.repo, fn ->
+            {outcome(fn -> run.(params(fixture)) end), outcome(fn -> run.(missing) end)}
+          end)
+
+        assert {result, %{event_id: event_id, occurrence_id: _}, _} = first
+        assert event_id == fixture.event_id
+        if expected, do: assert(result == expected), else: assert({:ok, _} = result)
+        assert {@not_found, ids, _} = second
+        assert ids == %{}
+      end
+    end
+
     test "T22 no input, SQL or database text escapes", ctx do
       test = self()
 
@@ -672,6 +821,56 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
         end
       end
     end
+  end
+
+  # Reports each create's span metadata and stop event for `outcome/1`.
+  defp observe_outcomes do
+    tracer = Application.get_env(:ash, :tracer)
+    Application.put_env(:ash, :tracer, SpanTracer)
+    on_exit(fn -> restore_tracer(tracer) end)
+    Logger.put_module_level(CreateOccurrence, :debug)
+    on_exit(fn -> Logger.delete_module_level(CreateOccurrence) end)
+
+    handler = make_ref()
+    stop = [:ticketing, :events, :create_occurrence, :stop]
+    :ok = :telemetry.attach(handler, stop, &__MODULE__.forward_stop/4, nil)
+    on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
+  defp restore_tracer(nil), do: Application.delete_env(:ash, :tracer)
+  defp restore_tracer(tracer), do: Application.put_env(:ash, :tracer, tracer)
+
+  def forward_stop(_event, _measurements, metadata, _config) do
+    Enum.each([self() | Process.get(:"$callers", [])], &send(&1, {:stop, metadata}))
+  end
+
+  # Returns the result, the IDs on the create's span and its log. The log must carry the
+  # same IDs, and neither the metric nor a returned failure may carry any.
+  defp outcome(run) do
+    {result, log} = with_log([metadata: :all], run)
+    assert_receive {:span, "EVT-2.create_occurrence", span}
+    assert_receive {:stop, stop}
+    refute_received {:span, _name, _metadata}
+    assert Enum.sort(Map.keys(stop)) == [:error_code, :operation_id]
+    assert log =~ "Occurrence create finished"
+
+    ids = Map.take(span, [:event_id, :occurrence_id])
+    allowed = [:operation_id, :request_id, :trace_id, :error_code, :event_id, :occurrence_id]
+    assert Map.keys(span) -- allowed == []
+
+    for key <- [:event_id, :occurrence_id] do
+      if id = ids[key],
+        do: assert(log =~ "#{key}=#{id}"),
+        else: refute(log =~ "#{key}=")
+    end
+
+    with {:error, reason} <- result do
+      assert Enum.sort(Map.keys(reason)) == [:code, :subcode]
+      assert span.error_code == reason.code
+      for {_key, id} <- ids, do: refute(inspect(reason) =~ id)
+    end
+
+    {result, ids, log}
   end
 
   # Records one database error in a fresh scope, then runs `fun` to a result.
@@ -1051,6 +1250,26 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
                  actor: %{org_id: org_id}
                )
              end)
+  end
+
+  # Commits a job with the generated trigger's arguments for an uncommitted event.
+  defp insert_older_job(fixture, event_id) do
+    key = %{"org_id" => fixture.org_id, "outbox_event_id" => event_id}
+
+    job =
+      Repo.insert!(%Job{
+        args: %{
+          "tenant" => fixture.org_id,
+          "primary_key" => key,
+          "metadata" => %{},
+          "action_arguments" => %{"ticketing_payload" => %{"version" => 1, "args" => key}}
+        },
+        queue: "integrations",
+        worker: inspect(DeliverEventWorker),
+        meta: %{"request_binding" => %{"request_id" => "older-request"}}
+      })
+
+    {job.id, effects(fixture.org_id)}
   end
 
   defp claimable(fixture) do
