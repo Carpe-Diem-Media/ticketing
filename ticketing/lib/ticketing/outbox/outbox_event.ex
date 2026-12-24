@@ -620,11 +620,22 @@ defmodule Ticketing.Outbox.OutboxEvent do
            fn -> claim_head(refs, execution, opts) end,
            Keyword.take(opts, [:tenant])
          ) do
-      {:ok, {:ok, :terminal}} -> :ok
+      {:ok, {:ok, :delivered}} -> :ok
+      {:ok, {:ok, :recovery_required}} -> suppress_execution()
       {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
       {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
       {:error, error} -> delivery_error(error, "ERR_INTERNAL")
     end
+  end
+
+  # This counts the accepted cost of false-positive recovery. It does not show that
+  # the handler would have succeeded. The counter carries no labels.
+  defp suppress_execution do
+    :telemetry.execute(
+      [:ticketing, :outbox, :outbox_scheduled_execution_suppressed_total],
+      %{count: 1},
+      %{}
+    )
   end
 
   defp claim_head(refs, execution, opts) do
@@ -659,9 +670,10 @@ defmodule Ticketing.Outbox.OutboxEvent do
     |> Ash.read_one()
   end
 
-  defp admit_head(%{state: state}, _cursor, _execution, _opts)
-       when state in ["delivered", "recovery_required"],
-       do: {:ok, :terminal}
+  defp admit_head(%{state: "delivered"}, _cursor, _execution, _opts), do: {:ok, :delivered}
+
+  defp admit_head(%{state: "recovery_required"}, _cursor, _execution, _opts),
+    do: {:ok, :recovery_required}
 
   defp admit_head(%{ordering_sequence: sequence}, cursor, _execution, _opts)
        when sequence > cursor.last_delivered_sequence + 1,

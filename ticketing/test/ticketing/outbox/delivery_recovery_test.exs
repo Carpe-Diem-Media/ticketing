@@ -261,6 +261,36 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
       assert {cursor(event), effects(event)} == {0, 0}
     end
 
+    test "each refetch after committed recovery counts one suppressed execution", %{input: input} do
+      {event, job} = enqueue_and_fetch(input)
+      observe([[:ticketing, :outbox, :outbox_scheduled_execution_suppressed_total]])
+      handle(fn -> {:error, {:permanent, "ERR_VALIDATION"}} end)
+      execute(job)
+      assert_received {:dispatched, _, _}
+      recovered = assert_recovery(event, job, "ERR_VALIDATION", "validation", false)
+      # The recovering execution ran its handler, so nothing was suppressed.
+      refute_received {:outbox_scheduled_execution_suppressed_total, _, _}
+
+      for _refetch <- 1..2 do
+        assert %{state: :success} = execute(refetch(job))
+        assert_received {:outbox_scheduled_execution_suppressed_total, measurements, metadata}
+        assert {measurements, metadata} == {%{count: 1}, %{}}
+        refute_received {:outbox_scheduled_execution_suppressed_total, _, _}
+      end
+
+      refute_received {:dispatched, _, _}
+      assert event_state(event) == recovered
+    end
+
+    test "a delivered refetch is not counted as a suppressed execution", %{input: input} do
+      {event, job} = enqueue_and_fetch(input)
+      observe([[:ticketing, :outbox, :outbox_scheduled_execution_suppressed_total]])
+      execute(job, ack: false)
+      assert %{state: :success} = execute(refetch(job))
+      assert %{"state" => "delivered"} = event_state(event)
+      refute_received {:outbox_scheduled_execution_suppressed_total, _, _}
+    end
+
     test "an unknown permanent code keeps the claim and invents no recovery", %{input: input} do
       {event, job} = enqueue_and_fetch(input)
       handle(fn -> {:error, {:permanent, "private-unregistered-code"}} end)

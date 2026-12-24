@@ -520,7 +520,8 @@ defmodule Ticketing.Outbox.GeneratedDeliveryWorkerTest do
       state = event_state(event)
 
       if fault == :returned do
-        assert state["state"] == "claimed"
+        # JIP §15: the unregistered handler commits recovery in this execution.
+        assert state["state"] == "recovery_required"
         assert state["attempt_count"] == 1
         assert state["claim_generation"] == 1
       else

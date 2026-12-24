@@ -10,6 +10,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   alias Ticketing.Outbox.EnqueueFixture
   alias Ticketing.Outbox.OutboxEvent
   alias Ticketing.Outbox.OutboxStreamCursor
+  alias Ticketing.Outbox.SanitizingObanEngine
   alias Ticketing.Platform.TenantContext
   alias Ticketing.Repo
 
@@ -409,24 +410,51 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
       end)
     end)
 
-    {event, job} =
+    {event, job, competitor} =
       Sandbox.unboxed_run(Repo, fn ->
+        context = Map.put(input.context, "source", "/test/outbox/delivery-claim")
+
         assert {:ok, event} =
-                 Outbox.enqueue(input.descriptor, input.context, input.payload,
+                 Outbox.enqueue(input.descriptor, context, input.payload,
                    tenant: input.org,
                    actor: %{org_id: input.org}
                  )
 
-        {event, fetch_delivery(Oban.config(), input.org)}
+        job = fetch_delivery(Oban.config(), input.org)
+
+        # Reset the queue row directly. A snooze would close the first admission.
+        assert {1, _} =
+                 Repo.update_all(from(row in Oban.Job, where: row.id == ^job.id),
+                   set: [state: "available", attempt: job.attempt - 1]
+                 )
+
+        {event, job, fetch_delivery(Oban.config(), input.org)}
       end)
 
-    competitor = put_in(job.meta["execution_token"], Ash.UUIDv7.generate())
+    # Equal timestamps are allowed across node clocks. The timestamp is diagnostic.
+    competitor = %{competitor | attempted_at: job.attempted_at}
+    # The executor sets the same configuration before it runs a job.
+    contestants = Enum.map([job, competitor], &%{&1 | conf: Oban.config()})
+
+    assert [{:ok, original}, {:ok, refetched}] =
+             Enum.map(contestants, &OutboxEvent.claim_execution/1)
+
+    assert Map.delete(original, :token) == Map.delete(refetched, :token)
+    refute original.token == refetched.token
+    refute job.meta.ack_deadline == competitor.meta.ack_deadline
+
+    for contestant <- contestants,
+        do: assert({:ok, _refs} = SanitizingObanEngine.delivery_identity(contestant))
+
     parent = self()
 
     tasks =
-      for execution <- [job, competitor] do
+      for execution <- contestants do
         Task.async(fn ->
           Sandbox.unboxed_run(Repo, fn ->
+            # The rejected result rolls back the effect and retains the claim.
+            Process.put({Handler, :result}, {:snooze, 30})
+            create_effects_table()
             send(parent, {:ready, self()})
 
             receive do
@@ -435,9 +463,12 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
               5_000 -> flunk("claim barrier was not released")
             end
 
-            result =
-              execute(Oban.config(), execution)
+            result = execute(Oban.config(), execution)
 
+            # Only the worker that won this fetch's own admission may continue it.
+            # An unadmitted contestant would also snooze.
+            assert :ok = SanitizingObanEngine.admit_delivery(execution)
+            Repo.query!("DROP TABLE pg_temp.delivery_claim_test_effects")
             {execution.meta["execution_token"], result}
           end)
         end)
@@ -557,11 +588,7 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     config = Application.fetch_env!(:ticketing, Oban)
     start_supervised!({Oban, Keyword.merge(config, peer: false, stager: false)})
 
-    Repo.query!("""
-    CREATE TEMP TABLE delivery_claim_test_effects (
-      org_id uuid NOT NULL, event_id uuid NOT NULL, PRIMARY KEY (org_id, event_id)
-    ) ON COMMIT DROP
-    """)
+    create_effects_table("ON COMMIT DROP")
 
     ctx = Map.put(input.context, "source", "/test/outbox/delivery-claim")
 
@@ -573,6 +600,14 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
 
     conf = Oban.config()
     {event, fetch_delivery(conf, input.org), conf}
+  end
+
+  defp create_effects_table(on_commit \\ "") do
+    Repo.query!("""
+    CREATE TEMP TABLE delivery_claim_test_effects (
+      org_id uuid NOT NULL, event_id uuid NOT NULL, PRIMARY KEY (org_id, event_id)
+    ) #{on_commit}
+    """)
   end
 
   defp fetch_delivery(conf, org) do
