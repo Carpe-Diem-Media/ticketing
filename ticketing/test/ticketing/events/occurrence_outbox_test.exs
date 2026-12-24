@@ -48,6 +48,7 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
   @insert ~r/INSERT INTO "occurrences"/
   @policy_read ~r/FROM "occurrence_admission_policies"/
   @event_lock ~r/FROM "events".*FOR UPDATE/s
+  @cursor_write ~r/INSERT INTO "outbox_stream_cursors"/
   # The signed binding is the last write of an enqueue.
   @last_enqueue_write ~r/UPDATE .*oban_jobs/s
 
@@ -380,6 +381,33 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
       assert {:enqueue, nil} = failed.producer
       release(peer)
       assert_unchanged(ctx)
+    end
+
+    test "a real statement timeout during an enqueue write is internal", ctx do
+      # Shorter than the transaction timeout, so only the statement timer can fire.
+      repo = start_repo!(statement_timeout: "300")
+      assert setting(repo, "statement_timeout") == "300ms"
+
+      peer = hold(ctx.fixture, "SELECT 1 FROM outbox_stream_cursors FOR UPDATE")
+      assert create(repo, ctx.fixture) == @internal
+      assert_enqueue_canceled()
+      release(peer)
+      assert_unchanged_elsewhere(ctx, repo)
+    end
+
+    test "a real external cancellation during an enqueue write is internal", ctx do
+      # Without a statement timeout, only the cancel request can cancel the write.
+      assert setting(ctx.repo, "statement_timeout") == "0"
+
+      peer = hold(ctx.fixture, "SELECT 1 FROM outbox_stream_cursors FOR UPDATE")
+      backend = backend(ctx.repo)
+      producer = start_create(ctx.repo, params(ctx.fixture), ctx.fixture, [])
+      await_blocked(backend)
+      cancel_cursor_write!(backend)
+      assert Task.await(producer) == @internal
+      assert_enqueue_canceled()
+      release(peer)
+      assert_unchanged_elsewhere(ctx, ctx.repo)
     end
 
     test "T18 an active dedupe reservation is a replay conflict", ctx do
@@ -967,6 +995,25 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
     failed
   end
 
+  # PostgreSQL canceled the cursor write inside enqueue, and nothing was committed.
+  defp assert_enqueue_canceled do
+    queries = queries()
+    assert [failed] = Enum.filter(queries, &(&1.error != nil))
+    assert %{error: :query_canceled, producer: {:enqueue, nil}} = failed
+    assert failed.sql =~ @cursor_write
+    assert Enum.any?(queries, &(&1.sql =~ @insert and &1.error == nil))
+    refute Enum.any?(queries, &(&1.sql == "commit"))
+
+    assert %{sql: "rollback", producer: {:enqueue, nil}, enqueue: {_, :other}} =
+             List.last(queries)
+  end
+
+  defp assert_unchanged_elsewhere(ctx, repo) do
+    %{rows: [[observer]]} = Repo.query!("SELECT pg_backend_pid()")
+    assert observer != backend(repo)
+    assert_unchanged(ctx)
+  end
+
   defp assert_unchanged(ctx), do: assert(effects(ctx.fixture.org_id) == ctx.before)
 
   defp start_repo!(parameters \\ [], options \\ []) do
@@ -987,6 +1034,10 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
 
   defp backend(repo) do
     on_repo(repo, fn -> Repo.query!("SELECT pg_backend_pid()").rows |> hd() |> hd() end)
+  end
+
+  defp setting(repo, name) do
+    on_repo(repo, fn -> Repo.query!("SHOW #{name}").rows |> hd() |> hd() end)
   end
 
   defp separately(fun) do
@@ -1055,6 +1106,18 @@ defmodule Ticketing.Events.OccurrenceOutboxTest do
     query = "SELECT cardinality(pg_blocking_pids($1)) > 0, pg_sleep(0.01)"
     %{rows: [[blocked?, _]]} = Repo.query!(query, [backend])
     unless blocked?, do: await_blocked(backend, attempts - 1)
+  end
+
+  # Cancels only while that backend, in this database and role, waits on the cursor write.
+  defp cancel_cursor_write!(backend) do
+    query = """
+    SELECT pg_cancel_backend(pid) FROM pg_stat_activity
+    WHERE pid = $1 AND datname = current_database() AND usename = current_user
+      AND state = 'active' AND wait_event_type = 'Lock'
+      AND query LIKE 'INSERT INTO "outbox_stream_cursors"%'
+    """
+
+    assert %{rows: [[true]]} = Repo.query!(query, [backend])
   end
 
   # Relays one connection and interferes with its transaction control messages.
