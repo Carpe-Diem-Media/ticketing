@@ -106,6 +106,33 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
     def set_metadata(_, _), do: :ok
   end
 
+  defmodule LossyRepo do
+    @moduledoc false
+    # Commits every write through the real repository, then loses the reply of the first
+    # acknowledgement write. Only acknowledgement updates return no selected rows.
+    alias Ticketing.Repo
+
+    for {name, arity} <- Repo.__info__(:functions), {name, arity} != {:update_all, 3} do
+      arguments = Macro.generate_arguments(arity, __MODULE__)
+      defdelegate unquote(name)(unquote_splicing(arguments)), to: Repo
+    end
+
+    def update_all(query, updates, opts) do
+      result = Repo.update_all(query, updates, opts)
+      if match?({1, nil}, result), do: lose_first_reply()
+      result
+    end
+
+    defp lose_first_reply do
+      %{owner: owner, lost: lost} = Application.fetch_env!(:ticketing, __MODULE__)
+
+      if :atomics.compare_exchange(lost, 1, 0, 1) == :ok do
+        send(owner, {:reply_lost, self()})
+        receive do: (:continue -> raise(DBConnection.ConnectionError, "fixture reply loss"))
+      end
+    end
+  end
+
   setup_all do
     role = Repo.config()[:username]
 
@@ -139,6 +166,7 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
     on_exit(fn ->
       Application.put_env(:ticketing, SanitizingObanEngine, capabilities)
       Application.delete_env(:ticketing, Handler)
+      Application.delete_env(:ticketing, LossyRepo)
       Sandbox.mode(Repo, :auto)
       cleanup(input.org)
       Sandbox.mode(Repo, :manual)
@@ -194,6 +222,22 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
       assert retry.attempt == 2
       assert %{state: :success} = execute(retry)
       assert %{"state" => "delivered", "claim_generation" => 2} = event_state(event)
+      assert {cursor(event), effects(event)} == {1, 1}
+    end
+
+    test "a permitted retry keeps the one matching effect that already exists", %{input: input} do
+      {event, job} = enqueue_and_fetch(input)
+      handle(fn -> {:error, :retryable} end)
+      assert %{state: :failure} = execute(job)
+      assert %{"state" => "pending"} = event_state(event)
+      assert effects(event) == 0
+      seed_effect(event)
+
+      handle(fn -> :ok end)
+      retry = refetch(job)
+      assert {retry.id, retry.attempt} == {job.id, 2}
+      assert %{state: :success} = execute(retry)
+      assert %{"state" => "delivered"} = event_state(event)
       assert {cursor(event), effects(event)} == {1, 1}
     end
 
@@ -461,6 +505,93 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
       end
     end
 
+    for attempt <- [1, 7] do
+      test "a stop before perform on attempt #{attempt} cancels without governed work", %{
+        input: input
+      } do
+        {event, inserted} = enqueue(input)
+        set_attempt(inserted, unquote(attempt))
+        before = event_state(event)
+        assert configured_reader() == (&OutboxEvent.read_evidence/2)
+        halt_worker(:before_perform)
+        observe_ack()
+        start_oban(queues: [integrations: 1])
+        assert_receive {:halted, worker, execution}, 3_000
+        assert admission(execution) == 0
+
+        producer_stop(inserted)
+        assert_receive {:ack, detached, :cancel, :applied}, 5_000
+        refute detached == worker
+        # The acknowledgement closed this fetch before any governed entry.
+        assert admission(execution) < 0
+        :ok = stop_supervised(Oban)
+
+        assert %{state: "cancelled", attempt: unquote(attempt), errors: [error]} =
+                 job = stored(inserted)
+
+        assert token(job) == token(execution)
+        assert_error(error, event, "ERR_UNAVAILABLE", "unavailable", true)
+        assert event_state(event) == before
+        assert {cursor(event), effects(event)} == {0, 0}
+        refute_received {:dispatched, _, _}
+        refute_received {:ack, _, _, _}
+      end
+    end
+
+    # {claim history, point at which the producer stops the entered worker}
+    for {history, point} <- [
+          {:never_claimed, :before_claim},
+          {:live_lease, :before_claim},
+          {:released, :before_claim},
+          {:aborted_claim, :in_handler}
+        ] do
+      test "a shutdown with a lost cancellation reply is confirmed once for #{history}", %{
+        input: input
+      } do
+        {event, inserted} = enqueue(input)
+
+        if unquote(history) != :aborted_claim,
+          do: seed(event, %{inserted | attempt: 1}, unquote(history), Ash.UUIDv7.generate())
+
+        halt_worker(unquote(point))
+        handle(&__MODULE__.halt/0)
+        observe_ack()
+        lose_ack_reply()
+        start_oban(queues: [integrations: 1], repo: LossyRepo)
+        assert_receive {:halted, worker, execution}, 3_000
+        assert admission(execution) > 0
+        before = event_state(event)
+
+        if unquote(history) == :aborted_claim do
+          assert %{"state" => "claimed", "claim_execution_token" => claim} = before
+          assert claim == token(execution)
+          assert_received {:dispatched, ^worker, _}
+        else
+          refute before["claim_execution_token"] == token(execution)
+        end
+
+        producer_stop(inserted)
+        assert_receive {:reply_lost, writer}, 5_000
+        # Another connection sees the committed cancellation before its reply is lost.
+        assert %{state: "cancelled", errors: [error]} = committed = stored(inserted)
+        assert %DateTime{} = committed.cancelled_at
+        assert token(committed) == token(execution)
+        refute_received {:ack, _, _, _}
+
+        send(writer, :continue)
+        assert_receive {:ack, detached, :cancel, :applied}, 5_000
+        refute detached == worker
+        :ok = stop_supervised(Oban)
+
+        assert stored(inserted) == committed
+        assert_error(error, event, "ERR_UNAVAILABLE", "unavailable", true)
+        assert event_state(event) == before
+        assert {cursor(event), effects(event)} == {0, 0}
+        refute_received {:dispatched, _, _}
+        refute_received {:ack, _, _, _}
+      end
+    end
+
     test "a lost cancellation reply keeps one record and its first cancel time", %{input: input} do
       {_event, job} = enqueue_and_fetch(input)
       in_process(fn -> execute(job, ack: false) end)
@@ -488,6 +619,70 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
       Repo.delete!(before)
       in_process(fn -> Engine.discard_job(job.conf, failed(current)) end)
       assert_received {:ack, _, :discard, :unconfirmed}
+    end
+  end
+
+  describe "uncertain acknowledgement of a committed permanent recovery" do
+    for route <- [:executor, :detached] do
+      test "#{route} retries a failed discard write into one stored discard", %{input: input} do
+        run = commit_recovery(input)
+        attempts = fail_discard(input.org, :once)
+        resume(run, unquote(route))
+        assert_ack(run, unquote(route), :applied, 5_000)
+
+        assert discard_attempts(attempts) == 2
+        assert_one_discard(run, stored(run.job))
+      end
+
+      test "#{route} confirms a committed discard whose reply was lost", %{input: input} do
+        lose_ack_reply()
+        run = commit_recovery(input, repo: LossyRepo)
+        resume(run, unquote(route))
+        assert_receive {:reply_lost, writer}, 5_000
+        assert %{state: "discarded"} = committed = stored(run.job)
+        refute_received {:ack, _, _, _}
+        send(writer, :continue)
+        assert_ack(run, unquote(route), :applied, 5_000)
+
+        assert stored(run.job) == committed
+        assert_one_discard(run, committed)
+      end
+
+      @tag timeout: 90_000
+      test "#{route} leaves a sustained discard failure unconfirmed at the bound", %{
+        input: input
+      } do
+        run = commit_recovery(input)
+        attempts = fail_discard(input.org, :sustained)
+        started = System.monotonic_time(:millisecond)
+        resume(run, unquote(route))
+        assert_ack(run, unquote(route), :unconfirmed, 32_000)
+
+        assert_shared_bound(run, started)
+        # Each retry follows a 100 ms pause inside one 30-second budget.
+        assert discard_attempts(attempts) in 2..300
+        assert_unconfirmed(run)
+      end
+
+      @tag timeout: 90_000
+      test "#{route} leaves unavailable classification unconfirmed at the bound", %{
+        input: input
+      } do
+        run = commit_recovery(input)
+        attempts = fail_discard(input.org, :sustained)
+        # The configured reader cannot lock the committed rows, so it verifies nothing.
+        holder = hold_stream(run.event)
+        started = System.monotonic_time(:millisecond)
+        resume(run, unquote(route))
+        assert_ack(run, unquote(route), :unconfirmed, 32_000)
+
+        assert_shared_bound(run, started)
+        assert discard_attempts(attempts) == 0
+        monitor = Process.monitor(holder)
+        send(holder, {:commit, fn -> :ok end})
+        assert_receive {:DOWN, ^monitor, _, _, :normal}, 2_000
+        assert_unconfirmed(run)
+      end
     end
   end
 
@@ -903,6 +1098,158 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
     {event, job}
   end
 
+  # Uncertain acknowledgement
+
+  # Runs the generated worker from the real queue and parks it after its recovery commits.
+  defp commit_recovery(input, opts \\ []) do
+    {event, inserted} = enqueue(input)
+    owner = self()
+
+    handle(fn ->
+      after_commit("recovery_required", fn ->
+        send(owner, {:recovered, self()})
+        receive do: (:acknowledge -> :ok)
+      end)
+
+      {:error, {:permanent, "ERR_VALIDATION"}}
+    end)
+
+    assert configured_reader() == (&OutboxEvent.read_evidence/2)
+    observe_ack()
+    halt_worker(:never)
+    start_oban([queues: [integrations: 1]] ++ opts)
+    assert_receive {:started, worker, execution}, 3_000
+    assert_receive {:dispatched, ^worker, _}, 3_000
+    assert_receive {:recovered, ^worker}, 3_000
+
+    assert %{state: "executing", errors: [], attempt: 1} = job = stored(inserted)
+    recovered = assert_recovery(event, job, "ERR_VALIDATION", "validation", false)
+    %{event: event, job: job, worker: worker, execution: execution, recovered: recovered}
+  end
+
+  defp resume(run, :executor), do: send(run.worker, :acknowledge)
+  defp resume(run, :detached), do: Process.exit(run.worker, :kill)
+
+  # Exactly one acknowledgement ends the run, and nothing dispatches again.
+  defp assert_ack(run, route, outcome, timeout) do
+    assert_receive {:ack, acknowledger, :retry, ^outcome}, timeout
+    assert acknowledger == run.worker == (route == :executor)
+    refute_receive {:dispatched, _, _}, 100
+    :ok = stop_supervised(Oban)
+    refute_received {:ack, _, _, _}
+    refute_received {:dispatched, _, _}
+  end
+
+  defp assert_one_discard(run, job) do
+    assert %{state: "discarded", attempt: 1, max_attempts: 7, errors: [error]} = job
+    assert_error(error, run.event, "ERR_VALIDATION", "validation", false)
+    assert_same_execution(run, job)
+  end
+
+  defp assert_unconfirmed(run) do
+    job = stored(run.job)
+    # No partial error, fallback state or delivery retry was stored.
+    assert job == run.job
+    assert_same_execution(run, job)
+  end
+
+  defp assert_same_execution(run, job) do
+    assert token(job) == token(run.execution)
+    assert assert_recovery(run.event, job, "ERR_VALIDATION", "validation", false) == run.recovered
+    assert {cursor(run.event), effects(run.event)} == {0, 0}
+  end
+
+  defp assert_shared_bound(run, started) do
+    deadline = :atomics.get(run.execution.meta.ack_deadline, 1)
+    assert (deadline - started) in 30_000..31_000
+    assert (System.monotonic_time(:millisecond) - deadline) in 0..1_500
+  end
+
+  defp configured_reader,
+    do: Application.fetch_env!(:ticketing, SanitizingObanEngine)[Oban].read_evidence
+
+  defp lose_ack_reply do
+    Application.put_env(:ticketing, LossyRepo, %{owner: self(), lost: :atomics.new(1, [])})
+  end
+
+  # Zero is open, a positive value is the admitted worker and a negative one its closer.
+  defp admission(job), do: :atomics.get(job.meta.ack_deadline, 2)
+
+  # The producer itself terminates the task, which then exits with :shutdown.
+  defp producer_stop(job),
+    do: :ok = Oban.Notifier.notify(Oban, :signal, %{action: "pkill", job_id: job.id})
+
+  # Reports each started execution and halts it at the given point.
+  defp halt_worker(point) do
+    id = {__MODULE__, make_ref()}
+    started = [:oban, :job, :start]
+    events = [started, [:ticketing, :repo, :query]]
+    :ok = :telemetry.attach_many(id, events, &__MODULE__.reach/4, {self(), point})
+    on_exit(fn -> :telemetry.detach(id) end)
+  end
+
+  def reach([:oban, :job, :start], _, %{job: job}, {owner, point}) do
+    send(owner, {:started, self(), job})
+    Process.put({__MODULE__, :halt}, {owner, job})
+    if point == :before_perform, do: halt()
+  end
+
+  # The first governed read follows admission and precedes the claim.
+  def reach([_, :repo, :query], _, %{query: query}, {_owner, :before_claim}) do
+    if Process.get({__MODULE__, :halt}) && query =~ ~s("outbox_events"), do: halt()
+  end
+
+  def reach(_, _, _, _), do: :ok
+
+  def halt do
+    {owner, job} = Process.get({__MODULE__, :halt})
+    send(owner, {:halted, self(), job})
+    Process.sleep(:infinity)
+  end
+
+  # Fails the discard before commit. The sequence counts writes that rolled back.
+  defp fail_discard(org, mode) do
+    name = "discard_fault_" <> String.replace(org, "-", "")
+
+    on_exit(fn ->
+      owner_ddl([
+        "DROP TRIGGER IF EXISTS #{name} ON oban_jobs",
+        "DROP FUNCTION IF EXISTS #{name}()",
+        "DROP SEQUENCE IF EXISTS #{name}_attempts"
+      ])
+    end)
+
+    owner_ddl([
+      "CREATE SEQUENCE #{name}_attempts",
+      ~s(GRANT USAGE, SELECT ON SEQUENCE #{name}_attempts TO "#{Repo.config()[:username]}"),
+      """
+      CREATE FUNCTION #{name}() RETURNS trigger LANGUAGE plpgsql AS $$
+      DECLARE
+        attempt bigint := nextval('#{name}_attempts');
+      BEGIN
+        IF attempt = 1 OR '#{mode}' = 'sustained' THEN
+          RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'private-conflict-marker';
+        END IF;
+        RETURN NEW;
+      END $$
+      """,
+      """
+      CREATE TRIGGER #{name} AFTER UPDATE OF state ON oban_jobs
+      FOR EACH ROW WHEN (NEW.args->>'tenant' = '#{org}' AND NEW.state = 'discarded')
+      EXECUTE FUNCTION #{name}()
+      """
+    ])
+
+    name <> "_attempts"
+  end
+
+  defp discard_attempts(sequence) do
+    %{rows: [[count]]} =
+      Repo.query!("SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM #{sequence}")
+
+    count
+  end
+
   defp abnormal_end(:effect, reason), do: fn -> Process.exit(self(), reason) end
 
   defp abnormal_end(point, reason) do
@@ -914,7 +1261,7 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
       end
 
     fn ->
-      end_after_commit(state, reason)
+      after_commit(state, fn -> Process.exit(self(), reason) end)
       result
     end
   end
@@ -935,20 +1282,20 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
 
   def run_after_rollback(_, _, _, _), do: :ok
 
-  # Ends this worker once the commit that follows the given transition returns.
-  defp end_after_commit(state, reason) do
+  # Runs once in this worker when the commit that follows the given transition returns.
+  defp after_commit(state, run) do
     id = {__MODULE__, make_ref()}
 
     :ok =
       :telemetry.attach(
         id,
         [:ticketing, :repo, :query],
-        &__MODULE__.end_worker/4,
-        {self(), id, state, reason}
+        &__MODULE__.run_after_commit/4,
+        {self(), id, state, run}
       )
   end
 
-  def end_worker(_, _, %{query: query} = metadata, {worker, id, state, reason})
+  def run_after_commit(_, _, %{query: query} = metadata, {worker, id, state, run})
       when worker == self() do
     cond do
       String.starts_with?(query, ~s(UPDATE "outbox_events")) and
@@ -957,14 +1304,14 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
 
       query == "commit" and Process.get(:transitioned) ->
         :telemetry.detach(id)
-        Process.exit(self(), reason)
+        run.()
 
       true ->
         :ok
     end
   end
 
-  def end_worker(_, _, _, _), do: :ok
+  def run_after_commit(_, _, _, _), do: :ok
 
   defp transition?(query, params, state), do: query =~ "'#{state}'" or state in params
 
@@ -1014,6 +1361,15 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
     end)
   end
 
+  defp seed_effect(event) do
+    in_org(event.org_id, fn ->
+      Repo.query!(
+        "INSERT INTO delivery_recovery_test_effects (org_id, event_id) VALUES ($1, $2)",
+        Enum.map([event.org_id, event.outbox_event_id], &Ecto.UUID.dump!/1)
+      )
+    end)
+  end
+
   defp recover_fixture(event, source, retryable) do
     custody = %{
       "version" => 1,
@@ -1049,7 +1405,7 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
 
     holder =
       spawn_link(fn ->
-        in_org(event.org_id, fn ->
+        hold = fn ->
           Repo.query!("SELECT 1 FROM outbox_stream_cursors FOR UPDATE")
           Repo.query!("SELECT 1 FROM outbox_events FOR UPDATE")
           send(owner, :stream_held)
@@ -1057,7 +1413,10 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
           receive do
             {:commit, finish} -> finish.()
           end
-        end)
+        end
+
+        # The hold can outlast the default 15-second checkout.
+        in_org(event.org_id, hold, timeout: :infinity)
       end)
 
     assert_receive :stream_held, 2_000
@@ -1273,12 +1632,15 @@ defmodule Ticketing.Outbox.DeliveryRecoveryTest do
              """)
   end
 
-  defp in_org(org, fun) do
+  defp in_org(org, fun, opts \\ []) do
     assert {:ok, result} =
-             Repo.transaction(fn ->
-               TenantContext.put_current_org!(org)
-               fun.()
-             end)
+             Repo.transaction(
+               fn ->
+                 TenantContext.put_current_org!(org)
+                 fun.()
+               end,
+               opts
+             )
 
     result
   end
