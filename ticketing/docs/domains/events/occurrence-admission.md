@@ -22,7 +22,7 @@ The [02B handoff](../../handoffs/JIP-T0-02B.md) records the PRs, CI runs and rem
 Both accept a human `org_owner` or `org_admin` with active scope `org`. Each call repeats the full proof inside its own transaction, in this order:
 
 1. An active Membership in the requested organization. Failure returns `ERR_NOT_FOUND`, so a caller cannot learn that another organization exists.
-2. The User, then the Session. Failure returns `ERR_UNAUTHENTICATED / IAM_SESSION_EXPIRED`. The Session check uses PostgreSQL `clock_timestamp()`, so a Session that expires while the transaction waits is rejected.
+2. The User, then the Session. Failure returns `ERR_UNAUTHENTICATED / IAM_SESSION_EXPIRED`. The Session read compares expiry with PostgreSQL UTC `clock_timestamp()`. It rejects a Session that expired between transaction start and that check. The action does not check expiry again after waiting for the Event lock.
 3. The active role assignment and the capability. Failure returns `ERR_FORBIDDEN`.
 
 A call without an authenticated actor returns `ERR_UNAUTHENTICATED` before any read.
@@ -126,7 +126,7 @@ The tests use committed transactions, separate PostgreSQL connections and the co
 | --- | --- |
 | Policy values, replacement, concurrent sets, denials, RLS and rollback | [`occurrence_admission_policy_test.exs`](../../../test/ticketing/events/occurrence_admission_policy_test.exs) |
 | Root creation, field sources, window equality and repeats | [`occurrence_test.exs`](../../../test/ticketing/events/occurrence_test.exs), "creation", "admission window" and "input" |
-| Hidden Events, denied identities, Session expiry during a wait and direct action calls | `occurrence_test.exs`, "concealment and authorization" |
+| Hidden Events, denied identities, Session expiry before the liveness read and direct action calls | `occurrence_test.exs`, "concealment and authorization" |
 | Forced RLS, composite foreign key and row checks | `occurrence_test.exs`, "database enforcement" |
 | Two contenders at 1,999 Occurrences, one commit and one `ERR_PRECONDITION` | `occurrence_test.exs`, "the per-Event limit" |
 | Five effects invisible before commit and exact after it | `occurrence_outbox_test.exs`, "a committed create" |

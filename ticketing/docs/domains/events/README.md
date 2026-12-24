@@ -46,7 +46,7 @@ OrgMembership proof
 
 The Membership probe is first. The candidate organization is therefore only a selector until matching active/non-revoked Membership evidence is loaded.
 
-The subsequent reads require the persisted User, Session and RoleAssignment state to match the trusted actor and selected organization/role. Session liveness uses PostgreSQL UTC `clock_timestamp()` in the Identity read, so an expired Session cannot reach the insert.
+The subsequent reads require the persisted User, Session and RoleAssignment state to match the trusted actor and selected organization and role. The Identity read rejects a Session unless its expiry is strictly later than PostgreSQL UTC `clock_timestamp()` at that check.
 
 `Ticketing.Identity.Authorization.authorize_event_create` validates the persisted evidence and current human actor for the selected organization scope and role. The current accepted organizer roles are `org_owner` and `org_admin`; platform/support or fabricated role/persona state does not satisfy the merged path.
 
