@@ -89,7 +89,8 @@ Plane tracks the local DEV database incident separately. This handoff makes no c
 - Handler mapping and queue activation require full T0-02A closeout, including TICK-93 and TICK-79. Production use of the producer also requires an authorized handler mapping.
 - Shared platform documentation for the outbox waits for T0-02A closeout.
 - The 1,500 ms timer does not cover PostgreSQL's commit flush, so a slow flush can hold the Event lock beyond 2,000 ms.
-- Production logs at `info`, but the create logs the IDs needed to investigate an uncertain commit at `debug`. Its trace span carries them only if an Ash tracer is configured.
+- Callers must not retry an unkeyed `create_occurrence` after an uncertain commit. A retry can duplicate the Occurrence and its event.
+- Production logs at `info`. The action attaches verified IDs as debug metadata, but the default formatter prints only `request_id` from that metadata. Printing the IDs requires both debug logging and a formatter or handler that emits `event_id` and `occurrence_id`. The span requires a configured Ash tracer. Neither ID proves the transaction committed.
 - A business REST create needs the replay protection that JIP §26 defers.
 
 Before any operational rollback, disable new producer entry. Preserve committed Occurrences, outbox rows and pending jobs. A schema downgrade that removes live data needs a separate owner decision.

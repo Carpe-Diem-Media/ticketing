@@ -106,7 +106,9 @@ Any failure before commit rolls back all five. An existing cursor returns to its
 
 PostgreSQL reports `57014` for both a statement timeout and an external cancellation. That code does not prove a timeout, so the create returns `ERR_INTERNAL` for both, as the TICK-123 supplement requires.
 
-`ERR_INTERNAL` does not say whether the commit happened. If the commit reply is lost, all five effects can exist. A caller that retries can create a second Occurrence. The final debug log and trace span carry the Event and Occurrence IDs that the create had verified, which can be used to look up the row. Production logs at `info`, so it does not write that log line, and the span needs a configured Ash tracer. An ID there does not mean the row exists, because the transaction may have rolled back. Public errors and metrics omit the IDs.
+**Callers must not retry an unkeyed `create_occurrence` after an uncertain commit.** A lost commit reply can return `ERR_INTERNAL` even when all five effects committed. Retrying can create a second Occurrence and a second event.
+
+The action attaches verified Event and Occurrence IDs to the final debug message as Logger metadata and to the span if an Ash tracer is configured. Production logs at `info`, and the default formatter prints only `request_id` from the metadata. Printing both IDs requires debug logging and a formatter or handler that emits `event_id` and `occurrence_id`. The IDs can help locate a row, but they do not prove the transaction committed. Public errors and metrics omit them.
 
 ## Tenant isolation and database enforcement
 
