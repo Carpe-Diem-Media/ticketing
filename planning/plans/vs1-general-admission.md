@@ -9,9 +9,9 @@ Planning backlog at SEC-07 main 0df690c4e1126bc83bcedf6674b9b564348d516d. CANON-
 | Plane | Requires | Evidence for completion |
 |---|---|---|
 | TICK-78 | TICK-77, TICK-104 and TICK-117 | Exercise the generated worker, shutdown before entry, interrupted execution, stale ownership, rollback, final-error callbacks and lost acknowledgements. Prove at most one effect and no acknowledgement on uncertainty. |
-| TICK-93 | TICK-78 and TICK-89 | Reconcile overdue jobs under tenant isolation and prove safe contention with live workers. |
+| TICK-93 | TICK-78, TICK-89 and TICK-98 | Reconcile overdue jobs under tenant isolation and prove safe contention with live workers. |
 | TICK-79 | TICK-78 and TICK-93 | Qualify rollout, regression and previous-job compatibility. Complete the 02A handoff. |
-| TICK-98 | TICK-76 and TICK-93 | Preserve classified enqueue failures through transaction rollback. |
+| TICK-98 | TICK-76 and the approved TICK-98 order amendment | Preserve classified enqueue failures through transaction rollback. |
 | TICK-100 | TICK-98, TICK-99, TICK-96 and TICK-76 | Create a same-organization root Occurrence with an explicit permitted admission window. Prove atomic enqueue, repeat semantics and rollback. |
 | TICK-101 | Integrated 02B children | Verify merged code and CI, document the domain and close the increment. |
 
