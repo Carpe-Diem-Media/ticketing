@@ -2,29 +2,33 @@
 
 > Nature and status: Derived implementation documentation. This dossier describes the merged `Ticketing.Events` implementation and does not define product semantics.
 >
-> Last verified main SHA: `25a6a0956d7bb81214e348c7511132f5297d0fc5`
+> Last verified main SHA: `30af968ec2c379267b6fe8794fb2ebf2cb3f294c`
 >
-> Governing JIP: JIP-T0-01 v0.1.6 / Plane TICK-26.
+> Governing JIPs: JIP-T0-01 v0.1.6 (Plane TICK-26) for Event creation, and [JIP-T0-02B v0.1.1](../../../../planning/jips/JIP-T0-02B_v0.1.1.md) (Plane TICK-97) for the admission policy and Occurrence creation.
 >
-> Merged implementation PRs: [#45](https://github.com/JCSchoeman96/ticketing/pull/45) and [#55](https://github.com/JCSchoeman96/ticketing/pull/55). PR #55 adds verification evidence only.
+> Merged implementation PRs: [#45](https://github.com/Carpe-Diem-Media/ticketing/pull/45) and [#55](https://github.com/Carpe-Diem-Media/ticketing/pull/55) for T0-01, where #55 adds verification evidence only. [#91](https://github.com/Carpe-Diem-Media/ticketing/pull/91) and [#104](https://github.com/Carpe-Diem-Media/ticketing/pull/104) for T0-02B.
 
 ## Ownership and current boundary
 
-`Ticketing.Events` owns the merged Event resource and the current organizer-to-draft-Event creation effect.
+`Ticketing.Events` owns three tenant-scoped PostgreSQL resources. Callers use the domain functions below. The resource actions behind the two Occurrence functions are private.
 
-The domain currently contains one resource:
+| Resource | Owns | Domain entry point | Resource actions |
+| --- | --- | --- | --- |
+| `Ticketing.Events.Event` | Draft Event state | `create_event/2` | `create_event`, private `read_for_occurrence_create` |
+| `Ticketing.Events.OccurrenceAdmissionPolicy` | One pair of check-in limits per organization | `set_occurrence_admission_policy/2` | private `set_occurrence_admission_policy`, private `read_for_occurrence_create` |
+| `Ticketing.Events.Occurrence` | Scheduled root Occurrences | `create_occurrence/2` | private `create`, private `read_for_occurrence_create` |
 
-- `Ticketing.Events.Event` — tenant-scoped PostgreSQL-backed Event state.
+Identity owns the organizer proof and capabilities. `Ticketing.Outbox` owns the event, dedupe, cursor and job writes that `create_occurrence/2` requests inside its transaction.
 
-The current merged slice creates one draft Event. It does not implement Event publication, occurrence creation, sales, pricing, inventory, orders, payments, tickets, ledger behavior, outbox delivery, or background jobs.
+[Occurrence admission policy and creation](occurrence-admission.md) covers the last two resources. The rest of this page describes Event creation unless it says otherwise. The [T0-02B handoff](../../handoffs/JIP-T0-02B.md) records the merged evidence.
 
-## Production create interface
+## Event create interface
 
 The domain exposes `Ticketing.Events.create_event/2` as the current production entry point for Event creation.
 
 The caller supplies the Event-create attributes plus candidate `org_id` and a trusted actor through options. The domain starts one tenant-scoped `Ash.transact/3` and invokes the resource's sole create action, `create_event`, with authorization enabled.
 
-There is no second Event persistence action. In particular, the vulnerable candidate's private `persist_draft` action and persona-bypass policy were removed before merge. No equivalent alternate write capability exists in the merged Event resource.
+There is no second action that writes an Event. In particular, the vulnerable candidate's private `persist_draft` action and persona-bypass policy were removed before merge. No equivalent alternate write capability exists in the merged Event resource.
 
 ## Organizer proof and authorization order
 
@@ -42,7 +46,7 @@ OrgMembership proof
 
 The Membership probe is first. The candidate organization is therefore only a selector until matching active/non-revoked Membership evidence is loaded.
 
-The subsequent reads require the persisted User, Session and RoleAssignment state to match the trusted actor and selected organization/role. Session liveness uses PostgreSQL UTC `now()` in the Identity read, so an expired Session cannot reach the insert.
+The subsequent reads require the persisted User, Session and RoleAssignment state to match the trusted actor and selected organization/role. Session liveness uses PostgreSQL UTC `clock_timestamp()` in the Identity read, so an expired Session cannot reach the insert.
 
 `Ticketing.Identity.Authorization.authorize_event_create` validates the persisted evidence and current human actor for the selected organization scope and role. The current accepted organizer roles are `org_owner` and `org_admin`; platform/support or fabricated role/persona state does not satisfy the merged path.
 
@@ -50,11 +54,13 @@ The IAM action returns only boolean success to the current orchestration. Events
 
 ## Event action boundary
 
-`Ticketing.Events.Event` defines one create action:
+`Ticketing.Events.Event` defines one write action:
 
 - `create_event` — transactional, authorized, and restricted to the approved writable draft attributes.
 
-The action accepts these caller-writable Event fields:
+The private read action `read_for_occurrence_create` finds and locks the Event for an Occurrence create. It does not change the Event.
+
+The `create_event` action accepts these caller-writable Event fields:
 
 - `slug`;
 - `visibility`;
@@ -109,13 +115,15 @@ The database also enforces tenant-scoped unique indexes for:
 (org_id, slug)
 ```
 
-Those database constraints are authoritative for duplicate/concurrent uniqueness races. The implementation does not treat an application-side preflight as race-proof uniqueness authority.
+The `occurrences` table references `(org_id, event_id)` without a cascade, so PostgreSQL rejects deletion of an Event that has Occurrences.
+
+Those uniqueness constraints are authoritative for duplicate/concurrent uniqueness races. The implementation does not treat an application-side preflight as race-proof uniqueness authority.
 
 ## Tenant isolation and RLS
 
 `Event` uses Ash attribute multitenancy on `org_id` and persists through `Ticketing.Repo` under the existing owner/runtime split.
 
-The `events` table has PostgreSQL `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`. Its `tenant_context_isolation` policy requires row `org_id` to equal transaction-local `app.current_org_id` for both `USING` and `WITH CHECK`.
+The `events` table has PostgreSQL `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`. Its `tenant_context_isolation` policy requires row `org_id` to equal transaction-local `app.current_org_id` for both `USING` and `WITH CHECK`. The two Occurrence tables have the same policy.
 
 `Ticketing.Events.create_event/2` starts the tenant transaction with candidate `org_id`. The same transaction-local tenant UUID is retained through Membership proof, post-proof organizer evidence, IAM authorization and the Event insert. The merged flow does not perform a second tenant-context transition.
 
@@ -123,11 +131,11 @@ See [Tenancy and authorization](../../platform/tenancy-and-authorization.md) for
 
 ## Transactions, rollback and side effects
 
-The production create path is wrapped by one outer `Ash.transact/3`. The persisted organizer reads, IAM authorization and Event insert therefore participate in the same governed transaction/backend path verified by TICK-26 tests.
+The Event create path is wrapped by one outer `Ash.transact/3`. The persisted organizer reads, IAM authorization and Event insert therefore participate in the same governed transaction/backend path verified by TICK-26 tests.
 
 Failure before insertion leaves no Event row. The flow does not mutate Session state as part of Event creation.
 
-Draft Event creation currently emits no publication event, outbox row or job. No generic idempotency/replay mechanism is introduced by TICK-26.
+Draft Event creation emits no publication event, outbox row or job. Occurrence creation does enqueue an event in its own transaction. No generic idempotency/replay mechanism is introduced by TICK-26.
 
 ## Verification coverage
 
@@ -156,12 +164,12 @@ TICK-28 adds supplemental integrated direct-SQL/RLS, pool-reuse, tenant-context-
 The current Events domain does not yet implement:
 
 - Event publication transitions;
-- occurrence creation or occurrence lifecycle;
-- publication outbox/event delivery;
+- child Occurrences, or any Occurrence transition after `scheduled`;
+- Event publication events, or production delivery of the stored Occurrence events;
 - pricing, offers or inventory;
 - checkout, orders or payments;
 - ticket issuance/admission/scan behavior;
 - ledger behavior;
-- UI or external API boundaries for Event creation.
+- UI or external API boundaries for Event, policy or Occurrence creation.
 
 Any later implementation must be documented only after it merges under its own approved governing work.
