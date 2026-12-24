@@ -27,6 +27,7 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
   setup_all do
     install_fault_points()
+    # Reached only when this run created the schema, so teardown never drops another's.
     on_exit(&remove_fault_points/0)
   end
 
@@ -413,6 +414,28 @@ defmodule Ticketing.Outbox.EnqueueTest do
           assert snapshot(input) == input.seeded
         end
       end
+    end
+
+    test "a second fault point install fails and leaves the first one intact", input do
+      installed = fault_point_oids()
+
+      assert Enum.frequencies_by(installed, &hd/1) ==
+               %{"schema" => 1, "relation" => 1, "function" => 4, "trigger" => 5}
+
+      error = assert_raise Postgrex.Error, &install_fault_points/0
+      assert error.postgres.code == :duplicate_schema
+
+      # A failure after earlier statements succeeded rolls those back too.
+      late_collision = [
+        "CREATE TABLE tick98_faults.partial_install (id integer)",
+        "CREATE SCHEMA tick98_faults"
+      ]
+
+      error = assert_raise Postgrex.Error, fn -> as_owner(late_collision) end
+      assert error.postgres.code == :duplicate_schema
+
+      assert fault_point_oids() == installed
+      assert snapshot(input) == input.seeded
     end
 
     test "E1 faults run under the constrained role, which owns none of the tables", input do
@@ -888,6 +911,7 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
   # Owner-only fault points for this module. Each one stays inert until a test names
   # it in a session setting. The runtime role still performs every enqueue write.
+  # An existing schema belongs to someone else, so creation fails and changes nothing.
   defp install_fault_points do
     %{rows: [[runtime_role]]} =
       on_separate_connection(fn -> Repo.query!("SELECT quote_ident(current_user)") end)
@@ -908,7 +932,6 @@ defmodule Ticketing.Outbox.EnqueueTest do
 
     as_owner(
       [
-        "DROP SCHEMA IF EXISTS tick98_faults CASCADE",
         "CREATE SCHEMA tick98_faults",
         "GRANT USAGE ON SCHEMA tick98_faults TO #{runtime_role}",
         "CREATE TABLE tick98_faults.producer_rows (org_id uuid NOT NULL)",
@@ -954,13 +977,31 @@ defmodule Ticketing.Outbox.EnqueueTest do
     )
   end
 
-  defp remove_fault_points, do: as_owner(["DROP SCHEMA IF EXISTS tick98_faults CASCADE"])
+  defp remove_fault_points, do: as_owner(["DROP SCHEMA tick98_faults CASCADE"])
 
+  # One transaction, so a failed statement leaves none of the others behind.
   defp as_owner(statements) do
-    {:ok, _, _} =
+    {:ok, {:ok, :ok}, _} =
       Migrator.with_repo(Ticketing.MigrationRepo, fn repo ->
-        Enum.each(statements, &SQL.query!(repo, &1, [], log: false))
+        repo.transaction(fn ->
+          Enum.each(statements, &SQL.query!(repo, &1, [], log: false))
+        end)
       end)
+  end
+
+  defp fault_point_oids do
+    on_separate_connection(fn ->
+      Repo.query!("""
+      SELECT 'schema', oid FROM pg_namespace WHERE nspname = 'tick98_faults'
+      UNION ALL
+      SELECT 'relation', oid FROM pg_class WHERE relnamespace = 'tick98_faults'::regnamespace
+      UNION ALL
+      SELECT 'function', oid FROM pg_proc WHERE pronamespace = 'tick98_faults'::regnamespace
+      UNION ALL
+      SELECT 'trigger', oid FROM pg_trigger WHERE tgname LIKE 'tick98\\_%'
+      ORDER BY 1, 2
+      """).rows
+    end)
   end
 
   defp with_fault(site, code, fun) do
