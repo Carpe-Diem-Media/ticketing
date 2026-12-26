@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged platform behavior and does not define product semantics.
 >
-> Last verified main SHA: `25a6a0956d7bb81214e348c7511132f5297d0fc5`
+> Last verified main SHA: `1f97758bf18f211117013139fe41af84601a1616`
 >
-> Governing JIP: JIP-T0-01 v0.1.6. Relevant merged Plane work: TICK-25 and TICK-26 plus the previously merged tenant/database substrate they reuse.
+> Governing JIPs: JIP-T0-01 v0.1.6 and JIP-TICK-136-01 Stage 1a. Relevant merged Plane work: TICK-25 and TICK-26 plus the previously merged tenant/database substrate they reuse.
 >
 > Relevant merged implementation PRs: [#40 (TICK-25)](https://github.com/JCSchoeman96/ticketing/pull/40), [#45 (TICK-26)](https://github.com/JCSchoeman96/ticketing/pull/45), and [#55 (TICK-28 verification)](https://github.com/JCSchoeman96/ticketing/pull/55).
 
@@ -12,7 +12,7 @@
 
 Ticketing separates schema ownership/migration authority from the constrained application runtime role. `Ticketing.Platform.DatabasePrivileges` applies the runtime privileges after migrations rather than giving the runtime role ownership of the schema.
 
-The runtime grant set covers the database/schema access and application-table DML needed by the application. It excludes `schema_migrations` from the ordinary application table grant set. Verification also proves that the constrained role cannot perform schema-changing operations that belong to the owner/migration boundary.
+The runtime grant set covers database/schema access and application-table privileges needed by the application. The owner grant pass preserves SELECT and revokes direct INSERT, UPDATE and DELETE for the four Identity tables. Other owned application tables retain the existing DML grants. It excludes `schema_migrations` from the ordinary application table grant set. Verification also proves that the constrained role cannot perform schema-changing operations that belong to the owner/migration boundary.
 
 This role split is infrastructure enforcement. It does not itself grant product/domain authority to a user or tenant.
 
@@ -60,7 +60,7 @@ TICK-26 exercises Event insertion through the same tenant-scoped runtime boundar
 
 These are test observations of the approved transaction and RLS behavior. They do not create a new authorization mechanism or make a UUID an authorization credential.
 
-The global `identity_users` table is outside tenant RLS semantics.
+The global `identity_users` table is outside tenant RLS semantics. Stage 1a adds a separate runtime grant restriction for all four Identity tables; it does not replace RLS or actor checks. The isolated CI qualification tested denied writes to visible, valid rows and checked effective privileges, including assumable roles and privileged paths. It does not qualify an arbitrary deployment. See the [Stage 1a handoff](../handoffs/JIP-TICK-136-01.md).
 
 ## TEN-1 physical-PK exception
 
@@ -95,6 +95,8 @@ The organizer flow consumes these persisted evidence reads in order:
 - active/non-revoked organization RoleAssignment evidence.
 
 Session credentials remain outside this application boundary: the resource contains a sensitive, non-public `token_hash`, but the governed liveness action deliberately selects only non-secret Session fields. Session has no merged create/update/destroy action.
+
+The governed Identity read actions remain available to the authorization flow. Test-only migration-owner fixtures retain their ability to seed and revoke Identity evidence; they are not a production writer. A separately authenticated and authorized Identity writer and full P01 qualification remain later work.
 
 Authentication/session infrastructure supplies authoritative authenticated `user_id` and `session_id`. Organization, scope, and role values presented by a caller are selectors until the governing action proves the corresponding persisted state.
 

@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged infrastructure and database state; it does not define product semantics.
 >
-> Last verified main SHA: `f439ec286df52cf436aa576c3f6bd06125f2a707`
+> Last verified main SHA: `1f97758bf18f211117013139fe41af84601a1616`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged Identity persistence, tenant isolation, and draft Event persistence posture.
+> Governing JIPs: JIP-TICK-136-01 (Stage 1a); JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged Identity persistence, tenant isolation, and draft Event persistence posture.
 >
 > Plane work: TICK-4, TICK-7, TICK-8, TICK-9, TICK-12, TICK-16, TICK-17, TICK-25, TICK-26.
 >
@@ -28,9 +28,11 @@ Redis is N/A for Ticketing. The DEV allocation contract sets `USE_REDIS=no`; the
 
 ## Owner/runtime role split
 
-Ticketing uses the configured owner/migration connection for schema ownership and migration work and a distinct constrained runtime role for application data access. `Ticketing.Platform.DatabasePrivileges` applies the runtime grants after migrations. The runtime role receives database connect, schema usage, application-table DML privileges and sequence usage as required, while `schema_migrations` remains outside the application-table grant set.
+Ticketing uses the configured owner/migration connection for schema ownership and migration work and a distinct constrained runtime role for application data access. `Ticketing.Platform.DatabasePrivileges` applies the runtime grants after migrations. The runtime role receives database connect, schema usage, SELECT on owned application tables, DML on other owned application tables, and sequence usage. `schema_migrations` remains outside the application-table grant set. On each pass the helper grants SELECT and revokes direct INSERT, UPDATE and DELETE for each existing owned `identity_users`, `identity_sessions`, `identity_org_memberships`, and `identity_org_role_assignments` table. It does not first grant those writes, and it does not alter PUBLIC or inherited grants.
 
 The runtime role is not the migration owner. Runtime-role tests verify that application DML can operate only within the intended database controls and that schema-changing operations are denied.
+
+Setup and test aliases and release migration and rollback invoke the shared grant pass after migrations. A rollback using an older image that reapplies broad grants is unsafe. Block it unless a compatible restrictive pass can be guaranteed. The helper alone does not qualify an environment: inherited or assumable roles, column privileges, ownership and callable privileged paths also require assessment. Rollout requires separate authorization and target qualification. See the [Stage 1a handoff](../handoffs/JIP-TICK-136-01.md).
 
 ## Tenant context
 
