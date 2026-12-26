@@ -1061,6 +1061,100 @@
         ],
         "capability": "tax.profile.create",
         "description": "Create an organization-scoped TaxProfile."
+      },
+      {
+        "capability": "provisioning.approval.manage",
+        "allowed_actor_kinds": [
+          "human"
+        ],
+        "allowed_roles": [
+          "platform_tenant_manager",
+          "super_admin",
+          "platform_support",
+          "platform_scanner",
+          "platform_finance_admin"
+        ],
+        "description": "Create an approval only for the explicitly designated platform owner with a current explicit grant.",
+        "explicit_action_grant_required": true,
+        "automatic_role_grant": false
+      },
+      {
+        "capability": "provisioning.approval.revoke",
+        "allowed_actor_kinds": [
+          "human"
+        ],
+        "allowed_roles": [
+          "platform_tenant_manager",
+          "super_admin",
+          "platform_support",
+          "platform_scanner",
+          "platform_finance_admin"
+        ],
+        "description": "Revoke an approval only for the explicitly designated platform owner with a current explicit grant.",
+        "explicit_action_grant_required": true,
+        "automatic_role_grant": false
+      },
+      {
+        "capability": "provisioning.approval.submit",
+        "allowed_actor_kinds": [
+          "human"
+        ],
+        "allowed_roles": [
+          "platform_tenant_manager",
+          "super_admin",
+          "platform_support",
+          "platform_scanner",
+          "platform_finance_admin"
+        ],
+        "description": "Submit an approved reference only for the separately designated platform operator with a current explicit grant.",
+        "explicit_action_grant_required": true,
+        "automatic_role_grant": false
+      },
+      {
+        "capability": "provisioning.approval_hold.manage",
+        "allowed_actor_kinds": [
+          "human"
+        ],
+        "allowed_roles": [
+          "org_worker",
+          "org_admin",
+          "platform_tenant_manager",
+          "super_admin",
+          "org_owner",
+          "org_support",
+          "org_scanner",
+          "platform_support",
+          "platform_scanner",
+          "platform_finance_admin",
+          "org_finance_manager",
+          "customer"
+        ],
+        "description": "Set or release a per-approval evidence hold only for a designated human platform security reviewer with an explicit grant and current privileged target-organization authorization.",
+        "explicit_action_grant_required": true,
+        "automatic_role_grant": false
+      },
+      {
+        "capability": "provisioning.approval_evidence.review",
+        "allowed_actor_kinds": [
+          "human"
+        ],
+        "allowed_roles": [
+          "org_worker",
+          "org_admin",
+          "platform_tenant_manager",
+          "super_admin",
+          "org_owner",
+          "org_support",
+          "org_scanner",
+          "platform_support",
+          "platform_scanner",
+          "platform_finance_admin",
+          "org_finance_manager",
+          "customer"
+        ],
+        "description": "Review approval evidence only for an expressly authorized security reviewer with a current explicit grant.",
+        "explicit_action_grant_required": true,
+        "automatic_role_grant": false
       }
     ],
     "decision_api": {
@@ -1644,7 +1738,7 @@
     {
       "doc_id": "EVT-2",
       "edge_type": "requires",
-      "min_version": "3.2.1",
+      "min_version": "3.2.2",
       "reason": "The governed Event and Occurrence actions, including Occurrence admission-policy management."
     },
     {
@@ -1668,7 +1762,7 @@
     {
       "doc_id": "TEN-1",
       "edge_type": "requires",
-      "min_version": "2.1.1",
+      "min_version": "2.1.2",
       "reason": "Tenant isolation"
     },
     {
@@ -1681,7 +1775,7 @@
   "dependency_floors": {
     "API-0": "1.1.1",
     "EVT-1": "2.16.4",
-    "EVT-2": "3.2.1",
+    "EVT-2": "3.2.2",
     "SEC-1": "3.3.1"
   },
   "dependency_pins": {
@@ -1947,5 +2041,57 @@
   },
   "tier": 1,
   "title": "Identity and Access Management Contract",
-  "version": "4.2.1"
+  "version": "4.2.2",
+  "platform_provisioning_authorization": {
+    "approval": "Only an authenticated platform owner with an explicitly granted platform-owner approval capability may establish the original approval for an exact preallocated organization assignment and organization-admission purpose. The platform owner confirms the instruction through a dedicated platform control-plane action. Tenant membership and general administrator status grant no such capability. A separately authorized platform operator may submit an approved scoped reference for processing. Submission, issuance and verification do not constitute approval.",
+    "scope_and_handoff": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay.",
+    "service_separation": "Only the provisioning service may issue, verify and admit. Approval, service issuance and revocation grants are separate. Only the platform owner may revoke an approval. Current principal and grant checks apply to every action including replay. Revoked credentials MUST be disabled and stale sessions rejected under IAM rules. No bearer token, public endpoint or signing service is authorized by this route.",
+    "qualification": "Direct credential use is in scope when qualifying producer access. Independent tenant binding is required; a caller-controlled tenant setting alone is insufficient. A producer MUST remain disabled if qualification cannot establish independent binding and complete protected hold visibility.",
+    "action_bindings": {
+      "provisioning.approval.manage": "Only the explicitly authorized platform owner may create an original approval through the dedicated control-plane action. The verified owner instruction fixes the target, purpose and request. No tenant role or general administration grants this action.",
+      "provisioning.approval.submit": "Only a separately authorized platform operator may submit the approved scoped reference. Submission is not approval.",
+      "provisioning.receipt.issue": "Only the provisioning service may issue the bound receipt, once, under the original approval lock.",
+      "provisioning.receipt.verify": "Only the provisioning service may verify the exact receipt binding under verified tenant scope.",
+      "provisioning.admission.execute": "Only the provisioning service may admit under current authority and the original approval lock.",
+      "provisioning.approval_hold.manage": "Only a designated human platform security reviewer with this explicit grant and current privileged authorization in the verified target organization may set or release a per-approval evidence hold. Approval, submission, issuance, tenant membership and administrator roles do not inherit this right.",
+      "provisioning.approval_evidence.review": "Only expressly authorized security reviewers may review evidence in scope; access is audited under platform rules.",
+      "provisioning.approval.revoke": "Only the explicitly authorized platform owner may revoke the original approval under the approval lock; approval and service issuance grants alone do not grant revocation."
+    },
+    "scope_exception": "The dedicated verified owner instruction and trusted scoped handoff are limited to this provisioning route. The platform authorization boundary authenticates the platform principal and instruction before deriving a transaction-local target for tenant-scoped actions. The target is not an ambient platform-wide tenant read and does not change ordinary T0 membership or role checks. No tenant discovery or tenantless tenant-table read is authorized.",
+    "hold": "Platform Provisioning owns per-approval evidence holds. Only the designated human platform security reviewer with explicit provisioning.approval_hold.manage and current privileged authorization in the verified target org may set or release a hold. Approval, submission, issuance, general administration and tenant membership confer no inherited hold grant. Each successful change atomically writes a restricted internal provisioning audit record containing org_id, approval reference, actor_id, request_id, trace_id, contract_id, operation, action_id mapped to that operation, controlled reason, before and after status, and time. The record is not an event and no outbox write is authorized. Hold overrides disposal only and never extends authorization. The contract_id is TEN-1. For a successful set operation action_id is TEN-1.set_provisioning_approval_hold; for a successful release operation action_id is TEN-1.release_provisioning_approval_hold. Hold set, release and disposal serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold.",
+    "decision_policy": "The named provisioning bindings are separately scoped internal platform policies, not grants inherited from any role. The platform boundary verifies an authenticated currently authorized principal and an explicit revocable action grant. Human owner, operator and security reviewer designations are mandatory additional conditions for their respective bindings. Provisioning service grants cannot approve or revoke. For tenant operations the trusted boundary binds one verified target before accessing the protected record. No T0 tenant capability or ordinary role check is widened. Missing, inactive, stale, forged, revoked or wrong-purpose designation or grant denies before access and replay. IAM active persona, scope and liveness rules continue to apply. An explicitly designated platform principal may use any active platform persona under a dedicated action grant; an org persona does not confer platform approval or submission. For evidence holds, current privileged authorization in the verified target organization is independently required.",
+    "service_action_bindings": {
+      "provisioning.receipt.issue": {
+        "actor_kind": "service",
+        "action": "TEN-1.issue_provisioning_receipt"
+      },
+      "provisioning.receipt.verify": {
+        "actor_kind": "service",
+        "action": "TEN-1.verify_provisioning_receipt"
+      },
+      "provisioning.admission.execute": {
+        "actor_kind": "service",
+        "action": "TEN-1.admit_organization"
+      },
+      "constraints": "Only the provisioning service with the specific current revocable grant may perform the named service action. It has no approval or revocation rights. A trusted scoped handoff binds the exact target and purpose before tenant access; current authority is rechecked for each action and replay."
+    },
+    "human_action_bindings": {
+      "provisioning.approval.manage": [
+        "TEN-1.create_provisioning_approval"
+      ],
+      "provisioning.approval.revoke": [
+        "TEN-1.revoke_provisioning_approval"
+      ],
+      "provisioning.approval.submit": [
+        "TEN-1.submit_provisioning_approval"
+      ],
+      "provisioning.approval_hold.manage": [
+        "TEN-1.set_provisioning_approval_hold",
+        "TEN-1.release_provisioning_approval_hold"
+      ],
+      "provisioning.approval_evidence.review": [
+        "TEN-1.review_provisioning_evidence"
+      ]
+    }
+  }
 }

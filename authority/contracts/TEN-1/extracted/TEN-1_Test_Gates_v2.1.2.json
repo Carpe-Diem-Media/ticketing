@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.1.1"
+    "version": "2.1.2"
   },
   "doc_id": "TEN-1-GATE",
   "gates": [
@@ -1318,13 +1318,31 @@
                 "updated_at_utc": "c1"
               },
               "field_rules": "admission_id is the UUIDv7 receipt identity; lifecycle is active or deactivated; eligibility_version increases monotonically at every eligibility or lifecycle change. All fields use p2_audit_evidence and have no expiry solely under the DATA-1 OrganizationAdmission exception. No names, contact information or actor payload are permitted.",
-              "migration": "Before activation, the platform owner MUST attest a versioned migration roster derived from original admission receipts, import each organization in verified scope and sign reconciliation of every receipt to exactly one ledger record and enrollment, including deactivated organizations. A greenfield start requires explicit evidence of an empty population. Missing source, unresolved discrepancy or incomplete import blocks qualification. The roster is only an initial controlled read and MUST NOT become a second application directory.",
+              "migration": "Before activation, the platform owner MUST attest a versioned migration roster derived from original admission receipts, import each organization in verified scope and sign reconciliation of every receipt to exactly one ledger record and enrollment, including deactivated organizations. A greenfield start requires explicit evidence of an empty population. Missing source, unresolved discrepancy or incomplete import blocks qualification. The roster is only an initial controlled read and MUST NOT become a second application directory. Freeze admissions during reconciliation and release only after coverage is verified. The signed versioned reconciliation MUST cover original receipts for all admissions and enrollments, including ownerless organizations, or an independently checked empty population using the provisioning inventory. Missing inventory, unverifiable provenance or discrepancies block activation. No retrospective issuance is permitted. Roster classification and disposition require separate approval before collection.",
               "selector": "A dedicated platform control-plane service directly invokes select_next_retention_org, a sequential auditable selector. No tenantless worker or generated scheduler may invoke it. Under transaction-local verified coordinator context, actor, correlation and purpose are set before the read. Action and database policy MUST independently enforce the revocable evt.audit_retention.coordinate capability, deny by default and clear context on exit. It returns only the next eligible org_id and eligibility/version token, or verified end, without caller-chosen identifiers, arbitrary queries, counts, business data, skips or rewinds. It grants no tenant data access, tenantless writes, general enumeration or outbox registry access. Missing, forged, revoked, stale, cross-purpose or unverifiable authority denies before disclosure. A selection may authorize only one matching tenant job. Selection and grant are revalidated at dispatch and execution and eligibility or revocation fences the guarded write.",
               "coverage": "The provisioning service enrolls all admitted organizations, including ownerless and deactivated organizations, and continues scheduling indefinitely. Before activation and each cycle it reconciles ledger, enrollment and successful per-organization execution through separately authorized one-org transactions. Missing, overdue or unverifiable coverage fails qualification, alerts operations with restricted details and requires catch-up under fresh authorization. An unavailable source means coverage is unknown, never successful. The ledger is the sole recurring inventory; recurring roster reads and discovery through membership, outbox or business data are forbidden.",
               "cycle": "At cycle start fix a consistent snapshot of committed admissions, ordered by unique org_id. Require an uninterrupted complete dispatch pass and a complete verification pass over the same population. Verification selection grants no dispatch permission. Tenant reconciliation checks enrollment, committed dispatch receipt cycle and tenant binding, and matching permanent execution proof for occurrence, execution ID and authorized actor. It returns only a fixed outcome; a committed zero count qualifies but a queued job does not. Complete a cycle only at verified end after all checks succeed and no unresolved attempts remain. Audit start, interruption and completion in the restricted sink. A lost snapshot or uncertain traversal invalidates the pass; restart with a fresh snapshot under the same cycle identity, reusing and reconciling existing logical work before dispatch. New admissions enroll immediately and receive coverage by the next cycle at latest. Missing, stale or expired receipts cannot certify coverage; retain the gap and qualify catch-up separately.",
               "audit_and_dispatch": "Before selection, durably record an attempt in the restricted security sink; before disclosure persist its successful result. A server-generated opaque selection_id links dispatch attempts. Append denial and failure outcomes independently after rollback; missing outcome is unresolved. Before dispatch reauthorization append its attempt and independently append a fixed denied, rolled_back, committed or unknown outcome after the tenant transaction. Resolve unknown only after authorized tenant receipt reconciliation. Sink failure or missing outcome fails closed, alerts operations and blocks coverage. Never repeat a possibly committed enqueue solely to repair audit evidence. The sink is not proof of dispatch or execution.",
               "dispatch_receipt": "Bind each selection in a trusted single-use authorization to one org, eligibility_version, grant revision and cycle. No caller supplies that binding. In the same tenant transaction as enqueue, persist a restricted dispatch receipt with c1 org_id, selection_id, cycle_id, eligibility_version, grant_revision, schedule_occurrence_id, execution_id, job_id, recorded_at_utc and expires_at_utc, and c2 coordinator_actor_id. Enforce one dispatch per logical occurrence. Rollback leaves no receipt. On lost response reauthorize and resolve the receipt before re-enqueue. Only a verified committed receipt establishes dispatch; only its matching committed execution proof establishes completion. Restrict receipt access to tenant dispatch, execution and reconciliation actions under forced RLS.",
-              "sink": "The append-only platform security audit sink is outside tenant business storage and accepts only authenticated audit submissions. It stores c1 UUIDv7 attempt_id, cycle_id, stage, outcome, recorded_at_utc and expires_at_utc, plus c2 verified system actor ID when available and a server-generated opaque selection_id for successful selection and linked dispatch. It stores no tenant key, reason, credentials, raw input or business values. Only a dedicated audited security-review capability may inspect records. Its reconciliation check may attest a fixed complete or unresolved result for the current cycle without exposing records. Sink and dispatch evidence use p2 with mandatory expiry 2555 days after recording, scheduled tombstoning and applicable hold precedence, subject to any longer binding minimum. Govern security retention independently of the primary marker cycle. No cascading deletion or ARCH event is authorized."
+              "sink": "The append-only platform security audit sink is outside tenant business storage and accepts only authenticated audit submissions. It stores c1 UUIDv7 attempt_id, cycle_id, stage, outcome, recorded_at_utc and expires_at_utc, plus c2 verified system actor ID when available and a server-generated opaque selection_id for successful selection and linked dispatch. It stores no tenant key, reason, credentials, raw input or business values. Only a dedicated audited security-review capability may inspect records. Its reconciliation check may attest a fixed complete or unresolved result for the current cycle without exposing records. Sink and dispatch evidence use p2 with mandatory expiry 2555 days after recording, scheduled tombstoning and applicable hold precedence, subject to any longer binding minimum. Govern security retention independently of the primary marker cycle. No cascading deletion or ARCH event is authorized.",
+              "approval_and_scope": "A dedicated platform control-plane action accepts only an authenticated platform owner instruction assigning the exact preallocated org_id for organization admission. Before any tenant access, the platform authorization boundary MUST verify the current owner identity, explicit platform approval capability and integrity of the exact instruction, and derive transaction-local scope from that target. An operator-supplied assignment, substituted target, missing or stale authorization MUST be rejected before tenant access. This route works for an ownerless organization and does not grant tenant discovery or tenantless database reads. The owner action alone creates the original approval. A separately authorized platform operator MAY submit its scoped reference; only the provisioning service issues, verifies and admits. Tenant membership or general administration alone grants no approval right. The issuer and verifier MUST NOT create approvals. Only the owner may revoke approval.",
+              "receipt_binding": "The owner action generates request_id as UUIDv7 for the proven org and fixes the purpose to organization admission. The internal issuer assigns admission_id as UUIDv7 once under the original approval lock. The receipt is the complete (org_id, request_id, admission_id) binding, not an unqualified UUID. The verifier resolves the exact binding against the protected original row in authenticated org scope. Initially empty issuance fields may be populated once only by the issuer. Keys and unique constraints are tenant-first and no cross-org lookup or global tenant-table uniqueness is added. No request identity may be rebound, caller-selected or copied to another organization.",
+              "revocation_and_retry": "Issuance, revocation and admission MUST serialize on the original approval row through commit. After waiting, recheck current authorization, tenant, complete binding, expiry and revocation before a write. Revocation committed first blocks admission; admission committed first remains enrolled and later revocation prevents new use. A currently authorized reconciliation action may report a matching existing outcome after revocation without reissuing or authorizing another write. While evidence is unexpired, reconcile an uncertain commit under the same lock before retry. Confirmed rollback permits reuse only of a still-authorized binding. At expiry refuse issuance, admission and request replay even under hold. If reconciliation did not finish before expiry the original request outcome remains unverifiable; do not infer rollback, reissue or retry the write. A separately authorized lookup by org and admission_id may confirm ledger enrollment without reconstructing provenance or proving the original request.",
+              "enrollment_and_replay": "The governed admission transaction revalidates the approved binding and creates the immutable ledger identity and enrolled_at_utc together. Its commit is operative initial enrollment; no second registration or initial job is needed. A receipt alone grants no transition. After current authorization and same-org reconciliation, an identical request returns the existing result; conflicting bindings fail closed. Concurrent attempts produce at most one logical admission. Rollback creates neither admission nor enrollment. An unknown commit remains unknown until authorized same-org reconciliation; never infer rollback or reissue. Eligibility and lifecycle remain as already governed; enrollment includes ownerless and deactivated organizations and coverage is required by the next cycle.",
+              "handoff": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay.",
+              "locking": "The original approval register and OrganizationAdmission MUST share the same PostgreSQL database. The admission transaction itself MUST acquire the original approval row lock and retain it through commit or rollback. Issuance, revocation and admission serialize on the original approval row and retain the lock through commit. Where other locks are acquired, LOCKS-1 canonical ordering applies, including tenant_root before event and event_occurrence; approval coordination MUST NOT reverse that ordering. Revalidate authorization, target, full binding, expiry and revocation after waiting.",
+              "approval_evidence_hold": "Platform Provisioning owns per-approval evidence holds. The named TEN-1.set_provisioning_approval_hold and TEN-1.release_provisioning_approval_hold actions require a designated human platform security reviewer with an explicit provisioning.approval_hold.manage grant and current privileged authorization in the verified target organization. Approval, submission, issuance, general administration and tenant membership confer no inherited grant. Each successful change atomically writes restricted internal provisioning audit evidence containing org_id, approval reference, actor_id, request_id, trace_id, contract_id TEN-1, operation, action_id equal to the named action, controlled reason, before and after status and time. No event or outbox is authorized. Hold overrides disposal only and never extends authorization or request usability. DATA-1 governs evidence expiry and disposal. Hold set, release and disposal MUST serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold.",
+              "provisioning_actions": {
+                "TEN-1.create_provisioning_approval": "provisioning.approval.manage",
+                "TEN-1.revoke_provisioning_approval": "provisioning.approval.revoke",
+                "TEN-1.submit_provisioning_approval": "provisioning.approval.submit",
+                "TEN-1.issue_provisioning_receipt": "provisioning.receipt.issue",
+                "TEN-1.verify_provisioning_receipt": "provisioning.receipt.verify",
+                "TEN-1.admit_organization": "provisioning.admission.execute",
+                "TEN-1.set_provisioning_approval_hold": "provisioning.approval_hold.manage",
+                "TEN-1.release_provisioning_approval_hold": "provisioning.approval_hold.manage",
+                "TEN-1.review_provisioning_evidence": "provisioning.approval_evidence.review"
+              }
             }
           }
         }
@@ -1371,6 +1389,109 @@
           }
         }
       ]
+    },
+    {
+      "id": "TEN-1-TICK135-RECONCILIATION",
+      "level": "P0",
+      "must": true,
+      "description": "Verify the approved TICK-135 contract provisions.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/approval_and_scope",
+            "equals": "A dedicated platform control-plane action accepts only an authenticated platform owner instruction assigning the exact preallocated org_id for organization admission. Before any tenant access, the platform authorization boundary MUST verify the current owner identity, explicit platform approval capability and integrity of the exact instruction, and derive transaction-local scope from that target. An operator-supplied assignment, substituted target, missing or stale authorization MUST be rejected before tenant access. This route works for an ownerless organization and does not grant tenant discovery or tenantless database reads. The owner action alone creates the original approval. A separately authorized platform operator MAY submit its scoped reference; only the provisioning service issues, verifies and admits. Tenant membership or general administration alone grants no approval right. The issuer and verifier MUST NOT create approvals. Only the owner may revoke approval."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/receipt_binding",
+            "equals": "The owner action generates request_id as UUIDv7 for the proven org and fixes the purpose to organization admission. The internal issuer assigns admission_id as UUIDv7 once under the original approval lock. The receipt is the complete (org_id, request_id, admission_id) binding, not an unqualified UUID. The verifier resolves the exact binding against the protected original row in authenticated org scope. Initially empty issuance fields may be populated once only by the issuer. Keys and unique constraints are tenant-first and no cross-org lookup or global tenant-table uniqueness is added. No request identity may be rebound, caller-selected or copied to another organization."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/revocation_and_retry",
+            "equals": "Issuance, revocation and admission MUST serialize on the original approval row through commit. After waiting, recheck current authorization, tenant, complete binding, expiry and revocation before a write. Revocation committed first blocks admission; admission committed first remains enrolled and later revocation prevents new use. A currently authorized reconciliation action may report a matching existing outcome after revocation without reissuing or authorizing another write. While evidence is unexpired, reconcile an uncertain commit under the same lock before retry. Confirmed rollback permits reuse only of a still-authorized binding. At expiry refuse issuance, admission and request replay even under hold. If reconciliation did not finish before expiry the original request outcome remains unverifiable; do not infer rollback, reissue or retry the write. A separately authorized lookup by org and admission_id may confirm ledger enrollment without reconstructing provenance or proving the original request."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/approval_evidence_hold",
+            "equals": "Platform Provisioning owns per-approval evidence holds. The named TEN-1.set_provisioning_approval_hold and TEN-1.release_provisioning_approval_hold actions require a designated human platform security reviewer with an explicit provisioning.approval_hold.manage grant and current privileged authorization in the verified target organization. Approval, submission, issuance, general administration and tenant membership confer no inherited grant. Each successful change atomically writes restricted internal provisioning audit evidence containing org_id, approval reference, actor_id, request_id, trace_id, contract_id TEN-1, operation, action_id equal to the named action, controlled reason, before and after status and time. No event or outbox is authorized. Hold overrides disposal only and never extends authorization or request usability. DATA-1 governs evidence expiry and disposal. Hold set, release and disposal MUST serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/provisioning_actions",
+            "equals": {
+              "TEN-1.create_provisioning_approval": "provisioning.approval.manage",
+              "TEN-1.revoke_provisioning_approval": "provisioning.approval.revoke",
+              "TEN-1.submit_provisioning_approval": "provisioning.approval.submit",
+              "TEN-1.issue_provisioning_receipt": "provisioning.receipt.issue",
+              "TEN-1.verify_provisioning_receipt": "provisioning.receipt.verify",
+              "TEN-1.admit_organization": "provisioning.admission.execute",
+              "TEN-1.set_provisioning_approval_hold": "provisioning.approval_hold.manage",
+              "TEN-1.release_provisioning_approval_hold": "provisioning.approval_hold.manage",
+              "TEN-1.review_provisioning_evidence": "provisioning.approval_evidence.review"
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/handoff",
+            "equals": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/enrollment_and_replay",
+            "equals": "The governed admission transaction revalidates the approved binding and creates the immutable ledger identity and enrolled_at_utc together. Its commit is operative initial enrollment; no second registration or initial job is needed. A receipt alone grants no transition. After current authorization and same-org reconciliation, an identical request returns the existing result; conflicting bindings fail closed. Concurrent attempts produce at most one logical admission. Rollback creates neither admission nor enrollment. An unknown commit remains unknown until authorized same-org reconciliation; never infer rollback or reissue. Eligibility and lifecycle remain as already governed; enrollment includes ownerless and deactivated organizations and coverage is required by the next cycle."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/locking",
+            "equals": "The original approval register and OrganizationAdmission MUST share the same PostgreSQL database. The admission transaction itself MUST acquire the original approval row lock and retain it through commit or rollback. Issuance, revocation and admission serialize on the original approval row and retain the lock through commit. Where other locks are acquired, LOCKS-1 canonical ordering applies, including tenant_root before event and event_occurrence; approval coordination MUST NOT reverse that ordering. Revalidate authorization, target, full binding, expiry and revocation after waiting."
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Admit an ownerless organization using a verified platform owner instruction. Prove that substituted, stale, unauthorized or wrong-purpose instructions and mismatched handoffs fail before tenant access. Ordinary membership checks remain in force outside provisioning.",
+              "Run concurrent duplicate issuance for the same approved request and verify one immutable receipt. Reject issuer self-approval, forged references and cross-org reuse even with coincident UUIDs, without disclosing another tenant.",
+              "Trace the approval lock and enrollment write to the same PostgreSQL transaction. Race revocation against admission in both orders. If revocation commits first, deny admission. If admission commits first, retain enrollment and permit only authorized read-only reconciliation of that outcome after revocation.",
+              "Verify matching authorized retry returns the single committed enrollment and a conflicting receipt fails. Confirm rollback leaves no admission or enrollment. Simulate a lost commit reply after confirmed commit and after abort. Reconcile under the approval lock before any retry and prove no duplicate enrollment.",
+              "Test before and after expiry with and without an evidence hold. After expiry deny issuance, admission and replay. An unresolved request remains unverifiable and cannot trigger reissue or write retry. A separately authorized lookup can confirm only ledger enrollment."
+            ]
+          }
+        }
+      ]
     }
   ],
   "generated_at_utc": "2026-12-04T04:52:44Z",
@@ -1378,9 +1499,9 @@
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "TEN-1 Test Gates v2.1.0",
+  "title": "TEN-1 Test Gates v2.1.2",
   "updated_at_utc": "2026-12-04T04:52:44Z",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "authority_review_gates": [
     {
       "id": "TEN-1-FPP-CORRECTION-REVIEW",

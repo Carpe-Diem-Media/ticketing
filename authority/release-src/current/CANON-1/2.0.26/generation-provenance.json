@@ -1,0 +1,46 @@
+{
+  "canonical_member_count": 56,
+  "format_version": 1,
+  "generated_release": {
+    "doc_id": "CANON-1",
+    "version": "2.0.26"
+  },
+  "generation_inputs": {
+    "active_manifest_sha256": "3cae02adc0dbc67800d4b2664a464848a4f3d6892d762179157e5dc72acac6d1",
+    "base_canon_version": "2.0.25",
+    "base_canon_zip_sha256": "21ba26cfec501b7ad077c37d1304880d0f4cfa62eb7141d0d71bc781ee69c3f8",
+    "candidate_releases": [
+      {
+        "doc_id": "DATA-1",
+        "sha256": "036abc979213870ee9409a7c737a3674c2f0eb22386e4238e9652ae7b83d0208",
+        "version": "2.0.5"
+      },
+      {
+        "doc_id": "EVT-2",
+        "sha256": "a9514c383074ca2425b0001312ffaac617d0b52dcd9acf180c6eb0161ff6ff39",
+        "version": "3.2.2"
+      },
+      {
+        "doc_id": "IAM-1",
+        "sha256": "bea4d836ffe794b7b8a438f1927c0b0207864a5dc347339475cccc757fee37d0",
+        "version": "4.2.2"
+      },
+      {
+        "doc_id": "TEN-1",
+        "sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
+        "version": "2.1.2"
+      }
+    ],
+    "dependency_closure_sha256": "0758ac5a7de98aad293baf2a03dd303fe076192da4105d45a415312751da564e",
+    "generator_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
+    "generator_version": "2.0.0",
+    "manifest_validation_status": "VALID",
+    "superseded_identity_defects": []
+  },
+  "generation_status": "BUILT_CANDIDATE_SOURCE",
+  "generator": "tools/generate_canon.py",
+  "generator_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
+  "generator_version": "2.0.0",
+  "resolved_selection_path": "release-src/current/CANON-1/2.0.26/resolved-selection.json",
+  "resolved_selection_sha256": "283463d92b948dc21732dd7c613e690ccefff78f3a4736be03bfedaf44835c40"
+}

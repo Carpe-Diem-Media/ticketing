@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "EVT-2",
-    "version": "3.2.1"
+    "version": "3.2.2"
   },
   "doc_id": "EVT-2-GATE",
   "gates": [
@@ -1174,8 +1174,26 @@
                 "hold": "state is exactly active or released. released_at_utc, release_request_id and release_actor_id are null until release and populated upon release.",
                 "hold_proof": "operation is set or release; outcome is committed. reason_code is present for set and null for release.",
                 "replay_execution_proof": "result is committed. hold_id is present only for hold operations; execution_id and schedule_occurrence_id are present only for retention. cutoff_utc and purge_count are present only for retention success. reason_code is present only for hold set and null for release or retention. Fields not applicable to the operation are null. Typed stored parameters and the original success result are retained."
-              }
+              },
+              "protected_hold_read_qualification": "Before a producer relies on a protected hold read, qualification MUST establish independently enforced tenant binding under the actual credential, including direct credential use. A caller-set tenant value alone is insufficient. An authorized read MUST see every active hold for that organization irrespective of creator or reason. If completeness cannot be established, the producer MUST fail closed and remain disabled. The qualification MUST account for effective identity, role inheritance, all policies and filters, and prove that changing caller-controlled tenant context cannot access another organization. A policy or authorization change that can invalidate complete visibility MUST disable entry points, prevent new transactions, drain or otherwise stop active producer sessions under authorized control, invalidate qualification and require requalification before re-enabling. A read returning no holds or only some holds does not itself establish completeness. Qualification MUST reject configurations that hide all active holds or hide any one of multiple active holds. Entry points MUST stay disabled where the active-session boundary, policy drift prevention or complete visibility cannot be enforced. Changes require stopping new transactions, draining or stopping existing sessions, invalidating qualification and requalification before re-enabling."
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "EVT-2-TICK135-RECONCILIATION",
+      "level": "P0",
+      "must": true,
+      "description": "Verify the approved TICK-135 contract provisions.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/primary_transition_audit_retention/protected_hold_read_qualification",
+            "equals": "Before a producer relies on a protected hold read, qualification MUST establish independently enforced tenant binding under the actual credential, including direct credential use. A caller-set tenant value alone is insufficient. An authorized read MUST see every active hold for that organization irrespective of creator or reason. If completeness cannot be established, the producer MUST fail closed and remain disabled. The qualification MUST account for effective identity, role inheritance, all policies and filters, and prove that changing caller-controlled tenant context cannot access another organization. A policy or authorization change that can invalidate complete visibility MUST disable entry points, prevent new transactions, drain or otherwise stop active producer sessions under authorized control, invalidate qualification and require requalification before re-enabling. A read returning no holds or only some holds does not itself establish completeness. Qualification MUST reject configurations that hide all active holds or hide any one of multiple active holds. Entry points MUST stay disabled where the active-session boundary, policy drift prevention or complete visibility cannot be enforced. Changes require stopping new transactions, draining or stopping existing sessions, invalidating qualification and requalification before re-enabling."
           }
         }
       ]
@@ -1184,6 +1202,6 @@
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "EVT-2 v3.2.0 Test Gates",
-  "version": "3.2.1"
+  "title": "EVT-2 v3.2.2 Test Gates",
+  "version": "3.2.2"
 }
