@@ -148,6 +148,34 @@ jobs:
           test/ticketing/events/t0_01_tenant_context_continuity_test.exs
           test/ticketing/platform/observability_privacy_test.exs
 
+      - name: Verify production excludes the seat picker prototype
+        working-directory: ticketing
+        env:
+          MIX_ENV: prod
+        run: |
+          mix assets.build
+          routes="$(mix phx.routes)"
+          js=priv/static/assets/js/app.js
+          css=priv/static/assets/css/app.css
+          for asset in "$js" "$css"; do
+            if [[ ! -f "$asset" || ! -r "$asset" || ! -s "$asset" ]]; then
+              echo "Production asset is missing, unreadable or empty: $asset"
+              exit 1
+            fi
+          done
+
+          if [[ "$routes" == *"/dev/prototypes/seat-picker"* ]]; then
+            echo "Seat picker route found in the production build"
+            exit 1
+          fi
+          if grep -E 'Auditorium seating plan|seatmap:state|data-seat-theme' "$js" "$css" >/dev/null; then
+            echo "Seat picker assets found in the production build"
+            exit 1
+          elif [[ $? -ne 1 ]]; then
+            echo "Could not scan the production assets"
+            exit 1
+          fi
+
   check_types:
     runs-on: ubuntu-24.04
     env:

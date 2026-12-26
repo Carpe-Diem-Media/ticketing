@@ -101,3 +101,6 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# Exercise UI prototype routes (mock data only) in tests
+config :ticketing, prototype_routes: true

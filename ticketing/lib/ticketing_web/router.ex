@@ -30,6 +30,15 @@ defmodule TicketingWeb.Router do
   #   pipe_through :api
   # end
 
+  # UI prototypes (mock data only). Compiled in dev and test, never in prod.
+  if Application.compile_env(:ticketing, :prototype_routes) do
+    scope "/dev/prototypes", TicketingWeb.Prototypes do
+      pipe_through :browser
+
+      live "/seat-picker", SeatPickerLive
+    end
+  end
+
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:ticketing, :dev_routes) do
     # If you want to use the LiveDashboard in production, you should put
