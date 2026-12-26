@@ -114,3 +114,16 @@ def test_named_bindings_require_explicit_separate_grants():
         assert binding["actor_kind"] == "service"
         assert actions[binding["action"]] == capability
     assert "no approval or revocation rights" in provisioning["service_action_bindings"]["constraints"]
+
+
+def test_admission_transaction_and_behavioral_proof_are_required():
+    contract, gates = artifacts("TEN-1")
+    locking = contract["retention_organization_admission"]["locking"]
+    assert "same PostgreSQL database" in locking
+    assert "admission transaction itself" in locking
+    gate = next(g for g in gates["gates"] if g["id"] == "TEN-1-TICK135-RECONCILIATION")
+    criteria = [case for a in gate["assertions"] if a["type"] == "acceptance_criteria"
+                for case in a["details"]["criteria"]]
+    for scenario in ("ownerless", "before tenant access", "duplicate issuance",
+                     "revocation commits first", "lost commit reply", "after expiry"):
+        assert any(scenario in case for case in criteria), scenario

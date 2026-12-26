@@ -26,14 +26,14 @@
     {
       "source_member_path": "TEN-1_bundle_v2.1.2/TEN-1_Contract_v2.1.2.json",
       "tracked_source_path": "contract.json",
-      "bytes": 68892,
-      "sha256": "43183dc1b9feedc45cadd7327406ac94b4a4da24e794d31ed92a361793a955ed"
+      "bytes": 69109,
+      "sha256": "729f6f69443f5a727610decaf32a67a03eb8708840e7773f66ff5a8a46938484"
     },
     {
       "source_member_path": "TEN-1_bundle_v2.1.2/TEN-1_Test_Gates_v2.1.2.json",
       "tracked_source_path": "test-gates.json",
-      "bytes": 73058,
-      "sha256": "6bad7bc05d6f77e09e5cbfb46241835f71527a695fa9ae39b846413ec554a46b"
+      "bytes": 75124,
+      "sha256": "b9710d115408a17dfba8133976efd7e1ce6755a775ab8016922d355b55a90382"
     }
   ],
   "provenance_statement": "TICK-135 proposed successor derived from installed TEN-1@2.1.1."

@@ -27,7 +27,7 @@
       },
       {
         "doc_id": "TEN-1",
-        "sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+        "sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
         "version": "2.1.2"
       }
     ],
@@ -42,5 +42,5 @@
   "generator_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
   "generator_version": "2.0.0",
   "resolved_selection_path": "release-src/current/CANON-1/2.0.26/resolved-selection.json",
-  "resolved_selection_sha256": "130e4db23e260c042dbb19336af629e901a8a5e3878ea4a1f127be4ae6537101"
+  "resolved_selection_sha256": "283463d92b948dc21732dd7c613e690ccefff78f3a4736be03bfedaf44835c40"
 }

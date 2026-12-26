@@ -46,7 +46,7 @@
       },
       {
         "doc_id": "TEN-1",
-        "sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+        "sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
         "version": "2.1.2"
       }
     ],
@@ -522,7 +522,7 @@
       "selection_basis": [
         "explicit validated successor candidate for TEN-1"
       ],
-      "sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+      "sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
       "version": "2.1.2"
     },
     {

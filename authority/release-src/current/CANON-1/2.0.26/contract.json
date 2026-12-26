@@ -1382,22 +1382,22 @@
     {
       "artifacts": [
         {
-          "bytes": 68892,
+          "bytes": 69109,
           "path": "TEN-1_bundle_v2.1.2/TEN-1_Contract_v2.1.2.json",
-          "sha256": "43183dc1b9feedc45cadd7327406ac94b4a4da24e794d31ed92a361793a955ed"
+          "sha256": "729f6f69443f5a727610decaf32a67a03eb8708840e7773f66ff5a8a46938484"
         },
         {
-          "bytes": 73058,
+          "bytes": 75124,
           "path": "TEN-1_bundle_v2.1.2/TEN-1_Test_Gates_v2.1.2.json",
-          "sha256": "6bad7bc05d6f77e09e5cbfb46241835f71527a695fa9ae39b846413ec554a46b"
+          "sha256": "b9710d115408a17dfba8133976efd7e1ce6755a775ab8016922d355b55a90382"
         },
         {
           "bytes": 623,
           "path": "TEN-1_bundle_v2.1.2/bundle.manifest.json",
-          "sha256": "0cabd0b74ccf9ae1efcfe33fdd98a989c5873805652bd725173e53588de9e0a9"
+          "sha256": "5c1b0a67517bd24899d8670535e69e56ba79a8c5c82df6b5905e417e15cebc67"
         }
       ],
-      "bundle_sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+      "bundle_sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
       "doc_id": "TEN-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
@@ -1558,7 +1558,7 @@
         },
         {
           "doc_id": "TEN-1",
-          "sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+          "sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
           "version": "2.1.2"
         }
       ],
@@ -1571,7 +1571,7 @@
     "generator": "tools/generate_canon.py",
     "generator_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "130e4db23e260c042dbb19336af629e901a8a5e3878ea4a1f127be4ae6537101"
+    "resolved_selection_sha256": "283463d92b948dc21732dd7c613e690ccefff78f3a4736be03bfedaf44835c40"
   },
   "not_current_versions": [
     {

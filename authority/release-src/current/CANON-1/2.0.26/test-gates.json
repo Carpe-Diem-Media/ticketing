@@ -2258,7 +2258,7 @@
           "details": {
             "accepted_path": "contracts/TEN-1/TEN-1_bundle_v2.1.2.zip",
             "doc_id": "TEN-1",
-            "expected_sha256": "5591beaa783501e2c5c3735f1721425c26c844003f375172ae4e733e3ed9fd41",
+            "expected_sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33",
             "version": "2.1.2"
           },
           "mode": "automated",
@@ -2267,8 +2267,8 @@
         {
           "details": {
             "doc_id": "TEN-1",
-            "expected_bytes": 68892,
-            "expected_sha256": "43183dc1b9feedc45cadd7327406ac94b4a4da24e794d31ed92a361793a955ed",
+            "expected_bytes": 69109,
+            "expected_sha256": "729f6f69443f5a727610decaf32a67a03eb8708840e7773f66ff5a8a46938484",
             "path": "TEN-1_bundle_v2.1.2/TEN-1_Contract_v2.1.2.json",
             "version": "2.1.2"
           },
@@ -2278,8 +2278,8 @@
         {
           "details": {
             "doc_id": "TEN-1",
-            "expected_bytes": 73058,
-            "expected_sha256": "6bad7bc05d6f77e09e5cbfb46241835f71527a695fa9ae39b846413ec554a46b",
+            "expected_bytes": 75124,
+            "expected_sha256": "b9710d115408a17dfba8133976efd7e1ce6755a775ab8016922d355b55a90382",
             "path": "TEN-1_bundle_v2.1.2/TEN-1_Test_Gates_v2.1.2.json",
             "version": "2.1.2"
           },
@@ -2290,7 +2290,7 @@
           "details": {
             "doc_id": "TEN-1",
             "expected_bytes": 623,
-            "expected_sha256": "0cabd0b74ccf9ae1efcfe33fdd98a989c5873805652bd725173e53588de9e0a9",
+            "expected_sha256": "5c1b0a67517bd24899d8670535e69e56ba79a8c5c82df6b5905e417e15cebc67",
             "path": "TEN-1_bundle_v2.1.2/bundle.manifest.json",
             "version": "2.1.2"
           },
