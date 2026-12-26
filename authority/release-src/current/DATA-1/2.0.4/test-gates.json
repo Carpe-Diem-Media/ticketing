@@ -1218,7 +1218,7 @@
               "rationale": "Prevents cross-tenant leakage and ambiguous behavior.",
               "rule_id": "DATA-1-TEN-001",
               "severity": "P0",
-              "text": "org_id MUST be explicit and required for every other tenant-scoped behavior; missing org_id MUST fail closed. The sole exception is select_next_retention_org, under TEN-1's bounded coordinator authorization and audit conditions."
+              "text": "Only select_next_retention_org may read the OrganizationAdmission ledger without org_id under TEN-1's bounded coordinator authorization and audit conditions. The separate registration store read under TEN-1-OUTBOX-REGISTRY-001 remains permitted only under its own authorization conditions. For every other tenant-scoped behavior, including all writes, org_id MUST be explicit and required. Missing org_id MUST fail closed for those operations."
             }
           }
         },

@@ -11,7 +11,7 @@
       "candidate_releases": [
         {
           "doc_id": "DATA-1",
-          "sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
+          "sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
           "version": "2.0.4"
         },
         {
@@ -56,7 +56,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "d2aed575e6cbf4d513d5f1a5e778f2c900ce3a816020fce3bee5b2b4cd6f24ef"
+    "selection_sha256": "bcdc4d2a32533a190ef1a1334c35e7ca8805424fc823fcd10806cbfaa73d9751"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.25"

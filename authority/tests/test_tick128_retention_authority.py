@@ -135,7 +135,13 @@ def test_scoped_rules_and_gates_cover_reviewed_boundaries():
     data = active_contract('DATA-1')
     rule = next(r for r in data['rules'] if r['rule_id'] == 'DATA-1-TEN-001')
     assert 'select_next_retention_org' in rule['text'] and 'every other tenant-scoped behavior' in rule['text']
-    assert any(g['id'] == 'DATA-1-TICK128-TENANCY' for g in gates('DATA-1'))
+    assert 'Only select_next_retention_org may read the OrganizationAdmission ledger' in rule['text']
+    assert 'TEN-1-OUTBOX-REGISTRY-001' in rule['text']
+    gate = next(g for g in gates('DATA-1') if g['id'] == 'DATA-1-TICK128-TENANCY')
+    assert any(
+        a['details']['json_pointer'] == '/rules/1' and a['details']['equals'] == rule
+        for a in gate['assertions']
+    )
     expiry = data['retention']['canonical_fields']['expires_at_utc']
     assert 'tick128_no_expiry_exceptions' in expiry['notes'] and 'tick128_no_expiry_exceptions' in expiry['required_when']
     primary = ' '.join(data['retention']['primary_transition_audit'])

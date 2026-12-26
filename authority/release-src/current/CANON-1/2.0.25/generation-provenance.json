@@ -12,7 +12,7 @@
     "candidate_releases": [
       {
         "doc_id": "DATA-1",
-        "sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
+        "sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
         "version": "2.0.4"
       },
       {
@@ -57,5 +57,5 @@
   "generator_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
   "generator_version": "2.0.0",
   "resolved_selection_path": "release-src/current/CANON-1/2.0.25/resolved-selection.json",
-  "resolved_selection_sha256": "d2aed575e6cbf4d513d5f1a5e778f2c900ce3a816020fce3bee5b2b4cd6f24ef"
+  "resolved_selection_sha256": "bcdc4d2a32533a190ef1a1334c35e7ca8805424fc823fcd10806cbfaa73d9751"
 }

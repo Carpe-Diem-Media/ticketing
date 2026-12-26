@@ -248,22 +248,22 @@
     {
       "artifacts": [
         {
-          "bytes": 32632,
+          "bytes": 32847,
           "path": "DATA-1_bundle_v2.0.4/DATA-1_Contract_v2.0.4.json",
-          "sha256": "4c1fdb666ccbf6fb9cb5058fd9be5e695ef33eac76b7dfbed4aa4ad4313cbe5e"
+          "sha256": "d611d5ebe9aa2745686f420777ed1a26c7a79902fa492bfe10e7c03acb488654"
         },
         {
-          "bytes": 41784,
+          "bytes": 41999,
           "path": "DATA-1_bundle_v2.0.4/DATA-1_Test_Gates_v2.0.4.json",
-          "sha256": "bb4634528cd309449748fcde4a5df82b62527bb6a3c8431043c57b0ef694638a"
+          "sha256": "877e5b66078ea27392dc2737a14652c83bfee64f2cfc3bfb21de69a5879ee5f9"
         },
         {
           "bytes": 627,
           "path": "DATA-1_bundle_v2.0.4/bundle.manifest.json",
-          "sha256": "e7e852c8a1b7938cad70bb158f7a72b11090db3c7ec8bcbb11583b1d93a45285"
+          "sha256": "3c07e7b06f908cb129ef5f25cddc0386237a2ddd26488973e8196c73e00d1f9c"
         }
       ],
-      "bundle_sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
+      "bundle_sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
       "doc_id": "DATA-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
@@ -1543,7 +1543,7 @@
       "candidate_releases": [
         {
           "doc_id": "DATA-1",
-          "sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
+          "sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
           "version": "2.0.4"
         },
         {
@@ -1586,7 +1586,7 @@
     "generator": "tools/generate_canon.py",
     "generator_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "d2aed575e6cbf4d513d5f1a5e778f2c900ce3a816020fce3bee5b2b4cd6f24ef"
+    "resolved_selection_sha256": "bcdc4d2a32533a190ef1a1334c35e7ca8805424fc823fcd10806cbfaa73d9751"
   },
   "not_current_versions": [
     {

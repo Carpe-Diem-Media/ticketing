@@ -7,14 +7,14 @@
   "doc_id": "DATA-1",
   "files": [
     {
-      "bytes": 32632,
+      "bytes": 32847,
       "path": "DATA-1_Contract_v2.0.4.json",
-      "sha256": "4c1fdb666ccbf6fb9cb5058fd9be5e695ef33eac76b7dfbed4aa4ad4313cbe5e"
+      "sha256": "d611d5ebe9aa2745686f420777ed1a26c7a79902fa492bfe10e7c03acb488654"
     },
     {
-      "bytes": 41784,
+      "bytes": 41999,
       "path": "DATA-1_Test_Gates_v2.0.4.json",
-      "sha256": "bb4634528cd309449748fcde4a5df82b62527bb6a3c8431043c57b0ef694638a"
+      "sha256": "877e5b66078ea27392dc2737a14652c83bfee64f2cfc3bfb21de69a5879ee5f9"
     }
   ],
   "generated_at_utc": "2026-12-26T08:48:06Z",
