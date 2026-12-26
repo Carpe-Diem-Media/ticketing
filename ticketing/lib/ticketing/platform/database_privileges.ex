@@ -11,6 +11,7 @@ defmodule Ticketing.Platform.DatabasePrivileges do
 
   @application_schema "public"
   @migration_table "schema_migrations"
+  @read_only_identity_tables ~w(identity_users identity_sessions identity_org_memberships identity_org_role_assignments)
 
   def apply!(Ticketing.MigrationRepo = repo) do
     runtime_role = runtime_role!()
@@ -37,12 +38,15 @@ defmodule Ticketing.Platform.DatabasePrivileges do
     # default. This pass does not add function or type grants.
     owned_tables(repo)
     |> Enum.each(fn table ->
-      grant!(
-        repo,
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE " <>
-          qualified_identifier(@application_schema, table) <>
-          " TO #{quote_identifier(runtime_role)}"
-      )
+      table_name = qualified_identifier(@application_schema, table)
+      role = quote_identifier(runtime_role)
+
+      if table in @read_only_identity_tables do
+        grant!(repo, "GRANT SELECT ON TABLE #{table_name} TO #{role}")
+        grant!(repo, "REVOKE INSERT, UPDATE, DELETE ON TABLE #{table_name} FROM #{role}")
+      else
+        grant!(repo, "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE #{table_name} TO #{role}")
+      end
     end)
 
     owned_sequences(repo)

@@ -124,6 +124,93 @@ jobs:
       - name: Fetch DEV application dependencies
         working-directory: ticketing
         run: mix deps.get
+      - name: Prepare isolated Identity privilege qualification roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CI" == true && "$TICKETING_TEST_DB_HOST" == 127.0.0.1 && "$TICKETING_TEST_DB_PORT" == 5432 && "$TICKETING_TEST_MIGRATION_DB_USER" == ticketing_ci ]]
+          identity="$(PGPASSWORD="$TICKETING_TEST_MIGRATION_DB_PASSWORD" psql -XAt -h 127.0.0.1 -p 5432 -U ticketing_ci -d ticketing_dev -v ON_ERROR_STOP=1 -c "SELECT current_user, current_database(), (SELECT system_identifier::text FROM pg_control_system()), inet_server_port(), current_setting('server_version_num')")"
+          # The runner connects via loopback, but PostgreSQL sees the container interface.
+          IFS='|' read -r owner database cluster port version <<< "$identity"
+          [[ "$owner" == ticketing_ci && "$database" == ticketing_dev && "$cluster" =~ ^[0-9]+$ && "$port" == 5432 && "$version" == 180007 ]]
+          echo "TICK139_CLUSTER_ID=$cluster" >> "$GITHUB_ENV"
+          legacy_password="$(openssl rand -hex 32)"
+          fresh_password="$(openssl rand -hex 32)"
+          echo "::add-mask::$legacy_password"
+          echo "::add-mask::$fresh_password"
+          {
+            echo "TICK139_LEGACY_PASSWORD=$legacy_password"
+            echo "TICK139_FRESH_PASSWORD=$fresh_password"
+          } >> "$GITHUB_ENV"
+          TICK139_LEGACY_PASSWORD="$legacy_password" TICK139_FRESH_PASSWORD="$fresh_password" \
+          PGPASSWORD="$TICKETING_TEST_MIGRATION_DB_PASSWORD" \
+            psql -X -h 127.0.0.1 -p 5432 -U ticketing_ci -d ticketing_dev -v ON_ERROR_STOP=1 <<'SQL'
+          \getenv legacy_password TICK139_LEGACY_PASSWORD
+          \getenv fresh_password TICK139_FRESH_PASSWORD
+          CREATE ROLE ticketing_tick136_legacy_runtime LOGIN PASSWORD :'legacy_password'
+            NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          CREATE ROLE ticketing_tick136_fresh_runtime LOGIN PASSWORD :'fresh_password'
+            NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          SQL
+      - name: Qualify Identity runtime grants, legacy first
+        working-directory: ticketing
+        shell: bash
+        env:
+          MIX_ENV: test
+          TICK139_ISOLATED: "1"
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 109ce1905ee6ac2144eb593d0d7a14cde4a69abf
+          git show 109ce1905ee6ac2144eb593d0d7a14cde4a69abf:ticketing/lib/ticketing/platform/database_privileges.ex > "$RUNNER_TEMP/tick139_old_grants.ex"
+          for qualification in legacy fresh; do
+            export MIX_TEST_PARTITION="_tick136_$qualification"
+            export TICKETING_TEST_RUNTIME_DB_USER="ticketing_tick136_${qualification}_runtime"
+            if [[ "$qualification" == legacy ]]; then
+              export TICKETING_TEST_RUNTIME_DB_PASSWORD="$TICK139_LEGACY_PASSWORD"
+            else
+              export TICKETING_TEST_RUNTIME_DB_PASSWORD="$TICK139_FRESH_PASSWORD"
+            fi
+            mix run --no-start -e '
+              Mix.Task.run("ticketing.test_database.guard")
+              config = Ticketing.MigrationRepo.config()
+              runtime = Ticketing.Repo.config()
+              expected = {"ticketing_test" <> System.fetch_env!("MIX_TEST_PARTITION"), System.fetch_env!("TICKETING_TEST_RUNTIME_DB_USER")}
+              unless System.get_env("CI") == "true" and config[:hostname] == "127.0.0.1" and config[:port] == 5432 and config[:username] == "ticketing_ci" and {config[:database], runtime[:username]} == expected and expected in [{"ticketing_test_tick136_legacy", "ticketing_tick136_legacy_runtime"}, {"ticketing_test_tick136_fresh", "ticketing_tick136_fresh_runtime"}], do: raise("invalid qualification target")
+              Mix.Task.run("ecto.create", ["-r", "Ticketing.MigrationRepo"])
+              Mix.Task.run("ecto.migrate", ["-r", "Ticketing.MigrationRepo"])
+            '
+            if [[ "$qualification" == legacy ]]; then
+              # SQL placeholders are passed literally to Postgrex.
+              # shellcheck disable=SC2016
+              mix run --no-start -e '
+                Mix.Task.run("ticketing.test_database.guard")
+                config = Ticketing.MigrationRepo.config()
+                unless System.get_env("CI") == "true" and config[:hostname] == "127.0.0.1" and config[:port] == 5432 and config[:username] == "ticketing_ci" and config[:database] == "ticketing_test_tick136_legacy" and Ticketing.Repo.config()[:username] == "ticketing_tick136_legacy_runtime", do: raise("invalid legacy target")
+                {:ok, _} = Application.ensure_all_started(:postgrex)
+                {:ok, _} = Application.ensure_all_started(:ecto_sql)
+                Code.compile_file(Path.join(System.fetch_env!("RUNNER_TEMP"), "tick139_old_grants.ex"))
+                {:ok, :ok, _} = Ecto.Migrator.with_repo(Ticketing.MigrationRepo, fn repo ->
+                  cluster = System.fetch_env!("TICK139_CLUSTER_ID")
+                  %{rows: [["ticketing_test_tick136_legacy", "ticketing_ci", ^cluster, 5432, 180007]]} = Ecto.Adapters.SQL.query!(repo, "SELECT current_database(), current_user, (SELECT system_identifier::text FROM pg_control_system()), inet_server_port(), current_setting($1)::int", ["server_version_num"])
+                  %{rows: [[false, false, false, false, false]]} = Ecto.Adapters.SQL.query!(repo, "SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls, pg_has_role(rolname, $2, $3) FROM pg_roles WHERE rolname = $1", ["ticketing_tick136_legacy_runtime", "ticketing_ci", "MEMBER"])
+                  opts = Keyword.take(Ticketing.Repo.config(), [:hostname, :port, :database, :username, :password])
+                  {:ok, connection} = Postgrex.start_link(opts)
+                  %{rows: [["ticketing_tick136_legacy_runtime", "ticketing_test_tick136_legacy"]]} = Postgrex.query!(connection, "SELECT current_user, current_database()", [])
+                  GenServer.stop(connection)
+                  Ticketing.Platform.DatabasePrivileges.apply!(repo)
+                end)
+              '
+            fi
+            mix run --no-start -e '
+              Mix.Task.run("ticketing.test_database.guard")
+              {:ok, _} = Application.ensure_all_started(:ecto_sql)
+              {:ok, _} = Application.ensure_all_started(:postgrex)
+              ExUnit.start(autorun: false, exclude: [:test], include: [:tick139_isolated])
+              Code.require_file("test/ticketing/runtime_privilege_grants_test.exs")
+              result = ExUnit.run()
+              if result.failures != 0 or result.total <= result.excluded, do: System.halt(1)
+            '
+          done
       - name: Audit application dependencies
         working-directory: ticketing
         run: mix hex.audit
@@ -137,6 +224,11 @@ jobs:
       - name: Run application verification
         working-directory: ticketing
         run: mix check.ci
+      - name: Run precommit on disposable CI TEST
+        working-directory: ticketing
+        env:
+          MIX_ENV: test
+        run: mix precommit
       - name: Verify partitioned TEST database on PostgreSQL 18
         working-directory: ticketing
         env:
