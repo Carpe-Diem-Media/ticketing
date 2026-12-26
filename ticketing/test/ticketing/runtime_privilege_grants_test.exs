@@ -233,3 +233,133 @@ defmodule Ticketing.RuntimePrivilegeGrantTest do
     assert {:ok, _, _} = Migrator.with_repo(MigrationRepo, fun)
   end
 end
+
+if System.get_env("TICK139_ISOLATED") == "1" do
+  defmodule Ticketing.IsolatedIdentityPrivilegeTest do
+    use ExUnit.Case, async: false
+    @moduletag :tick139_isolated
+
+    alias Ecto.Adapters.SQL
+    alias Ecto.Migrator
+    alias Ticketing.MigrationRepo
+    alias Ticketing.Platform.DatabasePrivileges
+
+    @tables ~w(identity_users identity_sessions identity_org_memberships identity_org_role_assignments)
+
+    setup_all do
+      config = MigrationRepo.config()
+      runtime = Ticketing.Repo.config()[:username]
+      partition = System.fetch_env!("MIX_TEST_PARTITION")
+      assert System.get_env("CI") == "true"
+
+      assert {config[:hostname], config[:port], config[:username]} ==
+               {"127.0.0.1", 5432, "ticketing_ci"}
+
+      assert {config[:database], runtime} in [
+               {"ticketing_test_tick136_legacy", "ticketing_tick136_legacy_runtime"},
+               {"ticketing_test_tick136_fresh", "ticketing_tick136_fresh_runtime"}
+             ]
+
+      assert config[:database] == "ticketing_test" <> partition
+
+      assert {:ok, snapshots, _} =
+               Migrator.with_repo(MigrationRepo, fn repo ->
+                 assert %{rows: [[database, "ticketing_ci", "127.0.0.1", 5432, 180_007]]} =
+                          SQL.query!(
+                            repo,
+                            "SELECT current_database(), current_user, host(inet_server_addr()), inet_server_port(), current_setting('server_version_num')::int",
+                            []
+                          )
+
+                 assert database == config[:database]
+
+                 assert %{rows: [[false, false, false, false, false]]} =
+                          SQL.query!(
+                            repo,
+                            "SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls, pg_has_role(rolname, $2, $3) FROM pg_roles WHERE rolname = $1",
+                            [runtime, "ticketing_ci", "MEMBER"]
+                          )
+
+                 opts =
+                   Keyword.take(Ticketing.Repo.config(), [
+                     :hostname,
+                     :port,
+                     :database,
+                     :username,
+                     :password
+                   ])
+
+                 assert {:ok, connection} = Postgrex.start_link(opts)
+
+                 assert %{rows: [[^runtime, ^database]]} =
+                          Postgrex.query!(
+                            connection,
+                            "SELECT current_user, current_database()",
+                            []
+                          )
+
+                 GenServer.stop(connection)
+
+                 assert %{rows: [[^runtime]]} =
+                          SQL.query!(
+                            repo,
+                            "SELECT rolname FROM pg_roles WHERE rolname = $1 OR pg_has_role($1::name, oid, 'SET')",
+                            [runtime]
+                          )
+
+                 for table <- @tables do
+                   assert %{rows: [[direct_count]]} =
+                            SQL.query!(
+                              repo,
+                              """
+                              SELECT count(*) FROM pg_class c
+                              JOIN pg_namespace n ON n.oid = c.relnamespace
+                              CROSS JOIN LATERAL aclexplode(c.relacl) acl
+                              JOIN pg_roles r ON r.oid = acl.grantee
+                              WHERE n.nspname = 'public' AND c.relname = $1 AND r.rolname = $2
+                                AND acl.privilege_type IN ('INSERT', 'UPDATE', 'DELETE')
+                              """,
+                              [table, runtime]
+                            )
+
+                   assert direct_count == if(partition == "_tick136_legacy", do: 3, else: 0)
+                 end
+
+                 for _pass <- 1..2 do
+                   assert :ok = DatabasePrivileges.apply!(repo)
+
+                   Map.new(@tables, fn table ->
+                     %{rows: [privileges]} =
+                       SQL.query!(
+                         repo,
+                         """
+                         SELECT has_table_privilege($1, 'public.' || $2, 'SELECT'),
+                                has_table_privilege($1, 'public.' || $2, 'INSERT') OR has_any_column_privilege($1, 'public.' || $2, 'INSERT'),
+                                has_table_privilege($1, 'public.' || $2, 'UPDATE') OR has_any_column_privilege($1, 'public.' || $2, 'UPDATE'),
+                                has_table_privilege($1, 'public.' || $2, 'DELETE'),
+                                has_table_privilege($1, 'public.' || $2, 'TRUNCATE')
+                         """,
+                         [runtime, table]
+                       )
+
+                     {table, privileges}
+                   end)
+                 end
+               end)
+
+      %{snapshots: snapshots}
+    end
+
+    for table <- @tables do
+      @tag table: table
+      test "#{table} retains SELECT and denies writes after both passes", %{
+        table: table,
+        snapshots: snapshots
+      } do
+        for snapshot <- snapshots do
+          assert snapshot[table] == [true, false, false, false, false]
+        end
+      end
+    end
+  end
+end
