@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
+  "candidate_preparation_base_commit": "4ef5d029bd91fbbbcaf8eeeca6673925fc0a5d4b",
+  "source_bundle_path": "contracts/DATA-1/DATA-1_bundle_v2.0.4.zip",
+  "source_zip_sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
+  "source_zip_bytes": 76001,
+  "source_version": "2.0.4",
+  "origin_members": [
+    {
+      "source_member_path": "DATA-1_bundle_v2.0.4/DATA-1_Contract_v2.0.4.json",
+      "bytes": 32847,
+      "sha256": "d611d5ebe9aa2745686f420777ed1a26c7a79902fa492bfe10e7c03acb488654"
+    },
+    {
+      "source_member_path": "DATA-1_bundle_v2.0.4/DATA-1_Test_Gates_v2.0.4.json",
+      "bytes": 41999,
+      "sha256": "877e5b66078ea27392dc2737a14652c83bfee64f2cfc3bfb21de69a5879ee5f9"
+    },
+    {
+      "source_member_path": "DATA-1_bundle_v2.0.4/bundle.manifest.json",
+      "bytes": 627,
+      "sha256": "3c07e7b06f908cb129ef5f25cddc0386237a2ddd26488973e8196c73e00d1f9c"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "DATA-1_bundle_v2.0.5/DATA-1_Contract_v2.0.5.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 36644,
+      "sha256": "83b28e90ad004483f3d7af53ee56884a2197cc354700b7bc5eb675b01923f2a5"
+    },
+    {
+      "source_member_path": "DATA-1_bundle_v2.0.5/DATA-1_Test_Gates_v2.0.5.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 50770,
+      "sha256": "c6b5c42c35eb9ed68e000d3f0e4a138d6fba4215c0977ec82c3a0e0f40942c74"
+    }
+  ],
+  "provenance_statement": "TICK-135 proposed successor derived from installed DATA-1@2.0.4."
+}

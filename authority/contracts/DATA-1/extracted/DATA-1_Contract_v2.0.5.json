@@ -171,7 +171,7 @@
     "webhooks_api"
   ],
   "artifact_kind": "contract",
-  "artifact_name": "DATA-1_Contract_v2.0.4.json",
+  "artifact_name": "DATA-1_Contract_v2.0.5.json",
   "change_log": [
     {
       "changes": [
@@ -376,7 +376,7 @@
     {
       "doc_id": "IAM-1",
       "edge_type": "foundation_floor",
-      "min_version": "3.2.0",
+      "min_version": "4.2.2",
       "reason": "Defines canonical export capabilities (data.export, data.export.c3, data.export.c4, pii.export) used by DATA-1 export profiles."
     },
     {
@@ -412,7 +412,7 @@
     {
       "doc_id": "TEN-1",
       "edge_type": "foundation_floor",
-      "min_version": "2.1.1",
+      "min_version": "2.1.2",
       "reason": "Canonical org_id multitenancy, hide-existence semantics, and fail-closed tenant posture."
     },
     {
@@ -430,7 +430,7 @@
     {
       "doc_id": "EVT-2",
       "edge_type": "integration_floor",
-      "min_version": "3.2.1",
+      "min_version": "3.2.2",
       "reason": "Schema_ref token normalization context."
     },
     {
@@ -442,7 +442,7 @@
   ],
   "dependency_floors": {
     "EVT-1": "2.16.4",
-    "EVT-2": "3.2.1"
+    "EVT-2": "3.2.2"
   },
   "doc_id": "DATA-1",
   "domain_actions": {
@@ -789,7 +789,29 @@
       "Insertion-time hold fields are immutable snapshots. Effective hold coverage is derived from currently active organization holds under the coordination required by EVT-2; a stale snapshot MUST NOT authorize disposal.",
       "For a new authorized tenant execution the database captures a UTC microsecond cutoff once and supplies it as as_of_utc. purge_count is the number of newly committed markers, and the operation and its result commit atomically as specified by EVT-2.",
       "Security sink records and dispatch receipts use p2 with expiry 2555 days after recording, scheduled tombstoning and applicable hold precedence. Preserve any longer binding minimum. These records have no no-expiry exception and use governed security retention independent of the primary marker cycle."
-    ]
+    ],
+    "provisioning_approval_evidence": {
+      "classification": {
+        "org_id": "c1",
+        "request_id": "c1",
+        "purpose": "c1",
+        "approved_at_utc": "c1",
+        "admission_id": "c1",
+        "issued_at_utc": "c1",
+        "revoked_at_utc": "c1",
+        "expires_at_utc": "c1",
+        "legal_hold": "c1",
+        "legal_hold_set_at_utc": "c1",
+        "approver_id": "c2",
+        "revoker_id": "c2",
+        "legal_hold_reason": "c2"
+      },
+      "lifecycle": "A tenant-scoped original approval record uses p2_audit_evidence with expiry 2555 days after approval and at least 24 months hot. Issuance, revocation and hold details are nullable and paired only when applicable. Store no credentials, names or free text. Scheduled tombstone at expiry suppresses operational access and removes personal references and details on disposal. A governed evidence hold suspends disposal, never extends authorization. Reconcile evidence before disposal when necessary for cutover; missing originals block cutover. This record does not extend the OrganizationAdmission seven-field no-expiry exception. At expiry refuse issuance, admission and request replay even while held. An original request whose uncertain commit was not reconciled before expiry remains unverifiable: do not infer rollback, reissue or retry it. A separately authorized org and admission_id lookup may confirm enrollment without proving the original request or reconstructing provenance.",
+      "access": "The owner reads and revokes in scope. The issuer and verifier receive only decision fields needed for their actions. The operator receives only the scoped reference and outcome. Evidence review is restricted to expressly authorized security reviewers and audited under platform rules.",
+      "holds": "Platform Provisioning owns per-approval evidence holds. Only the designated human platform security reviewer with explicit provisioning.approval_hold.manage and current privileged authorization in the verified target org may set or release a hold. Approval, submission, issuance, general administration and tenant membership confer no inherited hold grant. Each successful change atomically writes a restricted internal provisioning audit record containing org_id, approval reference, actor_id, request_id, trace_id, contract_id, operation, action_id mapped to that operation, controlled reason, before and after status, and time. The record is not an event and no outbox write is authorized. Hold overrides disposal only and never extends authorization. The contract_id is TEN-1. For a successful set operation action_id is TEN-1.set_provisioning_approval_hold; for a successful release operation action_id is TEN-1.release_provisioning_approval_hold. Hold set, release and disposal serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold.",
+      "hold_audit_retention": "Each restricted internal provisioning hold-change audit record uses p2_audit_evidence, expires 2555 days after its own recorded time and remains hot at least 24 months. Applicable active evidence holds override disposal only. Scheduled tombstoning suppresses operational access and removes personal references and details on disposal; hold never extends authorization or request usability.",
+      "privacy_and_archival": "Apply PII-1 controls to joinable identifiers, including its export classification ceiling; no direct identifiers or free text are stored. The per-approval hold is owned by Platform Provisioning and is distinct from EVT-2 primary EventAuditEntry holds and ARCH-1 archival artifact holds. Applicable ARCH-1 and PII-1 protections remain binding; no archival event or outbox is authorized by this record."
+    }
   },
   "rules": [
     {
@@ -903,5 +925,5 @@
   },
   "tier": 3,
   "title": "Data Classification & Retention Contract (Ash 3.x)",
-  "version": "2.0.4"
+  "version": "2.0.5"
 }

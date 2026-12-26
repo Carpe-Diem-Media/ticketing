@@ -1,0 +1,14 @@
+{
+  "doc_id": "TEN-1",
+  "version": "2.1.2",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T15:00:00Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-135 owner-approved provisioning authority reconciliation.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.1.1",
+    "source_zip_sha256": "cd0b6013836d5094ae511e817990dfd23396560d604dbbd1877b17c550c01455"
+  }
+}

@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "TEN-1",
-    "bundle_version": "2.1.1"
+    "bundle_version": "2.1.2"
   },
   "doc_id": "TEN-1",
   "files": [
     {
-      "bytes": 61774,
-      "path": "TEN-1_Contract_v2.1.1.json",
-      "sha256": "616822b158bb020bd4edc7fdb76e59fd75d9b29e41785f1feb5e08e8d8ba2260"
+      "bytes": 68892,
+      "path": "TEN-1_Contract_v2.1.2.json",
+      "sha256": "43183dc1b9feedc45cadd7327406ac94b4a4da24e794d31ed92a361793a955ed"
     },
     {
-      "bytes": 56878,
-      "path": "TEN-1_Test_Gates_v2.1.1.json",
-      "sha256": "a7a601e0825151863af7e697828aec3dad464df8c52149e40cfe37a1814619d3"
+      "bytes": 73058,
+      "path": "TEN-1_Test_Gates_v2.1.2.json",
+      "sha256": "6bad7bc05d6f77e09e5cbfb46241835f71527a695fa9ae39b846413ec554a46b"
     }
   ],
-  "generated_at_utc": "2026-12-26T08:48:06Z",
+  "generated_at_utc": "2026-12-26T15:00:00Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "2.1.1"
+  "version": "2.1.2"
 }

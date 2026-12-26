@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "CANON-1",
-    "bundle_version": "2.0.25"
+    "bundle_version": "2.0.26"
   },
   "doc_id": "CANON-1",
   "files": [
     {
-      "bytes": 58715,
-      "path": "CANON-1_Contract_v2.0.25.json",
-      "sha256": "9213ec3c81013c6b83a3963fbd9f65b13e09bbc2fa428b6e0f3c33e4a80f6c87"
+      "bytes": 58196,
+      "path": "CANON-1_Contract_v2.0.26.json",
+      "sha256": "8b75d58fa32dd939d4ffa5b26802b19babfd4262549041ef2f3d68a2f6fcd0f8"
     },
     {
       "bytes": 90470,
-      "path": "CANON-1_Test_Gates_v2.0.25.json",
-      "sha256": "20010031f05b1f912689025e20541f797d52ffe566d97ecd58f64bb54557e7bc"
+      "path": "CANON-1_Test_Gates_v2.0.26.json",
+      "sha256": "be0e6ffa8f19f145f0122261057c970645cd521f36e2cde036b5291b7e0044e7"
     }
   ],
-  "generated_at_utc": "2026-12-26T09:00:00Z",
+  "generated_at_utc": "2026-12-26T15:00:00Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "2.0.25"
+  "version": "2.0.26"
 }
