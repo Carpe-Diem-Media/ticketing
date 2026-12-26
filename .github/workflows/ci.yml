@@ -129,8 +129,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$CI" == true && "$TICKETING_TEST_DB_HOST" == 127.0.0.1 && "$TICKETING_TEST_DB_PORT" == 5432 && "$TICKETING_TEST_MIGRATION_DB_USER" == ticketing_ci ]]
-          identity="$(PGPASSWORD="$TICKETING_TEST_MIGRATION_DB_PASSWORD" psql -XAt -h 127.0.0.1 -p 5432 -U ticketing_ci -d ticketing_dev -v ON_ERROR_STOP=1 -c "SELECT current_user, current_database(), host(inet_server_addr()), inet_server_port(), current_setting('server_version_num')")"
-          [[ "$identity" == 'ticketing_ci|ticketing_dev|127.0.0.1|5432|180007' ]]
+          identity="$(PGPASSWORD="$TICKETING_TEST_MIGRATION_DB_PASSWORD" psql -XAt -h 127.0.0.1 -p 5432 -U ticketing_ci -d ticketing_dev -v ON_ERROR_STOP=1 -c "SELECT current_user, current_database(), (SELECT system_identifier::text FROM pg_control_system()), inet_server_port(), current_setting('server_version_num')")"
+          # The runner connects via loopback, but PostgreSQL sees the container interface.
+          IFS='|' read -r owner database cluster port version <<< "$identity"
+          [[ "$owner" == ticketing_ci && "$database" == ticketing_dev && "$cluster" =~ ^[0-9]+$ && "$port" == 5432 && "$version" == 180007 ]]
+          echo "TICK139_CLUSTER_ID=$cluster" >> "$GITHUB_ENV"
           legacy_password="$(openssl rand -hex 32)"
           fresh_password="$(openssl rand -hex 32)"
           echo "::add-mask::$legacy_password"
@@ -183,10 +186,12 @@ jobs:
                 Mix.Task.run("ticketing.test_database.guard")
                 config = Ticketing.MigrationRepo.config()
                 unless System.get_env("CI") == "true" and config[:hostname] == "127.0.0.1" and config[:port] == 5432 and config[:username] == "ticketing_ci" and config[:database] == "ticketing_test_tick136_legacy" and Ticketing.Repo.config()[:username] == "ticketing_tick136_legacy_runtime", do: raise("invalid legacy target")
+                {:ok, _} = Application.ensure_all_started(:postgrex)
                 {:ok, _} = Application.ensure_all_started(:ecto_sql)
                 Code.compile_file(Path.join(System.fetch_env!("RUNNER_TEMP"), "tick139_old_grants.ex"))
                 {:ok, :ok, _} = Ecto.Migrator.with_repo(Ticketing.MigrationRepo, fn repo ->
-                  %{rows: [["ticketing_test_tick136_legacy", "ticketing_ci", "127.0.0.1", 5432, 180007]]} = Ecto.Adapters.SQL.query!(repo, "SELECT current_database(), current_user, host(inet_server_addr()), inet_server_port(), current_setting($1)::int", ["server_version_num"])
+                  cluster = System.fetch_env!("TICK139_CLUSTER_ID")
+                  %{rows: [["ticketing_test_tick136_legacy", "ticketing_ci", ^cluster, 5432, 180007]]} = Ecto.Adapters.SQL.query!(repo, "SELECT current_database(), current_user, (SELECT system_identifier::text FROM pg_control_system()), inet_server_port(), current_setting($1)::int", ["server_version_num"])
                   %{rows: [[false, false, false, false, false]]} = Ecto.Adapters.SQL.query!(repo, "SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls, pg_has_role(rolname, $2, $3) FROM pg_roles WHERE rolname = $1", ["ticketing_tick136_legacy_runtime", "ticketing_ci", "MEMBER"])
                   opts = Keyword.take(Ticketing.Repo.config(), [:hostname, :port, :database, :username, :password])
                   {:ok, connection} = Postgrex.start_link(opts)
@@ -199,6 +204,7 @@ jobs:
             mix run --no-start -e '
               Mix.Task.run("ticketing.test_database.guard")
               {:ok, _} = Application.ensure_all_started(:ecto_sql)
+              {:ok, _} = Application.ensure_all_started(:postgrex)
               ExUnit.start(autorun: false, exclude: [:test], include: [:tick139_isolated])
               Code.require_file("test/ticketing/runtime_privilege_grants_test.exs")
               result = ExUnit.run()

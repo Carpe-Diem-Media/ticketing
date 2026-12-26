@@ -262,12 +262,14 @@ if System.get_env("TICK139_ISOLATED") == "1" do
 
       assert config[:database] == "ticketing_test" <> partition
 
+      cluster = System.fetch_env!("TICK139_CLUSTER_ID")
+
       assert {:ok, snapshots, _} =
                Migrator.with_repo(MigrationRepo, fn repo ->
-                 assert %{rows: [[database, "ticketing_ci", "127.0.0.1", 5432, 180_007]]} =
+                 assert %{rows: [[database, "ticketing_ci", ^cluster, 5432, 180_007]]} =
                           SQL.query!(
                             repo,
-                            "SELECT current_database(), current_user, host(inet_server_addr()), inet_server_port(), current_setting('server_version_num')::int",
+                            "SELECT current_database(), current_user, (SELECT system_identifier::text FROM pg_control_system()), inet_server_port(), current_setting('server_version_num')::int",
                             []
                           )
 
