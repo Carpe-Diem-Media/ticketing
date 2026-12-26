@@ -140,6 +140,12 @@
       "summary": "Add ledger_period namespace and enforce invariant ledger_period < recon_window < payout_run; define recon_window entity_key encoding; define shared/exclusive semantics for recon_window.",
       "type": "patch",
       "version": "2.1.3"
+    },
+    {
+      "version": "3.0.1",
+      "date_utc": "2026-12-26",
+      "type": "patch",
+      "summary": "TICK-124: Narrow stale compare exception for two EVT-2 actions."
     }
   ],
   "dependencies": [
@@ -201,7 +207,7 @@
       "top_level": "ERR_CONFLICT"
     }
   },
-  "generated_at_utc": "2026-10-18T09:26:57Z",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
   "idempotency": {
     "key_requirements": {
       "allowed_charset": "base64url_or_hex",
@@ -484,7 +490,8 @@
             "subcode": "LOCKS_OPTIMISTIC_CONFLICT",
             "top_level": "ERR_CONFLICT"
           },
-          "requires_version_field": true
+          "requires_version_field": true,
+          "tick124_exception": "Only for EVT-2.publish_event and EVT-2.open_occurrence_sales, a stale compare on state and lock_version after guards pass returns bare ERR_PRECONDITION instead of conflict_is. All other LOCKS-1 results remain unchanged."
         },
         "use_for": [
           "high contention entities where row locks are too heavy"
@@ -599,7 +606,7 @@
   "title": "LOCKS-1 — Concurrency Control, Lock Ordering, Idempotency, and Dedupe",
   "updated_at": "2026-02-11T12:02:09.690118Z",
   "updated_at_utc": "2026-02-11T12:14:04Z",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "approved_authority_corrections": {
     "idempotency": {
       "wire_header": "Idempotency-Key",

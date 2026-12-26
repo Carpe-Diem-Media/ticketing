@@ -1,0 +1,14 @@
+{
+  "doc_id": "LOCKS-1",
+  "version": "3.0.1",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-124 owner-approved transition audit authority repair.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "3.0.0",
+    "source_zip_sha256": "af9f4be1af16a9818634553f49d510f8d1c59af009213ba06214dc87991949a8"
+  }
+}

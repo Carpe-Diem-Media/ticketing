@@ -87,17 +87,25 @@
       ],
       "date": "2026-10-09",
       "version": "1.2.2"
+    },
+    {
+      "version": "1.3.1",
+      "date": "2026-12-26",
+      "changes": [
+        "Clarify AshStateMachine scope and narrow EVT-2 transition exceptions while preserving audit."
+      ]
     }
   ],
   "data_model": {
     "applies_to": [
-      "Any Ash.Resource using AshStateMachine"
+      "Any Ash.Resource using AshStateMachine",
+      "AshStateMachine mechanism rules apply to resources using AshStateMachine; SM-0-AUDIT-001 also applies to EVT-2 CAS transitions that do not use AshStateMachine."
     ],
     "constraints": [
       "State attribute MUST be an enum with explicit allowed values.",
       "Transition actions MUST enforce concurrency via optimistic_lock(:lock_version). LOCKS-1 primitives MAY be used in addition; exemptions MUST NOT disable optimistic fencing.",
       "SM-0 consumers MUST declare a lock_version attribute (integer, non-null, default 1) for optimistic locking.",
-      "Stale update concurrency failures MUST map to ERR-1 subcode SM_STALE_RECORD."
+      "Stale update concurrency failures MUST map to ERR-1 subcode SM_STALE_RECORD. For EVT-2.publish_event and EVT-2.open_occurrence_sales only, a stale state and lock_version compare returns bare ERR_PRECONDITION instead of SM_STALE_RECORD."
     ],
     "identifiers": {
       "id_type": "uuid_v7",
@@ -249,7 +257,7 @@
       "request_id"
     ]
   },
-  "generated_at_utc": "2026-10-18T09:26:57Z",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
   "identity_standards": {
     "id_type": "uuid_v7",
     "timestamp_type": "utc_datetime_usec"
@@ -375,7 +383,7 @@
       "rationale": "Guarantees invariants, auditability, and consistent error mapping.",
       "rule_id": "SM-0-STATE-001",
       "severity": "P0",
-      "text": "State changes MUST occur only via transition actions using AshStateMachine.transition_state/2 (or built-in state machine transition changes). Direct updates to the :state attribute are forbidden."
+      "text": "For resources using AshStateMachine, state changes MUST occur only via transition actions using AshStateMachine.transition_state/2 (or built-in state machine transition changes). Direct updates to the :state attribute are forbidden."
     },
     {
       "category": "actions",
@@ -389,7 +397,7 @@
       "rationale": "Keeps logic centralized and machine-checkable.",
       "rule_id": "SM-0-GUARD-001",
       "severity": "P0",
-      "text": "Guards MUST be implemented as Ash-native validations/changes that add errors to the changeset. A guard failure MUST result in {:error, %Ash.Error{}} at the action boundary (no arbitrary tuples or maps). Boundary error mapping MUST emit ERR-1 subcode SM_GUARD_FAILED for guard denials, and SM_TRANSITION_NOT_ALLOWED for disallowed transitions."
+      "text": "Guards MUST be implemented as Ash-native validations/changes that add errors to the changeset. A guard failure MUST result in {:error, %Ash.Error{}} at the action boundary (no arbitrary tuples or maps). Boundary error mapping MUST emit ERR-1 subcode SM_GUARD_FAILED for guard denials, and SM_TRANSITION_NOT_ALLOWED for disallowed transitions. EVT-2.publish_event and EVT-2.open_occurrence_sales instead return bare ERR_PRECONDITION for failed guards or wrong source state."
     },
     {
       "category": "concurrency",
@@ -424,14 +432,14 @@
       "rationale": "Standardizes observability and downstream processing.",
       "rule_id": "SM-0-EVT-001",
       "severity": "P1",
-      "text": "Transition events MUST include the standard payload keys defined by this contract."
+      "text": "Transition events MUST include the standard payload keys defined by this contract. For EVT-2.publish_event the EVT-1 registry defines exactly event_id and version; EVT-2.open_occurrence_sales emits no event."
     },
     {
       "category": "audit",
       "rule_id": "SM-0-AUDIT-001",
       "severity": "P0",
       "rationale": "Transition audit records support internal audit without adding domain events.",
-      "text": "A transition audit record is an internal audit record. It MUST be persisted atomically with a successful transition and MUST NOT be represented as an EVT-1 event or outbox event."
+      "text": "A transition audit record is an internal audit record. It MUST be persisted atomically with a successful transition and MUST NOT be represented as an EVT-1 event or outbox event. This obligation includes EVT-2 CAS transitions whether or not the resource uses AshStateMachine."
     }
   ],
   "schema_version": "contract-suite/1.0",
@@ -459,7 +467,7 @@
   },
   "tier": 1,
   "title": "State Machine Standard (Ash 3.x)",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "transition_audit": {
     "record_type": "internal transition-audit record",
     "emits_evt1_event": false,

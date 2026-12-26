@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "CANON-1",
-    "version": "2.0.23"
+    "version": "2.0.24"
   },
   "doc_id": "CANON-1-GATE",
   "gates": [
@@ -708,10 +708,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.1.1.zip",
+            "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.2.0.zip",
             "doc_id": "EVT-2",
-            "expected_sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
-            "version": "3.1.1"
+            "expected_sha256": "694f6b07e435d8b1deaabc93b3adf3f89aaad471e2dc6aa8fa3fa525871996c5",
+            "version": "3.2.0"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -719,10 +719,10 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 75372,
-            "expected_sha256": "5ecc3c5eb56a3fc0f0071a5d63b4ab954c9e01c2c8b316aafd3f3cd2d371b7af",
-            "path": "EVT-2_bundle_v3.1.1/EVT-2_Contract_v3.1.1.json",
-            "version": "3.1.1"
+            "expected_bytes": 84662,
+            "expected_sha256": "77e1115a4cc9f51d7e2a01c29b185c816acf113329837e44fbec5e38903ffa15",
+            "path": "EVT-2_bundle_v3.2.0/EVT-2_Contract_v3.2.0.json",
+            "version": "3.2.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -730,10 +730,10 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 27629,
-            "expected_sha256": "0c8a13146d0140ffaffc54b3def869a4360c0d5c21647a23c624c96992c3a1a0",
-            "path": "EVT-2_bundle_v3.1.1/EVT-2_Test_Gates_v3.1.1.json",
-            "version": "3.1.1"
+            "expected_bytes": 44639,
+            "expected_sha256": "49aa99d19caae0ff0e18d0202143e3951691654b7ef4055db366ab66c3bac6ae",
+            "path": "EVT-2_bundle_v3.2.0/EVT-2_Test_Gates_v3.2.0.json",
+            "version": "3.2.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -742,9 +742,9 @@
           "details": {
             "doc_id": "EVT-2",
             "expected_bytes": 623,
-            "expected_sha256": "1aacf4f7ac90ebe4995ad35fb603bf020c8753043dbbf8200c6fbb8379ec8335",
-            "path": "EVT-2_bundle_v3.1.1/bundle.manifest.json",
-            "version": "3.1.1"
+            "expected_sha256": "3351ee655ffa2ce9131d38dcf73c7874cfef5462f71504e3dce00ad58e033424",
+            "path": "EVT-2_bundle_v3.2.0/bundle.manifest.json",
+            "version": "3.2.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1095,10 +1095,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.0.zip",
+            "accepted_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.1.zip",
             "doc_id": "LOCKS-1",
-            "expected_sha256": "af9f4be1af16a9818634553f49d510f8d1c59af009213ba06214dc87991949a8",
-            "version": "3.0.0"
+            "expected_sha256": "7a7f1e10bad2624882791675643754dbf50c36d623ce643b45c2ea7f6e52006c",
+            "version": "3.0.1"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -1106,10 +1106,10 @@
         {
           "details": {
             "doc_id": "LOCKS-1",
-            "expected_bytes": 22388,
-            "expected_sha256": "a3d4274f20931d2f11b7bea80937e7c2fd4ff96fb413344a7db1a4235e31ecb2",
-            "path": "LOCKS-1_bundle_v3.0.0/LOCKS-1_Contract_v3.0.0.json",
-            "version": "3.0.0"
+            "expected_bytes": 22819,
+            "expected_sha256": "17cadfb91c51df44c82caa29a10362a7c7b5a3ca9dfe9b24cbe5df4f67d1766a",
+            "path": "LOCKS-1_bundle_v3.0.1/LOCKS-1_Contract_v3.0.1.json",
+            "version": "3.0.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1117,10 +1117,10 @@
         {
           "details": {
             "doc_id": "LOCKS-1",
-            "expected_bytes": 8425,
-            "expected_sha256": "483dedd29db7870e0bd96e5e1298a33865b6fffef1a2606ac739b7cc33378061",
-            "path": "LOCKS-1_bundle_v3.0.0/LOCKS-1_Test_Gates_v3.0.0.json",
-            "version": "3.0.0"
+            "expected_bytes": 9230,
+            "expected_sha256": "7b9cc753197230e71eb5c0904953f0ffe80704a490e43b3233665423e1cb15ab",
+            "path": "LOCKS-1_bundle_v3.0.1/LOCKS-1_Test_Gates_v3.0.1.json",
+            "version": "3.0.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1129,9 +1129,9 @@
           "details": {
             "doc_id": "LOCKS-1",
             "expected_bytes": 630,
-            "expected_sha256": "bffabb15ebac18a31644496e61916280ed050c7562f0d43b478769c551da6452",
-            "path": "LOCKS-1_bundle_v3.0.0/bundle.manifest.json",
-            "version": "3.0.0"
+            "expected_sha256": "310ddf1e58584918747f76cd4ebe59b6fb0ad6fd605c2966fc6a6ebd8e1e96e1",
+            "path": "LOCKS-1_bundle_v3.0.1/bundle.manifest.json",
+            "version": "3.0.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2127,10 +2127,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/SM-0/SM-0_bundle_v1.3.0.zip",
+            "accepted_path": "contracts/SM-0/SM-0_bundle_v1.3.1.zip",
             "doc_id": "SM-0",
-            "expected_sha256": "3e03291058d1b83c61531c2f1b40d1f556cf2c2a6d9d6049fc6e1bdd58fabd60",
-            "version": "1.3.0"
+            "expected_sha256": "95e1dc2a203b1e8e15bd55b168edbf15da6c4f0a8ed74f045eb08cca9a368737",
+            "version": "1.3.1"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -2138,10 +2138,10 @@
         {
           "details": {
             "doc_id": "SM-0",
-            "expected_bytes": 19215,
-            "expected_sha256": "1ce32c7f6b24b454489562909f174b7554a3d82cfe1283fa3f7e169db0fbb04e",
-            "path": "SM-0_bundle_v1.3.0/SM-0_Contract_v1.3.0.json",
-            "version": "1.3.0"
+            "expected_bytes": 20129,
+            "expected_sha256": "ae2c1a6d3ee65d51de025ec9edbc8c27dd3d31257f9a67ce3a711a10e9b003f3",
+            "path": "SM-0_bundle_v1.3.1/SM-0_Contract_v1.3.1.json",
+            "version": "1.3.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2149,10 +2149,10 @@
         {
           "details": {
             "doc_id": "SM-0",
-            "expected_bytes": 9072,
-            "expected_sha256": "71a41cb4f1a943b4b79253a9417c0499fb3e5e24970f46892b134eb6e6b239c7",
-            "path": "SM-0_bundle_v1.3.0/SM-0_Test_Gates_v1.3.0.json",
-            "version": "1.3.0"
+            "expected_bytes": 9863,
+            "expected_sha256": "7aec4159d119593dac7c533ab1a051d8b60143964ba4cd02d58b5eaedee39afd",
+            "path": "SM-0_bundle_v1.3.1/SM-0_Test_Gates_v1.3.1.json",
+            "version": "1.3.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2161,9 +2161,9 @@
           "details": {
             "doc_id": "SM-0",
             "expected_bytes": 618,
-            "expected_sha256": "d4b1a9aa26da9fc16cf9b7368ceb482ec24fe7830a181f0806ba8bd1e3d5b94f",
-            "path": "SM-0_bundle_v1.3.0/bundle.manifest.json",
-            "version": "1.3.0"
+            "expected_sha256": "265ecee7c2940571c7cb37917714bd269035d40d3f4ccabbf7822621fd820140",
+            "path": "SM-0_bundle_v1.3.1/bundle.manifest.json",
+            "version": "1.3.1"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2489,10 +2489,10 @@
       "title": "Every current member has one accepted exact-hash pin."
     }
   ],
-  "generated_at_utc": "2026-12-04T12:17:23Z",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "CANON-1 Test Gates",
-  "version": "2.0.23"
+  "version": "2.0.24"
 }

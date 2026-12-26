@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "SM-0",
-    "version": "1.3.0"
+    "version": "1.3.1"
   },
   "doc_id": "SM-0-GATE",
   "gates": [
@@ -95,7 +95,7 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "1.3.0",
+            "equals": "1.3.1",
             "json_pointer": "/contract_ref/version"
           },
           "mode": "automated",
@@ -113,7 +113,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "1.3.0",
+            "equals": "1.3.1",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -308,14 +308,33 @@
           }
         }
       ]
+    },
+    {
+      "id": "SM0-TICK124-STALE",
+      "title": "Narrow EVT-2 stale compare exception",
+      "description": "Narrow EVT-2 stale compare exception",
+      "failure_message": "Narrow EVT-2 stale compare exception failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/data_model/constraints/3",
+            "equals": "Stale update concurrency failures MUST map to ERR-1 subcode SM_STALE_RECORD. For EVT-2.publish_event and EVT-2.open_occurrence_sales only, a stale state and lock_version compare returns bare ERR_PRECONDITION instead of SM_STALE_RECORD."
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-10-18T09:26:57Z",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
   "last_updated_utc": "2026-02-03T08:46:41.888090Z",
   "normative_source": "json",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "SM-0 Test Gates",
-  "version": "1.3.0"
+  "version": "1.3.1"
 }
