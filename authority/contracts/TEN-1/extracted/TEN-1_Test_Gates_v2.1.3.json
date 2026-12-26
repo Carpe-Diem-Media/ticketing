@@ -1,0 +1,1549 @@
+{
+  "artifact_kind": "test_gates",
+  "contract_ref": {
+    "doc_id": "TEN-1",
+    "version": "2.1.3"
+  },
+  "doc_id": "TEN-1-GATE",
+  "gates": [
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "CS-0@3.0.1"
+          },
+          "mode": "automated",
+          "type": "suite_schema_matches"
+        }
+      ],
+      "description": "suite_schema MUST match the CS bundle used by CI.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-010",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "bundle.manifest.json"
+          },
+          "mode": "automated",
+          "type": "require_bundle_manifest_filename"
+        }
+      ],
+      "description": "Bundle manifest filename MUST be canonical.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-020",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {},
+          "mode": "automated",
+          "type": "require_bundle_files_match_manifest"
+        }
+      ],
+      "description": "bundle.manifest.json MUST exactly match the JSON files in the bundle (sha256 + bytes).",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-030",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              "\\bTODO\\b",
+              "\\bTBD\\b",
+              "\\bto be decided\\b",
+              "\\bFIXME\\b"
+            ],
+            "json_pointers": [
+              "/tenancy",
+              "/rules",
+              "/change_log"
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        }
+      ],
+      "description": "No unresolved placeholders allowed in enforceable TEN-1 sections.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-040",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "app.current_org_id",
+            "json_pointer": "/tenancy/postgresrls/session_variable/name"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/postgresrls/default_deny_when_unset"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "SET LOCAL",
+            "json_pointer": "/tenancy/postgresrls/session_variable/set_method_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/postgresrls/session_variable/transaction_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "uuid_v7",
+            "json_pointer": "/tenancy/postgresrls/session_variable/type"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "RLS default-deny, session variable name, transaction scope, and type must be pinned.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-100",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/index_isolation/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/index_isolation/composite_primary_keys_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/index_isolation/composite_unique_indexes_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/index_isolation/org_id_must_be_first_column"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Index isolation invariants must be present and enabled.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-110",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/sequencing/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/sequencing/ban_global_postgres_sequences_for_tenant_visible_numbers"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Tenant-scoped sequencing invariant must be enabled.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-120",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "TEN-1-GLOBAL-ALLOWLIST-v1",
+            "json_pointer": "/tenancy/global_resources/sentinel"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "deny_by_default_allowlist_only",
+            "json_pointer": "/tenancy/global_resources/default_policy"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "IAM-1.User",
+              "IAM-1.AuthIdentity",
+              "IAM-1.PlatformRoleAssignment",
+              "TAX-1.TaxRate"
+            ],
+            "json_pointer": "/tenancy/global_resources/allowed_resources"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/global_resources/constraints/no_oltp_cross_tenant_joins"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/global_resources/constraints/no_tenant_private_data"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "read_only_if_publicly_non_sensitive",
+            "json_pointer": "/tenancy/global_resources/constraints/tenant_read_access"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "system_internal_only_no_org_context",
+            "json_pointer": "/tenancy/global_resources/constraints/writes_scope"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/global_resources/constraints/audit_required_for_writes"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/global_resources/constraints/no_org_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/global_resources/constraints/no_tenant_existence_or_activity_inference"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "TAX-1.TaxRate"
+            ],
+            "json_pointer": "/tenancy/global_resources/constraints/tenant_read_resources"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "The global allowlist must contain only the approved resources. Global resources have no tenant-private data, no cross-tenant OLTP joins or inference, public non-sensitive reads only, and system-internal writes without org context.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-130",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "attribute",
+            "json_pointer": "/tenancy/ash_multitenancy/strategy"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "org_id",
+            "json_pointer": "/tenancy/ash_multitenancy/attribute"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/ash_multitenancy/global_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Ash multitenancy strategy is locked: attribute strategy on org_id; global mode forbidden.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-135",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/http_header/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/request_path_param/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/subdomain_mapping/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/tenant_resolution/membership_validation/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/tenant_resolution/membership_validation/enforced_before_setting_tenant"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Tenant resolution hardening: client-supplied tenant via header/path/subdomain is forbidden for public clients; membership validation required.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-140",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "id": "TEN-1-GATE-145",
+      "level": "P0",
+      "must": true,
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "description": "System-internal membership proof is read-only and membership-only in transaction-local constrained-runtime FORCE-RLS candidate scope; ordinary membership-before-tenant resolution remains required.",
+      "assertions": [
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/enabled",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/policy_id",
+            "equals": "org_membership_probe"
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/caller_boundary",
+            "equals": "system_internal_only"
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/public_clients_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/requires_authenticated_human",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/authoritative_user_id_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/candidate_org_authoritative_before_proof",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/preproof_candidate_scope_allowed",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/transaction_local_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/same_backend_transaction_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/constrained_runtime_role_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/force_rls_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/superuser_forbidden",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/bypassrls_forbidden",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/table_owner_execution_forbidden",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/allowed_resource",
+            "equals": "IAM-1.OrgMembership"
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/allowed_operation",
+            "equals": "read_membership_proof"
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/read_only",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/active_membership_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/role_lookup_before_proof_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/other_tenant_resource_access_before_proof_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/writes_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/event_capability_authorization_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/persona_promotion_on_failure_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/session_promotion_on_failure_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/persist_candidate_org_on_failure_allowed",
+            "equals": false
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/hide_existence_on_failure_required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/org_membership_id_is_proof_output",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/system_internal_membership_probe/role_resolution_after_success_allowed",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/membership_validation/required",
+            "equals": true
+          }
+        },
+        {
+          "type": "json_pointer_equals",
+          "mode": "automated",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/tenant_resolution/membership_validation/enforced_before_setting_tenant",
+            "equals": true
+          }
+        }
+      ]
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/public_object_key/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/public_object_key/resolution_requirements/slug_must_not_be_used_for_resolution"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "public_surface",
+            "json_pointer": "/tenancy/tenant_resolution/profiles/1/profile_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "public_object_key"
+            ],
+            "json_pointer": "/tenancy/tenant_resolution/profiles/1/sources_in_precedence_order"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/request_path_param/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/subdomain_mapping/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/tenancy/tenant_resolution/source_constraints/http_header/public_clients_allowed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Public tenant resolution MUST be supported via public_object_key and public_surface profile, while org_id sources remain forbidden for public clients.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-141",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "hide_existence",
+            "json_pointer": "/tenancy/hide_existence/default_policy"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_NOT_FOUND",
+            "json_pointer": "/tenancy/hide_existence/when_tenant_mismatch/top_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_NOT_FOUND",
+            "json_pointer": "/tenancy/hide_existence/when_rls_denied/top_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_NOT_FOUND",
+            "json_pointer": "/tenancy/hide_existence/when_cross_tenant/top_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "hide_existence policy MUST return ERR_NOT_FOUND for tenant mismatch and RLS denial to prevent existence leakage.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-150",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing:org:{org_id}:{domain}:{entity}:{action}",
+            "json_pointer": "/tenancy/boundaries/pubsub_topics/patterns/tier1_org_scoped"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing:org:{org_id}:event:{event_id}:{domain}:{entity}:{action}",
+            "json_pointer": "/tenancy/boundaries/pubsub_topics/patterns/tier2_event_scoped"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/pubsub_topics/org_id_must_be_first_discriminator"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/pubsub_topics/wildcards_forbidden"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "PubSub topic namespace MUST be tenant-scoped (org_id-first) and use canonical Ticketing tier patterns.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-160",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing:org:{org_id}:{cache_kind}:{key}",
+            "json_pointer": "/tenancy/boundaries/cache/key_prefix_format"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/cache/org_id_must_be_first_discriminator"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Cache key prefix format MUST be ticketing-namespaced and org_id-first.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-161",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ticketing:org:{org_id}:rate_limit:{scope}:{key}",
+            "json_pointer": "/tenancy/boundaries/rate_limiting/key_prefix_format"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/rate_limiting/org_id_must_be_first_discriminator"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Rate limiting keys MUST be tenant-scoped (org_id-first) and ticketing-namespaced.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-162",
+      "level": "P1",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/privacy_boundary/subject_scope/subject_key_is_tenant_scoped"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/privacy_boundary/subject_scope/subject_key_reuse_across_tenants_forbidden"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/privacy_boundary/subject_scope/platform_wide_subject_processing_requires_explicit_multi_org_scope"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/privacy_boundary/pii_vault_sealing/org_id_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/privacy_boundary/pii_vault_sealing/cross_tenant_aliasing_forbidden"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "TEN-1 MUST declare tenant-scoped subject identifiers and forbid cross-tenant linkability (aligns PII-1 and DSAR-1).",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-163",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "TEN-1-HTTP-EXC-001-platform_orchestrator",
+            "json_pointer": "/tenancy/boundaries/http_api/exceptions/0/exception_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/http_api/exceptions/0/tenant_may_be_unset"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "The orchestrator MUST spawn per-org execution jobs that set tenant to each org_id before any tenant-scoped access.",
+            "json_pointer": "/tenancy/privacy_boundary/platform_wide_orchestration/hard_constraints/1"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Jobs MUST set tenant context before calling any tenant-scoped domain_actions; tenant context MUST be org_id and MUST be fail-closed.",
+            "json_pointer": "/tenancy/boundaries/background_jobs/tenant_set_policy"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "If tenant is unset for platform-wide orchestration, TEN-1 MUST constrain it to orchestration only and require per-org tenant-scoped execution.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-164",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "checkout_group_id",
+            "json_pointer": "/tenancy/boundaries/http_api/tenant_spanning_correlation_ids/examples/0"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/http_api/tenant_spanning_correlation_ids/rules/must_not_be_sole_query_predicate"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/http_api/tenant_spanning_correlation_ids/rules/must_not_be_authorization_boundary"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/boundaries/http_api/tenant_spanning_correlation_ids/rules/must_also_enforce_org_id_and_actor"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Tenant-spanning correlation IDs MUST be declared and constrained (checkout_group_id MUST NOT become an auth boundary).",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-165",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_NOT_FOUND",
+            "json_pointer": "/tenancy/hide_existence/when_missing_tenant/top_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: missing tenant context MUST externalize as ERR_NOT_FOUND in hide_existence mode.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-170",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": 404,
+            "json_pointer": "/tenancy/hide_existence/http_surface_uniformity/hidden_not_found/http_status"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: hide_existence HTTP uniformity MUST pin hidden-not-found to 404.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-171",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "subcode"
+            ],
+            "json_pointer": "/tenancy/hide_existence/http_surface_uniformity/hidden_not_found/must_omit_extensions"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: hide_existence HTTP uniformity MUST omit subcode to prevent tenant enumeration.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-172",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "omit_or_constant",
+            "json_pointer": "/tenancy/hide_existence/http_surface_uniformity/hidden_not_found/detail_policy"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: hide_existence MUST redact or constantize problem-details 'detail' for ERR_NOT_FOUND.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-173",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "Not found.",
+            "json_pointer": "/tenancy/hide_existence/http_surface_uniformity/hidden_not_found/constant_detail"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: hide_existence constant detail string must be pinned (if detail is ever emitted).",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-174",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/tenancy/hide_existence/http_surface_uniformity/hidden_not_found/must_not_vary_headers_by_reason"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "GC-030: hide_existence MUST enforce header uniformity (no varying headers by hidden reason).",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-175",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/emits_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [],
+            "json_pointer": "/outbox_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Prevent CI theatre: this contract MUST remain a non-producer (no outbox events).",
+      "failure_message": "Fail build: non-producer contract gained an outbox surface.",
+      "id": "TEN-1-GATE-ASSERT-NON-PRODUCER",
+      "level": "P0",
+      "must": true,
+      "title": "Non-producer contract remains event-silent"
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "ERR_NOT_FOUND",
+            "json_pointer": "/tenancy/tenant_resolution/conflict_handling/when_multiple_sources_present_and_disagree/top_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Conflicting tenant sources with TEN_TENANT_MISMATCH MUST externalize as ERR_NOT_FOUND; ERR_FORBIDDEN is not permitted at this boundary.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.0",
+      "id": "TEN-1-GATE-176",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "id": "TEN-1-GATE-146",
+      "level": "P0",
+      "must": true,
+      "description": "Verify the table-specific framework queue infrastructure exception.",
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "TEN-1-QUEUE-001",
+            "json_pointer": "/rules/20/rule_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "public.oban_jobs",
+            "json_pointer": "/rules/20/applies_to"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Verify public.oban_jobs is outside tenant RLS and absent from the global-resource allowlist.",
+              "Verify that runtime reads and writes of public.oban_jobs are limited to Oban or AshOban framework-managed operations. Use a static check or code review to demonstrate that a direct query or mutation by an unrelated internal caller using the same runtime identity is disallowed. The shared database privileges do not distinguish that caller from the framework.",
+              "Verify that a queue storage operation grants no access to governed resources and that tenant-scoped tables still enforce their existing TEN-1 database rules."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEN-1-GATE-147",
+      "level": "P0",
+      "must": true,
+      "title": "Outbox reconciler registration read and revocation",
+      "description": "Verify TEN-1-OUTBOX-REGISTRY-001 under the real governed scope and database transaction boundaries.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/21/rule_id",
+            "equals": "TEN-1-OUTBOX-REGISTRY-001"
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/tenancy/postgresrls/table_requirements/when_app_currentorg_id_is_null",
+            "equals": "deny_all_rows_except_ten_1_outbox_registry_001_read_and_select_next_retention_org_and_reject_all_tenant_scoped_writes"
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Through the governed Ash action, use the separately authorized reconciler context in global_ops. Run against PostgreSQL as the real constrained runtime role with FORCE RLS active and app.current_org_id unset. With multiple active registrations present, verify the database allows only the single registration authorized for the pass and the action returns only the required registration information. Verify allowed and denied reads are audited and audit exposure is restricted.",
+              "Test the governed read with missing, revoked, stale and unverifiable authority and with user, tenant or unrelated global_ops context. Verify denial without a tenant key or registration status. Compare responses for existing and absent registrations. Verify no caller-selected tenant lookup, public or user-facing entry point, listing, count or tenant business join and no global allowlist change.",
+              "With app.current_org_id unset, exercise other Ash read actions and all write actions on the registration store, plus tenant business reads and writes. Verify the ordinary missing-tenant guard still rejects each, including for the reconciler.",
+              "Using raw SQL test fixtures as the same constrained role with app.current_org_id unset, verify the database denies registration row and count disclosure without the authorized read transaction. Include an attempt with forged caller-set context and an attempt in a separate transaction after the authorized read. During the authorized transaction, prove RLS permits no second registration or tenant business row. In both authorized and unauthorized contexts, prove tenant-scoped INSERT, UPDATE and DELETE cannot change any registration or tenant business row. Verify persisted rows after the attempts.",
+              "Verify the reconciler sets explicit org scope and normal tenant enforcement before any tenant outbox access. Remove or revoke a registration between passes and repeat after restart. Verify a cached registration or wake cannot enable another tenant pass.",
+              "Race registration changes and revocation against a reconciler write using overlapping transactions. Verify that the write transaction rechecks current authority, rejects a stale or revoked registration when the change wins, and preserves the committed write when it wins first. Verify the same guard rejects missing or unverifiable authorization."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEN-1-TICK128-ADMISSION-SELECTOR",
+      "level": "P0",
+      "must": true,
+      "description": "The dedicated retention selector and admission controls are fixed and do not create general tenantless access.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission",
+            "equals": {
+              "owner_and_admission": "The platform organization provisioning service owns OrganizationAdmission, one tenant-scoped identity and lifecycle record for every organization ever admitted. Only governed org-scoped provisioning creates or updates it. Admission binds assigned org_id, owner-authorized admission receipt and initial schedule enrollment in one transaction before the first governed transition. Identifiers and admission time MUST NOT change. Eligibility or lifecycle changes increment eligibility_version. The ledger is not a global resource and no removal is authorized.",
+              "fields": {
+                "org_id": "c1",
+                "admission_id": "c1",
+                "admitted_at_utc": "c1",
+                "lifecycle": "c1",
+                "eligibility_version": "c1",
+                "enrolled_at_utc": "c1",
+                "updated_at_utc": "c1"
+              },
+              "field_rules": "admission_id is the UUIDv7 receipt identity; lifecycle is active or deactivated; eligibility_version increases monotonically at every eligibility or lifecycle change. All fields use p2_audit_evidence and have no expiry solely under the DATA-1 OrganizationAdmission exception. No names, contact information or actor payload are permitted.",
+              "migration": "Before activation, the platform owner MUST attest a versioned migration roster derived from original admission receipts, import each organization in verified scope and sign reconciliation of every receipt to exactly one ledger record and enrollment, including deactivated organizations. A greenfield start requires explicit evidence of an empty population. Missing source, unresolved discrepancy or incomplete import blocks qualification. The roster is only an initial controlled read and MUST NOT become a second application directory. Freeze admissions during reconciliation and release only after coverage is verified. The signed versioned reconciliation MUST cover original receipts for all admissions and enrollments, including ownerless organizations, or an independently checked empty population using the provisioning inventory. Missing inventory, unverifiable provenance or discrepancies block activation. No retrospective issuance is permitted. Roster classification and disposition require separate approval before collection.",
+              "selector": "A dedicated platform control-plane service directly invokes select_next_retention_org, a sequential auditable selector. No tenantless worker or generated scheduler may invoke it. Under transaction-local verified coordinator context, actor, correlation and purpose are set before the read. Action and database policy MUST independently enforce the revocable evt.audit_retention.coordinate capability, deny by default and clear context on exit. It returns only the next eligible org_id and eligibility/version token, or verified end, without caller-chosen identifiers, arbitrary queries, counts, business data, skips or rewinds. It grants no tenant data access, tenantless writes, general enumeration or outbox registry access. Missing, forged, revoked, stale, cross-purpose or unverifiable authority denies before disclosure. A selection may authorize only one matching tenant job. Selection and grant are revalidated at dispatch and execution and eligibility or revocation fences the guarded write.",
+              "coverage": "The provisioning service enrolls all admitted organizations, including ownerless and deactivated organizations, and continues scheduling indefinitely. Before activation and each cycle it reconciles ledger, enrollment and successful per-organization execution through separately authorized one-org transactions. Missing, overdue or unverifiable coverage fails qualification, alerts operations with restricted details and requires catch-up under fresh authorization. An unavailable source means coverage is unknown, never successful. The ledger is the sole recurring inventory; recurring roster reads and discovery through membership, outbox or business data are forbidden.",
+              "cycle": "At cycle start fix a consistent snapshot of committed admissions, ordered by unique org_id. Require an uninterrupted complete dispatch pass and a complete verification pass over the same population. Verification selection grants no dispatch permission. Tenant reconciliation checks enrollment, committed dispatch receipt cycle and tenant binding, and matching permanent execution proof for occurrence, execution ID and authorized actor. It returns only a fixed outcome; a committed zero count qualifies but a queued job does not. Complete a cycle only at verified end after all checks succeed and no unresolved attempts remain. Audit start, interruption and completion in the restricted sink. A lost snapshot or uncertain traversal invalidates the pass; restart with a fresh snapshot under the same cycle identity, reusing and reconciling existing logical work before dispatch. New admissions enroll immediately and receive coverage by the next cycle at latest. Missing, stale or expired receipts cannot certify coverage; retain the gap and qualify catch-up separately.",
+              "audit_and_dispatch": "Before selection, durably record an attempt in the restricted security sink; before disclosure persist its successful result. A server-generated opaque selection_id links dispatch attempts. Append denial and failure outcomes independently after rollback; missing outcome is unresolved. Before dispatch reauthorization append its attempt and independently append a fixed denied, rolled_back, committed or unknown outcome after the tenant transaction. Resolve unknown only after authorized tenant receipt reconciliation. Sink failure or missing outcome fails closed, alerts operations and blocks coverage. Never repeat a possibly committed enqueue solely to repair audit evidence. The sink is not proof of dispatch or execution.",
+              "dispatch_receipt": "Bind each selection in a trusted single-use authorization to one org, eligibility_version, grant revision and cycle. No caller supplies that binding. In the same tenant transaction as enqueue, persist a restricted dispatch receipt with c1 org_id, selection_id, cycle_id, eligibility_version, grant_revision, schedule_occurrence_id, execution_id, job_id, recorded_at_utc and expires_at_utc, and c2 coordinator_actor_id. Enforce one dispatch per logical occurrence. Rollback leaves no receipt. On lost response reauthorize and resolve the receipt before re-enqueue. Only a verified committed receipt establishes dispatch; only its matching committed execution proof establishes completion. Restrict receipt access to tenant dispatch, execution and reconciliation actions under forced RLS.",
+              "sink": "The append-only platform security audit sink is outside tenant business storage and accepts only authenticated audit submissions. It stores c1 UUIDv7 attempt_id, cycle_id, stage, outcome, recorded_at_utc and expires_at_utc, plus c2 verified system actor ID when available and a server-generated opaque selection_id for successful selection and linked dispatch. It stores no tenant key, reason, credentials, raw input or business values. Only a dedicated audited security-review capability may inspect records. Its reconciliation check may attest a fixed complete or unresolved result for the current cycle without exposing records. Sink and dispatch evidence use p2 with mandatory expiry 2555 days after recording, scheduled tombstoning and applicable hold precedence, subject to any longer binding minimum. Govern security retention independently of the primary marker cycle. No cascading deletion or ARCH event is authorized.",
+              "approval_and_scope": "A dedicated platform control-plane action accepts only an authenticated platform owner instruction assigning the exact preallocated org_id for organization admission. Before any tenant access, the platform authorization boundary MUST verify the current owner identity, explicit platform approval capability and integrity of the exact instruction, and derive transaction-local scope from that target. An operator-supplied assignment, substituted target, missing or stale authorization MUST be rejected before tenant access. This route works for an ownerless organization and does not grant tenant discovery or tenantless database reads. The owner action alone creates the original approval. A separately authorized platform operator MAY submit its scoped reference; only the provisioning service issues, verifies and admits. Tenant membership or general administration alone grants no approval right. The issuer and verifier MUST NOT create approvals. Only the owner may revoke approval.",
+              "receipt_binding": "The owner action generates request_id as UUIDv7 for the proven org and fixes the purpose to organization admission. The internal issuer assigns admission_id as UUIDv7 once under the original approval lock. The receipt is the complete (org_id, request_id, admission_id) binding, not an unqualified UUID. The verifier resolves the exact binding against the protected original row in authenticated org scope. Initially empty issuance fields may be populated once only by the issuer. Keys and unique constraints are tenant-first and no cross-org lookup or global tenant-table uniqueness is added. No request identity may be rebound, caller-selected or copied to another organization.",
+              "revocation_and_retry": "Issuance, revocation and admission MUST serialize on the original approval row through commit. After waiting, recheck current authorization, tenant, complete binding, expiry and revocation before a write. Revocation committed first blocks admission; admission committed first remains enrolled and later revocation prevents new use. A currently authorized reconciliation action may report a matching existing outcome after revocation without reissuing or authorizing another write. While evidence is unexpired, reconcile an uncertain commit under the same lock before retry. Confirmed rollback permits reuse only of a still-authorized binding. At expiry refuse issuance, admission and request replay even under hold. If reconciliation did not finish before expiry the original request outcome remains unverifiable; do not infer rollback, reissue or retry the write. A separately authorized lookup by org and admission_id may confirm ledger enrollment without reconstructing provenance or proving the original request.",
+              "enrollment_and_replay": "The governed admission transaction revalidates the approved binding and creates the immutable ledger identity and enrolled_at_utc together. Its commit is operative initial enrollment; no second registration or initial job is needed. A receipt alone grants no transition. After current authorization and same-org reconciliation, an identical request returns the existing result; conflicting bindings fail closed. Concurrent attempts produce at most one logical admission. Rollback creates neither admission nor enrollment. An unknown commit remains unknown until authorized same-org reconciliation; never infer rollback or reissue. Eligibility and lifecycle remain as already governed; enrollment includes ownerless and deactivated organizations and coverage is required by the next cycle.",
+              "handoff": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay.",
+              "locking": "The original approval register and OrganizationAdmission MUST share the same PostgreSQL database. The admission transaction itself MUST acquire the original approval row lock and retain it through commit or rollback. Issuance, revocation and admission serialize on the original approval row and retain the lock through commit. Where other locks are acquired, LOCKS-1 canonical ordering applies, including tenant_root before event and event_occurrence; approval coordination MUST NOT reverse that ordering. Revalidate authorization, target, full binding, expiry and revocation after waiting.",
+              "approval_evidence_hold": "Platform Provisioning owns per-approval evidence holds. The named TEN-1.set_provisioning_approval_hold and TEN-1.release_provisioning_approval_hold actions require a designated human platform security reviewer with an explicit provisioning.approval_hold.manage grant and current privileged authorization in the verified target organization. Approval, submission, issuance, general administration and tenant membership confer no inherited grant. Each successful change atomically writes restricted internal provisioning audit evidence containing org_id, approval reference, actor_id, request_id, trace_id, contract_id TEN-1, operation, action_id equal to the named action, controlled reason, before and after status and time. No event or outbox is authorized. Hold overrides disposal only and never extends authorization or request usability. DATA-1 governs evidence expiry and disposal. Hold set, release and disposal MUST serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold.",
+              "provisioning_actions": {
+                "TEN-1.create_provisioning_approval": "provisioning.approval.manage",
+                "TEN-1.revoke_provisioning_approval": "provisioning.approval.revoke",
+                "TEN-1.submit_provisioning_approval": "provisioning.approval.submit",
+                "TEN-1.issue_provisioning_receipt": "provisioning.receipt.issue",
+                "TEN-1.verify_provisioning_receipt": "provisioning.receipt.verify",
+                "TEN-1.admit_organization": "provisioning.admission.execute",
+                "TEN-1.set_provisioning_approval_hold": "provisioning.approval_hold.manage",
+                "TEN-1.release_provisioning_approval_hold": "provisioning.approval_hold.manage",
+                "TEN-1.review_provisioning_evidence": "provisioning.approval_evidence.review"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEN-1-TICK128-DB",
+      "level": "P0",
+      "must": true,
+      "description": "Forced RLS and transaction-local authorization allow only the named bounded read.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/2",
+            "equals": {
+              "applies_to": "All tenant-scoped Postgres tables",
+              "category": "postgres_rls",
+              "id": "TEN-1-RULE-003",
+              "rationale": "RLS is the hard guardrail preventing accidental cross-tenant reads/writes.",
+              "rule_id": "TEN-1-DB-001",
+              "severity": "P0",
+              "text": "Tenant-scoped tables, including the dedicated registration store and OrganizationAdmission ledger, MUST have RLS enabled and forced. Policies MUST restrict access to app.current_org_id except that the registration store's read policy MAY admit at most one active registration for the authorized pass under TEN-1-OUTBOX-REGISTRY-001, and the ledger's read policy MAY admit only the bounded select_next_retention_org under /retention_organization_admission and its verified transaction-local coordinator authorization. The database MUST enforce these read restrictions under the constrained runtime role. With app.current_org_id unset, all other reads and every write to tenant-scoped tables MUST be denied."
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/3",
+            "equals": {
+              "applies_to": "All app-role DB sessions for tenant-scoped operations",
+              "category": "postgres_rls",
+              "id": "TEN-1-RULE-004",
+              "rationale": "SET LOCAL prevents tenant leakage across pooled connections and ensures scoping to the transaction.",
+              "rule_id": "TEN-1-DB-002",
+              "severity": "P0",
+              "text": "For tenant-scoped operations, the tenant session variable is app.current_org_id and MUST be set using SET LOCAL inside a transaction. The specific registration read in TEN-1-OUTBOX-REGISTRY-001 and the bounded select_next_retention_org read under /retention_organization_admission MUST run with app.current_org_id unset. Each database authorization MUST be verified and scoped to its own read transaction and MUST NOT be carried into tenant-scoped work or another transaction."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEN-1-TICK135-RECONCILIATION",
+      "level": "P0",
+      "must": true,
+      "description": "Verify the approved TICK-135 contract provisions.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/approval_and_scope",
+            "equals": "A dedicated platform control-plane action accepts only an authenticated platform owner instruction assigning the exact preallocated org_id for organization admission. Before any tenant access, the platform authorization boundary MUST verify the current owner identity, explicit platform approval capability and integrity of the exact instruction, and derive transaction-local scope from that target. An operator-supplied assignment, substituted target, missing or stale authorization MUST be rejected before tenant access. This route works for an ownerless organization and does not grant tenant discovery or tenantless database reads. The owner action alone creates the original approval. A separately authorized platform operator MAY submit its scoped reference; only the provisioning service issues, verifies and admits. Tenant membership or general administration alone grants no approval right. The issuer and verifier MUST NOT create approvals. Only the owner may revoke approval."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/receipt_binding",
+            "equals": "The owner action generates request_id as UUIDv7 for the proven org and fixes the purpose to organization admission. The internal issuer assigns admission_id as UUIDv7 once under the original approval lock. The receipt is the complete (org_id, request_id, admission_id) binding, not an unqualified UUID. The verifier resolves the exact binding against the protected original row in authenticated org scope. Initially empty issuance fields may be populated once only by the issuer. Keys and unique constraints are tenant-first and no cross-org lookup or global tenant-table uniqueness is added. No request identity may be rebound, caller-selected or copied to another organization."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/revocation_and_retry",
+            "equals": "Issuance, revocation and admission MUST serialize on the original approval row through commit. After waiting, recheck current authorization, tenant, complete binding, expiry and revocation before a write. Revocation committed first blocks admission; admission committed first remains enrolled and later revocation prevents new use. A currently authorized reconciliation action may report a matching existing outcome after revocation without reissuing or authorizing another write. While evidence is unexpired, reconcile an uncertain commit under the same lock before retry. Confirmed rollback permits reuse only of a still-authorized binding. At expiry refuse issuance, admission and request replay even under hold. If reconciliation did not finish before expiry the original request outcome remains unverifiable; do not infer rollback, reissue or retry the write. A separately authorized lookup by org and admission_id may confirm ledger enrollment without reconstructing provenance or proving the original request."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/approval_evidence_hold",
+            "equals": "Platform Provisioning owns per-approval evidence holds. The named TEN-1.set_provisioning_approval_hold and TEN-1.release_provisioning_approval_hold actions require a designated human platform security reviewer with an explicit provisioning.approval_hold.manage grant and current privileged authorization in the verified target organization. Approval, submission, issuance, general administration and tenant membership confer no inherited grant. Each successful change atomically writes restricted internal provisioning audit evidence containing org_id, approval reference, actor_id, request_id, trace_id, contract_id TEN-1, operation, action_id equal to the named action, controlled reason, before and after status and time. No event or outbox is authorized. Hold overrides disposal only and never extends authorization or request usability. DATA-1 governs evidence expiry and disposal. Hold set, release and disposal MUST serialize on the original approval row through commit. A hold committed first prevents disposal; disposal committed first is not undone by a later hold."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/provisioning_actions",
+            "equals": {
+              "TEN-1.create_provisioning_approval": "provisioning.approval.manage",
+              "TEN-1.revoke_provisioning_approval": "provisioning.approval.revoke",
+              "TEN-1.submit_provisioning_approval": "provisioning.approval.submit",
+              "TEN-1.issue_provisioning_receipt": "provisioning.receipt.issue",
+              "TEN-1.verify_provisioning_receipt": "provisioning.receipt.verify",
+              "TEN-1.admit_organization": "provisioning.admission.execute",
+              "TEN-1.set_provisioning_approval_hold": "provisioning.approval_hold.manage",
+              "TEN-1.release_provisioning_approval_hold": "provisioning.approval_hold.manage",
+              "TEN-1.review_provisioning_evidence": "provisioning.approval_evidence.review"
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/handoff",
+            "equals": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/enrollment_and_replay",
+            "equals": "The governed admission transaction revalidates the approved binding and creates the immutable ledger identity and enrolled_at_utc together. Its commit is operative initial enrollment; no second registration or initial job is needed. A receipt alone grants no transition. After current authorization and same-org reconciliation, an identical request returns the existing result; conflicting bindings fail closed. Concurrent attempts produce at most one logical admission. Rollback creates neither admission nor enrollment. An unknown commit remains unknown until authorized same-org reconciliation; never infer rollback or reissue. Eligibility and lifecycle remain as already governed; enrollment includes ownerless and deactivated organizations and coverage is required by the next cycle."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention_organization_admission/locking",
+            "equals": "The original approval register and OrganizationAdmission MUST share the same PostgreSQL database. The admission transaction itself MUST acquire the original approval row lock and retain it through commit or rollback. Issuance, revocation and admission serialize on the original approval row and retain the lock through commit. Where other locks are acquired, LOCKS-1 canonical ordering applies, including tenant_root before event and event_occurrence; approval coordination MUST NOT reverse that ordering. Revalidate authorization, target, full binding, expiry and revocation after waiting."
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Admit an ownerless organization using a verified platform owner instruction. Prove that substituted, stale, unauthorized or wrong-purpose instructions and mismatched handoffs fail before tenant access. Ordinary membership checks remain in force outside provisioning.",
+              "Run concurrent duplicate issuance for the same approved request and verify one immutable receipt. Reject issuer self-approval, forged references and cross-org reuse even with coincident UUIDs, without disclosing another tenant.",
+              "Trace the approval lock and enrollment write to the same PostgreSQL transaction. Race revocation against admission in both orders. If revocation commits first, deny admission. If admission commits first, retain enrollment and permit only authorized read-only reconciliation of that outcome after revocation.",
+              "Verify matching authorized retry returns the single committed enrollment and a conflicting receipt fails. Confirm rollback leaves no admission or enrollment. Simulate a lost commit reply after confirmed commit and after abort. Reconcile under the approval lock before any retry and prove no duplicate enrollment.",
+              "Test before and after expiry with and without an evidence hold. After expiry deny issuance, admission and replay. An unresolved request remains unverifiable and cannot trigger reissue or write retry. A separately authorized lookup can confirm only ledger enrollment."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TEN-1-TICK137-P02-B",
+      "level": "P0",
+      "must": true,
+      "description": "Verify TICK-137 authority and behavioral requirements.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/protected_transaction_authorization",
+            "equals": {
+              "executor": "A protected action MUST receive independently authenticated executor authorization bound to the actual checked-out top-level transaction, current actor and authority, tenant, operation, exact target and qualification generation. The trusted executor accepts no caller SQL and reads its transaction coordinates from the pinned business connection. A platform-managed workload identity and authenticated local service channel independent of the Repo credential authenticate the executor to a separate authorizer. A database-only holder cannot invoke that channel or choose transaction coordinates. Executor or migration-owner compromise is outside this credential-only threat model.",
+              "permit": "The separate least-privileged authorizer independently validates executor, action evidence and current protected identity and grants, then commits a private tenant-scoped permit using a separate control connection. It never writes business effects or waits for uncommitted business rows. The original READ COMMITTED business transaction observes the permit only in a subsequent statement. The policy helper derives live connection identity rather than accepting caller-provided proof. Bind the permit to actor, org, operation, exact target, instance and epoch, database, login, backend, assigned top-level transaction, qualification generation and expiry. It is not a bearer credential or evidence that all business effects occurred.",
+              "failure": "Authorization MUST cease to work at transaction end, on identity or target mismatch, current-grant loss, expiry, qualification invalidation or instance epoch change. A direct database credential, caller-selected settings or transaction coordinates alone MUST NOT acquire or transfer authorization. Failure to authenticate, verify, observe the permit or establish complete hold coverage for an action relying on that coverage MUST deny and roll back business effects. No separate business writer, role assumption or tenant-unset domain read is permitted.",
+              "qualification": "Before enabling, prove transaction identity cannot be confused after reconnect, pooling, restart, failover or wraparound. For operations relying on primary audit holds, lock tenant_root then read a complete tenant-scoped snapshot in a separate statement; select earliest active set time, breaking ties by lowest UUID bytes. Compare empty, single and overlapping holds to an independently authorized complete view and deny uncertain coverage, hidden rows or drift. Retain the existing Repo role and single governed business transaction.",
+              "maintenance": "A separately authorized exclusive platform operations principal disables new protected transactions, invalidates qualification and drains active and idle sessions before changing policy, roles or trusted identity. Verify the drain; failure or uncertainty keeps the path disabled. Requalify effective grants, source integrity, identities, coverage and policies after changes or epoch change. A drift detector invalidates qualification and denies subsequent use. A failed rollout stays disabled until the previous configuration independently passes qualification."
+            }
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Observe the actual business backend and top-level transaction and prove visibility only in a later READ COMMITTED statement. Deny direct credentials, forged invocation, tuple substitution, actor, org, target or action mismatch, grant loss, invalid generation, expiry, commit, abort, reconnect, pool reuse and epoch change.",
+              "Prove rollback on authorizer outage and policy error, same-org and cross-org denial, no unscoped domain reads, and authorized legitimate writes after grant passes. Verify active and idle drain, interrupted drain, drift and failure to requalify.",
+              "Compare empty, single and overlapping holds to a complete independently authorized view, including one or all hidden and drift. Verify snapshot timing and tie-break, fail closed on uncertain coverage, and race revocation in both orders without deadlock."
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "generated_at_utc": "2026-12-04T04:52:44Z",
+  "last_updated_utc": "2026-12-04T04:52:44Z",
+  "schema_version": "test-gates/1.0",
+  "status": "active",
+  "suite_schema": "CS-0@3.0.1",
+  "title": "TEN-1 Test Gates v2.1.2",
+  "updated_at_utc": "2026-12-04T04:52:44Z",
+  "version": "2.1.3",
+  "authority_review_gates": [
+    {
+      "id": "TEN-1-FPP-CORRECTION-REVIEW",
+      "level": "P0",
+      "must": true,
+      "mode": "manual",
+      "description": "Review the approved authority corrections in the paired versionless contract.json draft. Confirm the contract text contains no contradictory legacy lock for the corrected behavior.",
+      "failure_message": "Approved authority correction or legacy contradiction remains unresolved."
+    }
+  ]
+}

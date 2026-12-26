@@ -1,0 +1,14 @@
+{
+  "doc_id": "IAM-1",
+  "version": "4.2.3",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-137 protected authorization source successor.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "4.2.2",
+    "source_zip_sha256": "bea4d836ffe794b7b8a438f1927c0b0207864a5dc347339475cccc757fee37d0"
+  }
+}

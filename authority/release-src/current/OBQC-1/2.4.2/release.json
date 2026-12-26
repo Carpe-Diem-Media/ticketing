@@ -1,0 +1,14 @@
+{
+  "doc_id": "OBQC-1",
+  "version": "2.4.2",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-137 scoped authority successor.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.4.1",
+    "source_zip_sha256": "b11a69663797b12c72f12db18ab2945f503ac7c714595eaeafe2ce0fa75d13d9"
+  }
+}

@@ -9,7 +9,7 @@ def contract(doc, version):
 
 
 def test_audit_schema_and_classification():
-    evt = contract('EVT-2', '3.2.2')
+    evt = contract('EVT-2', '3.2.3')
     audit = next(r for r in evt['data_model']['resources'] if r['name'] == 'EventAuditEntry')
     fields = {a['name']: a for a in audit['attributes']}
     expected = {
@@ -37,7 +37,7 @@ def test_audit_schema_and_classification():
 
 
 def test_atomicity_retention_and_narrow_exceptions():
-    evt = contract('EVT-2', '3.2.2')
+    evt = contract('EVT-2', '3.2.3')
     rules = evt['transition_audit_authority']
     assert all(term in rules[0] for term in ('exactly one', 'same transaction', 'roll back', 'Denied, invalid, stale and losing', 'MUST NOT be enqueued'))
     assert all(term in rules[2] for term in ('OrgRoleAssignment', 'same transaction', 'MUST NOT set actor_role'))
@@ -48,21 +48,21 @@ def test_atomicity_retention_and_narrow_exceptions():
     for name in ('publish_event', 'open_occurrence_sales'):
         assert any('one EventAuditEntry' in r and 'roll back' in r for r in evt['domain_actions'][name]['validation_rules'])
     assert 'outbox_event' not in evt['domain_actions']['open_occurrence_sales']
-    locks = contract('LOCKS-1', '3.0.1')['lock_primitives']['preferred'][3]['rules']
+    locks = contract('LOCKS-1', '3.0.2')['lock_primitives']['preferred'][3]['rules']
     assert locks['conflict_is']['subcode'] == 'LOCKS_OPTIMISTIC_CONFLICT'
     assert 'Only for EVT-2.publish_event and EVT-2.open_occurrence_sales' in locks['tick124_exception']
     sm = contract('SM-0', '1.3.1')
     assert 'SM_STALE_RECORD' in sm['data_model']['constraints'][3]
     assert 'bare ERR_PRECONDITION' in sm['data_model']['constraints'][3]
     deps = {d['doc_id']: d['min_version'] for d in evt['dependencies']}
-    assert deps['LOCKS-1'] == '3.0.1' and deps['SM-0'] == '1.3.1'
+    assert deps['LOCKS-1'] == '3.0.2' and deps['SM-0'] == '1.3.1'
 
 
 def test_paired_gates_reject_missing_audit_field_and_weakened_stale_rule():
     import copy
 
-    evt = contract('EVT-2', '3.2.2')
-    gates = json.loads((ROOT / 'contracts' / 'EVT-2' / 'extracted' / 'EVT-2_Test_Gates_v3.2.2.json').read_text())
+    evt = contract('EVT-2', '3.2.3')
+    gates = json.loads((ROOT / 'contracts' / 'EVT-2' / 'extracted' / 'EVT-2_Test_Gates_v3.2.3.json').read_text())
 
     def gate_accepts(document, gate_id):
         gate = next(item for item in gates['gates'] if item['id'] == gate_id)

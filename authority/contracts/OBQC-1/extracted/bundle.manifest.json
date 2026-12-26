@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "OBQC-1",
-    "bundle_version": "2.4.1"
+    "bundle_version": "2.4.2"
   },
   "doc_id": "OBQC-1",
   "files": [
     {
-      "bytes": 55503,
-      "path": "OBQC-1_Contract_v2.4.1.json",
-      "sha256": "39dcd8c4d7d675de53054f17f212aee9e1b5b96ea168a68ec2b03f1720ec8330"
+      "bytes": 56534,
+      "path": "OBQC-1_Contract_v2.4.2.json",
+      "sha256": "edc0f31695dcc9c13e60abf3c786fa726c1114c502e486a669e10af5bde3f21b"
     },
     {
-      "bytes": 22172,
-      "path": "OBQC-1_Test_Gates_v2.4.1.json",
-      "sha256": "fa7150cf4a9035307e3c5fb189e09325405435c882d37bbc0779ca5d4ea07051"
+      "bytes": 24426,
+      "path": "OBQC-1_Test_Gates_v2.4.2.json",
+      "sha256": "cfc0f741ddded2f183805c323080ccf1ead6ffa970930973b9cb64aeb96a2dda"
     }
   ],
-  "generated_at_utc": "2026-12-26T08:48:06Z",
+  "generated_at_utc": "2026-12-26T16:30:00Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "2.4.1"
+  "version": "2.4.2"
 }
