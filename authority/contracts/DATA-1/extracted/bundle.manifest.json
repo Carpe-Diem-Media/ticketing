@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "DATA-1",
-    "bundle_version": "2.0.3"
+    "bundle_version": "2.0.4"
   },
   "doc_id": "DATA-1",
   "files": [
     {
-      "bytes": 26717,
-      "path": "DATA-1_Contract_v2.0.3.json",
-      "sha256": "1ceb6658e9eb1c8bcf36675ba4e5fb8fbe0aac6c93b76ca4d313800e4fa8c8af"
+      "bytes": 32847,
+      "path": "DATA-1_Contract_v2.0.4.json",
+      "sha256": "d611d5ebe9aa2745686f420777ed1a26c7a79902fa492bfe10e7c03acb488654"
     },
     {
-      "bytes": 22458,
-      "path": "DATA-1_Test_Gates_v2.0.3.json",
-      "sha256": "7ff45e41d4967ef4a5a105d28a6fb04706efd3c0c7f4415f5333638be42ae965"
+      "bytes": 41999,
+      "path": "DATA-1_Test_Gates_v2.0.4.json",
+      "sha256": "877e5b66078ea27392dc2737a14652c83bfee64f2cfc3bfb21de69a5879ee5f9"
     }
   ],
-  "generated_at_utc": "2026-10-09T00:00:00Z",
+  "generated_at_utc": "2026-12-26T08:48:06Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "2.0.3"
+  "version": "2.0.4"
 }

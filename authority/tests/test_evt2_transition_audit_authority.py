@@ -9,7 +9,7 @@ def contract(doc, version):
 
 
 def test_audit_schema_and_classification():
-    evt = contract('EVT-2', '3.2.0')
+    evt = contract('EVT-2', '3.2.1')
     audit = next(r for r in evt['data_model']['resources'] if r['name'] == 'EventAuditEntry')
     fields = {a['name']: a for a in audit['attributes']}
     expected = {
@@ -37,7 +37,7 @@ def test_audit_schema_and_classification():
 
 
 def test_atomicity_retention_and_narrow_exceptions():
-    evt = contract('EVT-2', '3.2.0')
+    evt = contract('EVT-2', '3.2.1')
     rules = evt['transition_audit_authority']
     assert all(term in rules[0] for term in ('exactly one', 'same transaction', 'roll back', 'Denied, invalid, stale and losing', 'MUST NOT be enqueued'))
     assert all(term in rules[2] for term in ('OrgRoleAssignment', 'same transaction', 'MUST NOT set actor_role'))
@@ -61,8 +61,8 @@ def test_atomicity_retention_and_narrow_exceptions():
 def test_paired_gates_reject_missing_audit_field_and_weakened_stale_rule():
     import copy
 
-    evt = contract('EVT-2', '3.2.0')
-    gates = json.loads((ROOT / 'contracts' / 'EVT-2' / 'extracted' / 'EVT-2_Test_Gates_v3.2.0.json').read_text())
+    evt = contract('EVT-2', '3.2.1')
+    gates = json.loads((ROOT / 'contracts' / 'EVT-2' / 'extracted' / 'EVT-2_Test_Gates_v3.2.1.json').read_text())
 
     def gate_accepts(document, gate_id):
         gate = next(item for item in gates['gates'] if item['id'] == gate_id)

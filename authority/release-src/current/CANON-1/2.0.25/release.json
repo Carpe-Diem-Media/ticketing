@@ -1,0 +1,63 @@
+{
+  "doc_id": "CANON-1",
+  "generated_at_utc": "2026-12-26T09:00:00Z",
+  "release_intent": "Generated exact-hash suite pinset from current CANON, manifest, and validated candidates.",
+  "release_status": "candidate",
+  "source_provenance": {
+    "generation_inputs": {
+      "active_manifest_sha256": "96a27ec5c76e6dc376b36e18defa988d72e2ac08bc10635987542b62864ad598",
+      "base_canon_version": "2.0.24",
+      "base_canon_zip_sha256": "2de24916c07c8e67cfc62cb4077d390d8721da38552e478acb50a3241b41eeb3",
+      "candidate_releases": [
+        {
+          "doc_id": "DATA-1",
+          "sha256": "2e962736b2a5284b0b995eaa3691464aae4e3f4dab9d1218fdb6b7363e003c2a",
+          "version": "2.0.4"
+        },
+        {
+          "doc_id": "DP-1",
+          "sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
+          "version": "3.0.1"
+        },
+        {
+          "doc_id": "EVT-2",
+          "sha256": "590717342cb56c01787cb16a1cc197fcee8aaf693ee8e2f5faec87bb6246bbf4",
+          "version": "3.2.1"
+        },
+        {
+          "doc_id": "IAM-1",
+          "sha256": "640ce564ad3a74e6747f95913fa58ecce963def7a90913a000aed764bdfbd9bc",
+          "version": "4.2.1"
+        },
+        {
+          "doc_id": "OBQC-1",
+          "sha256": "b11a69663797b12c72f12db18ab2945f503ac7c714595eaeafe2ce0fa75d13d9",
+          "version": "2.4.1"
+        },
+        {
+          "doc_id": "TEN-1",
+          "sha256": "cd0b6013836d5094ae511e817990dfd23396560d604dbbd1877b17c550c01455",
+          "version": "2.1.1"
+        },
+        {
+          "doc_id": "V42-0",
+          "sha256": "1e39dd922cbf3ab053c6b7c00c2f48aa4fe02c3a82fd53b14e749bfb44dd20a1",
+          "version": "1.8.3"
+        }
+      ],
+      "dependency_closure_sha256": "307955e547d9ec2245b0daaa5c7ff18c8319183babba66c2267ea450d0fc318d",
+      "generator_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
+      "generator_version": "2.0.0",
+      "manifest_validation_status": "VALID",
+      "superseded_identity_defects": []
+    },
+    "generator": "tools/generate_canon.py",
+    "generator_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
+    "generator_version": "2.0.0",
+    "kind": "manifest-backed-canonical-successor",
+    "path": "generation-provenance.json",
+    "selection_sha256": "bcdc4d2a32533a190ef1a1334c35e7ca8805424fc823fcd10806cbfaa73d9751"
+  },
+  "suite_schema": "CS-0@3.0.1",
+  "version": "2.0.25"
+}
