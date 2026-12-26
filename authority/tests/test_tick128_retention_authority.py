@@ -155,3 +155,22 @@ def test_scoped_rules_and_gates_cover_reviewed_boundaries():
     assert 'outcome is committed' in constraints['hold_proof'] and 'null for release' in constraints['hold_proof']
     for requirement in ('result is committed', 'only for hold operations', 'only for retention', 'only for hold set', 'null'):
         assert requirement in constraints['replay_execution_proof']
+
+
+def test_dp_selector_gate_matches_both_transaction_context_rules():
+    dp = active_contract("DP-1")
+    path = next((ROOT / "contracts/DP-1/extracted").glob("DP-1_Test_Gates_v*.json"))
+    gates = json.loads(path.read_text())["gates"]
+    gate = next(g for g in gates if g["id"] == "DP-1-TICK128-SELECTOR")
+    expected = {
+        f"/rules/{index}/statement": rule["statement"]
+        for index, rule in enumerate(dp["rules"])
+        if rule["id"] in {"DP-002", "DP-003"}
+    }
+    asserted = {
+        a["details"]["json_pointer"]: a["details"]["equals"]
+        for a in gate["assertions"]
+        if a["mode"] == "automated" and a["type"] == "json_pointer_equals"
+        and a["details"]["artifact_kind"] == "contract"
+    }
+    assert asserted == expected

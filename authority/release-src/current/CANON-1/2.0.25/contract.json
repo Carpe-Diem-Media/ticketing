@@ -307,17 +307,17 @@
           "sha256": "83e2861e0036bc99b56915eb735ad568b3181204934cc97e1c5544269ee65a86"
         },
         {
-          "bytes": 17201,
+          "bytes": 17381,
           "path": "DP-1_bundle_v3.0.1/DP-1_Test_Gates_v3.0.1.json",
-          "sha256": "11a81c57171833757299010bbff6cd14fbb8851b0725a802506ffdd38fe35e92"
+          "sha256": "7184baa85540e54f55f01c298ac98837ba63818cdc6240b5bdfd18fba62eb226"
         },
         {
           "bytes": 619,
           "path": "DP-1_bundle_v3.0.1/bundle.manifest.json",
-          "sha256": "fdfac5aa5e0267eba79317de7560bf3d2ec823c45ce08680ca91815afe2a07e7"
+          "sha256": "14db3f06f00e3710bac6953074ab4a36ce0e9ca8f7345f6a56a12e63a6624b94"
         }
       ],
-      "bundle_sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+      "bundle_sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
       "doc_id": "DP-1",
       "membership_status": "CANON_MEMBER",
       "selection_basis": [
@@ -1548,7 +1548,7 @@
         },
         {
           "doc_id": "DP-1",
-          "sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+          "sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
           "version": "3.0.1"
         },
         {
@@ -1586,7 +1586,7 @@
     "generator": "tools/generate_canon.py",
     "generator_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
     "generator_version": "2.0.0",
-    "resolved_selection_sha256": "b3ca6c4d12f8ea96b0dd97e9ecf487bdf0ac1e9cf2f2a96e0c8e8c0d8da2483f"
+    "resolved_selection_sha256": "d2aed575e6cbf4d513d5f1a5e778f2c900ce3a816020fce3bee5b2b4cd6f24ef"
   },
   "not_current_versions": [
     {

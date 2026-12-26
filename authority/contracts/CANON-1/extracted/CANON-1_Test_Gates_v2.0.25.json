@@ -538,7 +538,7 @@
           "details": {
             "accepted_path": "contracts/DP-1/DP-1_bundle_v3.0.1.zip",
             "doc_id": "DP-1",
-            "expected_sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+            "expected_sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
             "version": "3.0.1"
           },
           "mode": "automated",
@@ -558,8 +558,8 @@
         {
           "details": {
             "doc_id": "DP-1",
-            "expected_bytes": 17201,
-            "expected_sha256": "11a81c57171833757299010bbff6cd14fbb8851b0725a802506ffdd38fe35e92",
+            "expected_bytes": 17381,
+            "expected_sha256": "7184baa85540e54f55f01c298ac98837ba63818cdc6240b5bdfd18fba62eb226",
             "path": "DP-1_bundle_v3.0.1/DP-1_Test_Gates_v3.0.1.json",
             "version": "3.0.1"
           },
@@ -570,7 +570,7 @@
           "details": {
             "doc_id": "DP-1",
             "expected_bytes": 619,
-            "expected_sha256": "fdfac5aa5e0267eba79317de7560bf3d2ec823c45ce08680ca91815afe2a07e7",
+            "expected_sha256": "14db3f06f00e3710bac6953074ab4a36ce0e9ca8f7345f6a56a12e63a6624b94",
             "path": "DP-1_bundle_v3.0.1/bundle.manifest.json",
             "version": "3.0.1"
           },

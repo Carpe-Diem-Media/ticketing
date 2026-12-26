@@ -36,7 +36,7 @@
       },
       {
         "doc_id": "DP-1",
-        "sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+        "sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
         "version": "3.0.1"
       },
       {
@@ -177,7 +177,7 @@
       "selection_basis": [
         "explicit validated successor candidate for DP-1"
       ],
-      "sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+      "sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
       "version": "3.0.1"
     },
     {

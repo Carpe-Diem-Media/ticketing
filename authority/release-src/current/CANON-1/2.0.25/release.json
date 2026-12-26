@@ -16,7 +16,7 @@
         },
         {
           "doc_id": "DP-1",
-          "sha256": "25e258fa0e938fa6198402dabe360420ce07b4fc14025254b5e086e0e04ed756",
+          "sha256": "4fd32587971cd5022aef92296f76b0924580c74e9b17fcc63ad58ded2cf62817",
           "version": "3.0.1"
         },
         {
@@ -56,7 +56,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "b3ca6c4d12f8ea96b0dd97e9ecf487bdf0ac1e9cf2f2a96e0c8e8c0d8da2483f"
+    "selection_sha256": "d2aed575e6cbf4d513d5f1a5e778f2c900ce3a816020fce3bee5b2b4cd6f24ef"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.25"
