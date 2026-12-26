@@ -32,8 +32,8 @@
     {
       "source_member_path": "DATA-1_bundle_v2.0.4/DATA-1_Test_Gates_v2.0.4.json",
       "tracked_source_path": "test-gates.json",
-      "bytes": 38540,
-      "sha256": "0a54f950702ce6e2806af7aa7cd0d7da54b079e2ee0fc84ad3d4287523e91718"
+      "bytes": 41784,
+      "sha256": "bb4634528cd309449748fcde4a5df82b62527bb6a3c8431043c57b0ef694638a"
     }
   ],
   "provenance_statement": "Work-in-progress TICK-128 successor derived from installed DATA-1@2.0.3."

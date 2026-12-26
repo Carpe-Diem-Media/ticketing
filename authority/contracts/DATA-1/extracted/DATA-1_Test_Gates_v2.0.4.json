@@ -1200,6 +1200,61 @@
           }
         }
       ]
+    },
+    {
+      "id": "DATA-1-TICK128-TENANCY",
+      "level": "P0",
+      "must": true,
+      "description": "Only the bounded authorized selector may read the admission ledger with tenant unset; ordinary tenant operations require org_id.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/1",
+            "equals": {
+              "category": "tenant",
+              "rationale": "Prevents cross-tenant leakage and ambiguous behavior.",
+              "rule_id": "DATA-1-TEN-001",
+              "severity": "P0",
+              "text": "org_id MUST be explicit and required for every other tenant-scoped behavior; missing org_id MUST fail closed. The sole exception is select_next_retention_org, under TEN-1's bounded coordinator authorization and audit conditions."
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention/canonical_fields/expires_at_utc",
+            "equals": {
+              "applies_to": [
+                "postgres_records",
+                "object_storage_artifacts",
+                "queue_messages_where_applicable"
+              ],
+              "notes": "Unknown/no expiry is forbidden unless the retention profile explicitly sets expires_at_required=false or the record and exact attributes are listed in /retention/tick128_no_expiry_exceptions.",
+              "required_when": "retention_profile.expires_at_required == true, except the exact record types and attributes in /retention/tick128_no_expiry_exceptions",
+              "type": "utc_datetime_usec"
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/retention/primary_transition_audit",
+            "equals": [
+              "The primary EVT-2 EventAuditEntry is p2_audit_evidence with expires_at_utc at occurred_at_utc plus 1825 days. Scheduled enforcement tombstones eligible, unheld entries by adding one immutable marker; it retains original facts indefinitely and grants no application read or deletion.",
+              "Insertion-time hold fields are immutable snapshots. Effective hold coverage is derived from currently active organization holds under the coordination required by EVT-2; a stale snapshot MUST NOT authorize disposal.",
+              "For a new authorized tenant execution the database captures a UTC microsecond cutoff once and supplies it as as_of_utc. purge_count is the number of newly committed markers, and the operation and its result commit atomically as specified by EVT-2.",
+              "Security sink records and dispatch receipts use p2 with expiry 2555 days after recording, scheduled tombstoning and applicable hold precedence. Preserve any longer binding minimum. These records have no no-expiry exception and use governed security retention independent of the primary marker cycle."
+            ]
+          }
+        }
+      ]
     }
   ],
   "generated_at_utc": "2026-01-29T16:29:38Z",

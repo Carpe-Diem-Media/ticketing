@@ -1089,8 +1089,54 @@
       "id": "IAM-1-TICK128-AUTHORIZATION",
       "level": "P0",
       "must": true,
-      "description": "The hold, retention and coordinator grants retain their exact actor and role boundaries.",
+      "description": "Hold and system action bindings require current separate authorization.",
       "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/approved_authority_corrections/capability_action_map/evt.audit_hold.manage",
+            "equals": [
+              "EVT-2 organization-wide hold set",
+              "EVT-2 organization-wide hold release"
+            ]
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/authorization_model/system_action_bindings",
+            "equals": {
+              "evt.audit_retention.coordinate": {
+                "actor_kind": "system",
+                "action": "TEN-1.select_next_retention_org",
+                "context": "Tenant unset; verified transaction-local coordinator context. Both action and database policy require the current separately authorized revocable grant."
+              },
+              "evt.audit_retention.execute": {
+                "actor_kind": "system",
+                "action": "EVT-2 tenant retention execution",
+                "context": "Verified matching single-org context; current separately authorized revocable grant is checked before work and replay."
+              },
+              "constraints": "These bindings are authoritative for the named system actions. They do not create a human role, user or organization, and are not evaluated through a human persona decision API. Missing, forged, revoked, stale, cross-purpose or unverifiable grants fail closed."
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/authorization_model/tick128_action_authorization",
+            "equals": [
+              "Only an active org_owner persona with evt.audit_hold.manage may set or release an organization-wide primary transition-audit hold. No platform or support persona has access absent separately governed support policy. Loss of an owner does not release holds or cancel retention.",
+              "Only a declared, separately authorized system actor with evt.audit_retention.execute may run a tenant retention execution. The actor uses type :system and a UUIDv7 actor ID. Only the separately authorized system coordinator with evt.audit_retention.coordinate may invoke select_next_retention_org under TEN-1. Capabilities are revocable and do not grant application audit reads, broader mutation, or cross-tenant access.",
+              "Before any operation or replay lookup, verify the current actor, grant and applicable tenant. Missing, revoked, forged or unverifiable authorization fails closed. At tenant-hidden boundaries TEN-1 ERR_NOT_FOUND hiding applies. A dedicated audited security-review capability alone may inspect the restricted control-plane security sink; no general application access is granted."
+            ]
+          }
+        },
         {
           "mode": "automated",
           "type": "json_pointer_equals",
@@ -1107,55 +1153,6 @@
               ],
               "description": "Set and release primary EVT-2 transition-audit organization holds only with a current active organization persona."
             }
-          }
-        },
-        {
-          "mode": "automated",
-          "type": "json_pointer_equals",
-          "details": {
-            "artifact_kind": "contract",
-            "json_pointer": "/authorization_model/capability_definitions/13",
-            "equals": {
-              "capability": "evt.audit_retention.coordinate",
-              "allowed_actor_kinds": [
-                "system"
-              ],
-              "allowed_roles": [
-                "system"
-              ],
-              "description": "Invoke only the bounded TEN-1 retention coordinator selector under a separately authorized and revocable system context."
-            }
-          }
-        },
-        {
-          "mode": "automated",
-          "type": "json_pointer_equals",
-          "details": {
-            "artifact_kind": "contract",
-            "json_pointer": "/authorization_model/capability_definitions/14",
-            "equals": {
-              "capability": "evt.audit_retention.execute",
-              "allowed_actor_kinds": [
-                "system"
-              ],
-              "allowed_roles": [
-                "system"
-              ],
-              "description": "Execute scheduled primary EVT-2 transition-audit retention in one verified organization under a separately authorized system identity."
-            }
-          }
-        },
-        {
-          "mode": "automated",
-          "type": "json_pointer_equals",
-          "details": {
-            "artifact_kind": "contract",
-            "json_pointer": "/authorization_model/tick128_action_authorization",
-            "equals": [
-              "Only an active org_owner persona with evt.audit_hold.manage may set or release an organization-wide primary transition-audit hold. No platform or support persona has access absent separately governed support policy. Loss of an owner does not release holds or cancel retention.",
-              "Only a declared, separately authorized system actor with evt.audit_retention.execute may run a tenant retention execution. The actor uses type :system and a UUIDv7 actor ID. Only the separately authorized system coordinator with evt.audit_retention.coordinate may invoke select_next_retention_org under TEN-1. Capabilities are revocable and do not grant application audit reads, broader mutation, or cross-tenant access.",
-              "Before any operation or replay lookup, verify the current actor, grant and applicable tenant. Missing, revoked, forged or unverifiable authorization fails closed. At tenant-hidden boundaries TEN-1 ERR_NOT_FOUND hiding applies. A dedicated audited security-review capability alone may inspect the restricted control-plane security sink; no general application access is granted."
-            ]
           }
         }
       ]

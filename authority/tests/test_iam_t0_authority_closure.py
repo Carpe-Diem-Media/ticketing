@@ -50,9 +50,11 @@ EXPECTED_ROLE_SETS = {
         for capability in TENANT_TAX_CAPABILITIES
     },
     "platform.tax_rate.create": {"platform_finance_admin", "super_admin"},
+    "evt.audit_hold.manage": {"org_owner"},
 }
 
 EXPECTED_ACTION_MAP = {
+    "evt.audit_hold.manage": ["EVT-2 organization-wide hold set", "EVT-2 organization-wide hold release"],
     "evt.event.create": "EVT-2.create_event",
     "evt.event.publish": "EVT-2.publish_event",
     "evt.occurrence.create": "EVT-2.create_occurrence",

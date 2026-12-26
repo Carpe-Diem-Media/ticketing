@@ -11,7 +11,7 @@
       "candidate_releases": [
         {
           "doc_id": "DATA-1",
-          "sha256": "d3e4d4a765d0efe29a78aeaa8b5e2379c5070692230399a7fcf9eebee4fe0706",
+          "sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
           "version": "2.0.4"
         },
         {
@@ -21,12 +21,12 @@
         },
         {
           "doc_id": "EVT-2",
-          "sha256": "48e5e2664c64276efe3cd5b64dc54a76606fb8bef5e1078ce32de2fa0ca1e358",
+          "sha256": "590717342cb56c01787cb16a1cc197fcee8aaf693ee8e2f5faec87bb6246bbf4",
           "version": "3.2.1"
         },
         {
           "doc_id": "IAM-1",
-          "sha256": "1e201650fd66be40b9b4d0a8a7b083b125064ad01490f9f199107bfb93a208ff",
+          "sha256": "640ce564ad3a74e6747f95913fa58ecce963def7a90913a000aed764bdfbd9bc",
           "version": "4.2.1"
         },
         {
@@ -36,7 +36,7 @@
         },
         {
           "doc_id": "TEN-1",
-          "sha256": "362bc03e8049bb2fb67f5af53291d8776c3dd2893b4c8c7b9b0b9502808cc8f7",
+          "sha256": "cd0b6013836d5094ae511e817990dfd23396560d604dbbd1877b17c550c01455",
           "version": "2.1.1"
         },
         {
@@ -56,7 +56,7 @@
     "generator_version": "2.0.0",
     "kind": "manifest-backed-canonical-successor",
     "path": "generation-provenance.json",
-    "selection_sha256": "a219517c98768a097582f69dfc25e428a9dce60054082d465c254b7db9d05b0d"
+    "selection_sha256": "b3ca6c4d12f8ea96b0dd97e9ecf487bdf0ac1e9cf2f2a96e0c8e8c0d8da2483f"
   },
   "suite_schema": "CS-0@3.0.1",
   "version": "2.0.25"

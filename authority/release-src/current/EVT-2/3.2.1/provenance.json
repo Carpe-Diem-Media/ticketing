@@ -26,14 +26,14 @@
     {
       "source_member_path": "EVT-2_bundle_v3.2.1/EVT-2_Contract_v3.2.1.json",
       "tracked_source_path": "contract.json",
-      "bytes": 92048,
-      "sha256": "6fe18e71de25819cb206bd655c0878829bf12c7fa05a5fcb8da78ef20c914358"
+      "bytes": 92806,
+      "sha256": "4362fa39755405aee0f9d42989c7a31362d3f57490030d643f1fd011c4c98c2b"
     },
     {
       "source_member_path": "EVT-2_bundle_v3.2.1/EVT-2_Test_Gates_v3.2.1.json",
       "tracked_source_path": "test-gates.json",
-      "bytes": 52417,
-      "sha256": "67c181ac5c69b1d127a29cff6c48a454ceb879311b174fbf3e6a2e415d14718c"
+      "bytes": 53225,
+      "sha256": "3e6550862e652c3388f06acb01f03189e7cf1641ae807005e9f8155a82abfeee"
     }
   ],
   "provenance_statement": "Work-in-progress TICK-128 successor derived from installed EVT-2@3.2.0."

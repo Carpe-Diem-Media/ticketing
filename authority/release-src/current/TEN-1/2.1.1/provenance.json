@@ -26,14 +26,14 @@
     {
       "source_member_path": "TEN-1_bundle_v2.1.1/TEN-1_Contract_v2.1.1.json",
       "tracked_source_path": "contract.json",
-      "bytes": 61451,
-      "sha256": "07385f918db2422b6b26a00c13b62b3a09790147acb9e1b43d67599a47595d68"
+      "bytes": 61774,
+      "sha256": "616822b158bb020bd4edc7fdb76e59fd75d9b29e41785f1feb5e08e8d8ba2260"
     },
     {
       "source_member_path": "TEN-1_bundle_v2.1.1/TEN-1_Test_Gates_v2.1.1.json",
       "tracked_source_path": "test-gates.json",
-      "bytes": 54241,
-      "sha256": "cafb21c9f9aef5a39331e442b9563b00473e820e1666743331505aa8cbdd8493"
+      "bytes": 56878,
+      "sha256": "a7a601e0825151863af7e697828aec3dad464df8c52149e40cfe37a1814619d3"
     }
   ],
   "provenance_statement": "Work-in-progress TICK-128 successor derived from installed TEN-1@2.1.0."

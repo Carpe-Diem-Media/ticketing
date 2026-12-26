@@ -452,7 +452,7 @@
           "details": {
             "accepted_path": "contracts/DATA-1/DATA-1_bundle_v2.0.4.zip",
             "doc_id": "DATA-1",
-            "expected_sha256": "d3e4d4a765d0efe29a78aeaa8b5e2379c5070692230399a7fcf9eebee4fe0706",
+            "expected_sha256": "0c112e63b6c0f9089f40147ceb990aec943db1f603df6f0e09a2040bf3546888",
             "version": "2.0.4"
           },
           "mode": "automated",
@@ -472,8 +472,8 @@
         {
           "details": {
             "doc_id": "DATA-1",
-            "expected_bytes": 38540,
-            "expected_sha256": "0a54f950702ce6e2806af7aa7cd0d7da54b079e2ee0fc84ad3d4287523e91718",
+            "expected_bytes": 41784,
+            "expected_sha256": "bb4634528cd309449748fcde4a5df82b62527bb6a3c8431043c57b0ef694638a",
             "path": "DATA-1_bundle_v2.0.4/DATA-1_Test_Gates_v2.0.4.json",
             "version": "2.0.4"
           },
@@ -484,7 +484,7 @@
           "details": {
             "doc_id": "DATA-1",
             "expected_bytes": 627,
-            "expected_sha256": "91832ed015c3184d5de9b6fe653a571eeecf84de499dc6b44294adca07134e7c",
+            "expected_sha256": "e7e852c8a1b7938cad70bb158f7a72b11090db3c7ec8bcbb11583b1d93a45285",
             "path": "DATA-1_bundle_v2.0.4/bundle.manifest.json",
             "version": "2.0.4"
           },
@@ -710,7 +710,7 @@
           "details": {
             "accepted_path": "contracts/EVT-2/EVT-2_bundle_v3.2.1.zip",
             "doc_id": "EVT-2",
-            "expected_sha256": "48e5e2664c64276efe3cd5b64dc54a76606fb8bef5e1078ce32de2fa0ca1e358",
+            "expected_sha256": "590717342cb56c01787cb16a1cc197fcee8aaf693ee8e2f5faec87bb6246bbf4",
             "version": "3.2.1"
           },
           "mode": "automated",
@@ -719,8 +719,8 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 92048,
-            "expected_sha256": "6fe18e71de25819cb206bd655c0878829bf12c7fa05a5fcb8da78ef20c914358",
+            "expected_bytes": 92806,
+            "expected_sha256": "4362fa39755405aee0f9d42989c7a31362d3f57490030d643f1fd011c4c98c2b",
             "path": "EVT-2_bundle_v3.2.1/EVT-2_Contract_v3.2.1.json",
             "version": "3.2.1"
           },
@@ -730,8 +730,8 @@
         {
           "details": {
             "doc_id": "EVT-2",
-            "expected_bytes": 52417,
-            "expected_sha256": "67c181ac5c69b1d127a29cff6c48a454ceb879311b174fbf3e6a2e415d14718c",
+            "expected_bytes": 53225,
+            "expected_sha256": "3e6550862e652c3388f06acb01f03189e7cf1641ae807005e9f8155a82abfeee",
             "path": "EVT-2_bundle_v3.2.1/EVT-2_Test_Gates_v3.2.1.json",
             "version": "3.2.1"
           },
@@ -742,7 +742,7 @@
           "details": {
             "doc_id": "EVT-2",
             "expected_bytes": 623,
-            "expected_sha256": "14a7b6b88ae57ec0325fae971b0324334327bdcf2fd45da2c8744aebc0135975",
+            "expected_sha256": "eaa996c866250b049272163d717f689238960e6f34545d09938688f20eebed07",
             "path": "EVT-2_bundle_v3.2.1/bundle.manifest.json",
             "version": "3.2.1"
           },
@@ -796,7 +796,7 @@
           "details": {
             "accepted_path": "contracts/IAM-1/IAM-1_bundle_v4.2.1.zip",
             "doc_id": "IAM-1",
-            "expected_sha256": "1e201650fd66be40b9b4d0a8a7b083b125064ad01490f9f199107bfb93a208ff",
+            "expected_sha256": "640ce564ad3a74e6747f95913fa58ecce963def7a90913a000aed764bdfbd9bc",
             "version": "4.2.1"
           },
           "mode": "automated",
@@ -805,8 +805,8 @@
         {
           "details": {
             "doc_id": "IAM-1",
-            "expected_bytes": 61662,
-            "expected_sha256": "662865a010da6edcf0290a97ff01f4e82e6aabc832f9a2b3eb4923c961dab83b",
+            "expected_bytes": 62013,
+            "expected_sha256": "928e438c096d57fbb211cad6175f7171771222fe710bab566c28c3e49f7766ad",
             "path": "IAM-1_bundle_v4.2.1/IAM-1_Contract_v4.2.1.json",
             "version": "4.2.1"
           },
@@ -816,8 +816,8 @@
         {
           "details": {
             "doc_id": "IAM-1",
-            "expected_bytes": 42631,
-            "expected_sha256": "95b207522d142523452a8a0588d5943571a35b9e05e211d2f346b76c2f67b2c0",
+            "expected_bytes": 42948,
+            "expected_sha256": "86a4812828cc0aa34013bd6a4865f7bbdcb680d11ea4d53c86eb625fd7a5b3bf",
             "path": "IAM-1_bundle_v4.2.1/IAM-1_Test_Gates_v4.2.1.json",
             "version": "4.2.1"
           },
@@ -828,7 +828,7 @@
           "details": {
             "doc_id": "IAM-1",
             "expected_bytes": 623,
-            "expected_sha256": "63fa1cd4e0a2bdeb375ae7fd6e3407b8b6bc859ad586eb23ea7073124c373ac4",
+            "expected_sha256": "2f9e5c21f316289c79d7506b3165f1e4fa71606ef0c7c611dbf13c094dcfbe6b",
             "path": "IAM-1_bundle_v4.2.1/bundle.manifest.json",
             "version": "4.2.1"
           },
@@ -2258,7 +2258,7 @@
           "details": {
             "accepted_path": "contracts/TEN-1/TEN-1_bundle_v2.1.1.zip",
             "doc_id": "TEN-1",
-            "expected_sha256": "362bc03e8049bb2fb67f5af53291d8776c3dd2893b4c8c7b9b0b9502808cc8f7",
+            "expected_sha256": "cd0b6013836d5094ae511e817990dfd23396560d604dbbd1877b17c550c01455",
             "version": "2.1.1"
           },
           "mode": "automated",
@@ -2267,8 +2267,8 @@
         {
           "details": {
             "doc_id": "TEN-1",
-            "expected_bytes": 61451,
-            "expected_sha256": "07385f918db2422b6b26a00c13b62b3a09790147acb9e1b43d67599a47595d68",
+            "expected_bytes": 61774,
+            "expected_sha256": "616822b158bb020bd4edc7fdb76e59fd75d9b29e41785f1feb5e08e8d8ba2260",
             "path": "TEN-1_bundle_v2.1.1/TEN-1_Contract_v2.1.1.json",
             "version": "2.1.1"
           },
@@ -2278,8 +2278,8 @@
         {
           "details": {
             "doc_id": "TEN-1",
-            "expected_bytes": 54241,
-            "expected_sha256": "cafb21c9f9aef5a39331e442b9563b00473e820e1666743331505aa8cbdd8493",
+            "expected_bytes": 56878,
+            "expected_sha256": "a7a601e0825151863af7e697828aec3dad464df8c52149e40cfe37a1814619d3",
             "path": "TEN-1_bundle_v2.1.1/TEN-1_Test_Gates_v2.1.1.json",
             "version": "2.1.1"
           },
@@ -2290,7 +2290,7 @@
           "details": {
             "doc_id": "TEN-1",
             "expected_bytes": 623,
-            "expected_sha256": "15ce9eb399a6e4f7baf8089d28c1b51fb2ae6ff7b893c6d034a761fecc221b43",
+            "expected_sha256": "65e905e3689ed98efa7ca5644e479cf5e58b0f092a35ff0dca9bbd6225115d4c",
             "path": "TEN-1_bundle_v2.1.1/bundle.manifest.json",
             "version": "2.1.1"
           },

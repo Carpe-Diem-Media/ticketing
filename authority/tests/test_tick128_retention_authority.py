@@ -41,14 +41,23 @@ def test_exception_gate_rejects_unlisted_attributes_and_records():
     gates = json.loads(next((ROOT / "contracts" / "DATA-1" / "extracted").glob("DATA-1_Test_Gates_v*.json")).read_text())
     gate = next(g for g in gates["gates"] if g["id"] == "DATA-1-TICK128-SCOPED-EXPIRY")
     assertion = next(a for a in gate["assertions"] if a["details"]["json_pointer"] == "/retention/tick128_no_expiry_exceptions")
-    expected = assertion["details"]["equals"]
-    assert data["retention"]["tick128_no_expiry_exceptions"] == expected
-    altered = json.loads(json.dumps(expected))
-    altered[0]["attributes"].append("unlisted")
-    assert altered != expected
-    altered = json.loads(json.dumps(expected))
-    altered.append({"record_type": "unlisted"})
-    assert altered != expected
+    def evaluate(document, gate_assertion):
+        details = gate_assertion["details"]
+        value = document
+        for part in details["json_pointer"].strip("/").split("/"):
+            value = value[int(part)] if isinstance(value, list) else value[part]
+        if value != details["equals"]:
+            raise AssertionError("json_pointer_equals mismatch at " + details["json_pointer"])
+
+    evaluate(data, assertion)
+    altered = json.loads(json.dumps(data))
+    altered["retention"]["tick128_no_expiry_exceptions"][0]["attributes"].append("unlisted")
+    with pytest.raises(AssertionError, match="json_pointer_equals mismatch"):
+        evaluate(altered, assertion)
+    altered = json.loads(json.dumps(data))
+    altered["retention"]["tick128_no_expiry_exceptions"].append({"record_type": "unlisted"})
+    with pytest.raises(AssertionError, match="json_pointer_equals mismatch"):
+        evaluate(altered, assertion)
 
 
 def test_selector_exception_preserves_outbox_and_tenant_job_boundaries():
@@ -87,3 +96,62 @@ def test_ten_gate_targets_existing_per_org_protections():
         for part in details["json_pointer"].strip("/").split("/"):
             value = value[int(part)] if isinstance(value, list) else value[part]
         assert value == details["equals"]
+
+
+def test_review_corrections_are_present_in_candidate_sources():
+    def candidate(doc, version):
+        return json.loads((ROOT / 'release-src/current' / doc / version / 'contract.json').read_text())
+
+    ten = candidate('TEN-1', '2.1.1')
+    rules = {rule['rule_id']: rule for rule in ten['rules']}
+    for rule_id in ('TEN-1-DB-001', 'TEN-1-DB-002'):
+        assert 'select_next_retention_org' in rules[rule_id]['text']
+    iam = candidate('IAM-1', '4.2.1')
+    assert 'evt.audit_hold.manage' in iam['approved_authority_corrections']['capability_action_map']
+    assert 'system_action_bindings' in iam['authorization_model']
+    evt = candidate('EVT-2', '3.2.1')
+    assert 'record_constraints' in evt['primary_transition_audit_retention']
+    data_gates = json.loads((ROOT / 'release-src/current/DATA-1/2.0.4/test-gates.json').read_text())
+    assert any(g['id'] == 'DATA-1-TICK128-TENANCY' for g in data_gates['gates'])
+
+
+def test_scoped_rules_and_gates_cover_reviewed_boundaries():
+    def gates(doc):
+        return json.loads(next((ROOT / 'contracts' / doc / 'extracted').glob(f'{doc}_Test_Gates_v*.json')).read_text())['gates']
+
+    ten = active_contract('TEN-1')
+    rules = {r['rule_id']: r['text'] for r in ten['rules']}
+    for rule in ('TEN-1-DB-001', 'TEN-1-DB-002'):
+        assert 'select_next_retention_org' in rules[rule]
+        assert 'TEN-1-OUTBOX-REGISTRY-001' in rules[rule]
+    assert 'every write' in rules['TEN-1-DB-001']
+    assert 'forced' in rules['TEN-1-DB-001']
+    selector = ten['retention_organization_admission']
+    for requirement in ('Missing, forged, revoked, stale, cross-purpose or unverifiable', 'without caller-chosen identifiers', 'No tenantless worker', 'one matching tenant job'):
+        assert requirement in selector['selector']
+    for requirement in ('committed dispatch receipt', 'matching permanent execution proof', 'queued job does not', 'Missing, stale or expired receipts'):
+        assert requirement in selector['cycle']
+    assert any(g['id'] == 'TEN-1-TICK128-DB' for g in gates('TEN-1'))
+    data = active_contract('DATA-1')
+    rule = next(r for r in data['rules'] if r['rule_id'] == 'DATA-1-TEN-001')
+    assert 'select_next_retention_org' in rule['text'] and 'every other tenant-scoped behavior' in rule['text']
+    assert any(g['id'] == 'DATA-1-TICK128-TENANCY' for g in gates('DATA-1'))
+    expiry = data['retention']['canonical_fields']['expires_at_utc']
+    assert 'tick128_no_expiry_exceptions' in expiry['notes'] and 'tick128_no_expiry_exceptions' in expiry['required_when']
+    primary = ' '.join(data['retention']['primary_transition_audit'])
+    for requirement in ('1825 days', 'unheld entries', 'one immutable marker', 'retains original facts indefinitely'):
+        assert requirement in primary
+    iam = active_contract('IAM-1')
+    definitions = {c['capability']: c for c in iam['authorization_model']['capability_definitions']}
+    assert definitions['evt.audit_hold.manage']['allowed_roles'] == ['org_owner']
+    assert len(iam['approved_authority_corrections']['capability_action_map']['evt.audit_hold.manage']) == 2
+    bindings = iam['authorization_model']['system_action_bindings']
+    assert 'Tenant unset' in bindings['evt.audit_retention.coordinate']['context']
+    assert 'single-org' in bindings['evt.audit_retention.execute']['context']
+    assert 'revoked' in bindings['constraints'] and 'human persona decision API' in bindings['constraints']
+    constraints = active_contract('EVT-2')['primary_transition_audit_retention']['record_constraints']
+    for requirement in ('active or released', 'null until release'):
+        assert requirement in constraints['hold']
+    assert 'outcome is committed' in constraints['hold_proof'] and 'null for release' in constraints['hold_proof']
+    for requirement in ('result is committed', 'only for hold operations', 'only for retention', 'only for hold set', 'null'):
+        assert requirement in constraints['replay_execution_proof']

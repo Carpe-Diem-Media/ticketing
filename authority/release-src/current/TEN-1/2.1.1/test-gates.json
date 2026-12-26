@@ -1329,6 +1329,48 @@
           }
         }
       ]
+    },
+    {
+      "id": "TEN-1-TICK128-DB",
+      "level": "P0",
+      "must": true,
+      "description": "Forced RLS and transaction-local authorization allow only the named bounded read.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/2",
+            "equals": {
+              "applies_to": "All tenant-scoped Postgres tables",
+              "category": "postgres_rls",
+              "id": "TEN-1-RULE-003",
+              "rationale": "RLS is the hard guardrail preventing accidental cross-tenant reads/writes.",
+              "rule_id": "TEN-1-DB-001",
+              "severity": "P0",
+              "text": "Tenant-scoped tables, including the dedicated registration store and OrganizationAdmission ledger, MUST have RLS enabled and forced. Policies MUST restrict access to app.current_org_id except that the registration store's read policy MAY admit at most one active registration for the authorized pass under TEN-1-OUTBOX-REGISTRY-001, and the ledger's read policy MAY admit only the bounded select_next_retention_org under /retention_organization_admission and its verified transaction-local coordinator authorization. The database MUST enforce these read restrictions under the constrained runtime role. With app.current_org_id unset, all other reads and every write to tenant-scoped tables MUST be denied."
+            }
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/rules/3",
+            "equals": {
+              "applies_to": "All app-role DB sessions for tenant-scoped operations",
+              "category": "postgres_rls",
+              "id": "TEN-1-RULE-004",
+              "rationale": "SET LOCAL prevents tenant leakage across pooled connections and ensures scoping to the transaction.",
+              "rule_id": "TEN-1-DB-002",
+              "severity": "P0",
+              "text": "For tenant-scoped operations, the tenant session variable is app.current_org_id and MUST be set using SET LOCAL inside a transaction. The specific registration read in TEN-1-OUTBOX-REGISTRY-001 and the bounded select_next_retention_org read under /retention_organization_admission MUST run with app.current_org_id unset. Each database authorization MUST be verified and scoped to its own read transaction and MUST NOT be carried into tenant-scoped work or another transaction."
+            }
+          }
+        }
+      ]
     }
   ],
   "generated_at_utc": "2026-12-04T04:52:44Z",
