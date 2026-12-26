@@ -20,3 +20,4 @@ The merged T0-01 increment contains the governed organizer-to-draft-Event creati
 
 - [T0-00 closeout record](handoffs/T0-00.md)
 - [T0-01 closeout record](handoffs/T0-01.md)
+- [JIP-TICK-126 runtime prerequisite handoff](handoffs/JIP-TICK-126.md)
