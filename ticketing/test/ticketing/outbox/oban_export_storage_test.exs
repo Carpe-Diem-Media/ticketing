@@ -9,7 +9,7 @@ defmodule Ticketing.Outbox.ObanExportStorageTest do
   alias Ticketing.Repo
 
   @contract Path.expand(
-              "../../../../authority/contracts/DATA-1/extracted/DATA-1_Contract_v2.0.3.json",
+              "../../../../authority/contracts/DATA-1/extracted/DATA-1_Contract_v2.0.4.json",
               __DIR__
             )
 
