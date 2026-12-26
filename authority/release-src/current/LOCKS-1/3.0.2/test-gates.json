@@ -1,0 +1,373 @@
+{
+  "artifact_kind": "test_gates",
+  "contract_ref": {
+    "doc_id": "LOCKS-1",
+    "version": "3.0.2"
+  },
+  "doc_id": "LOCKS-1-GATE",
+  "gates": [
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "CS-0@3.0.1"
+          },
+          "mode": "automated",
+          "type": "suite_schema_matches"
+        }
+      ],
+      "description": "Suite schema pin",
+      "id": "LOCKS-1.GATE.0001",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "bundle.manifest.json"
+          },
+          "mode": "automated",
+          "type": "require_bundle_manifest_filename"
+        },
+        {
+          "details": {
+            "bundle_id": "LOCKS-1_bundle_v3.0.2"
+          },
+          "mode": "automated",
+          "type": "require_bundle_files_match_manifest"
+        }
+      ],
+      "description": "Manifest presence and file list integrity",
+      "id": "LOCKS-1.GATE.0002",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "LOCKS-1",
+            "json_pointer": "/doc_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "3.0.2",
+            "json_pointer": "/version"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/canonical"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Contract identity pins",
+      "id": "LOCKS-1.GATE.0003",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              "(?i)\\bTBD\\b",
+              "(?i)\\bTODO\\b",
+              "(?i)\\bFIXME\\b",
+              "(?i)\\bshould\\b",
+              "(?i)\\bmay\\b"
+            ],
+            "json_pointers": [
+              ""
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        },
+        {
+          "details": {
+            "artifact_kind": "test_gates",
+            "forbid_regex": [
+              "(?i)\\bTBD\\b",
+              "(?i)\\bTODO\\b",
+              "(?i)\\bFIXME\\b",
+              "(?i)\\bshould\\b",
+              "(?i)\\bmay\\b"
+            ],
+            "json_pointers": [
+              ""
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        }
+      ],
+      "description": "No placeholders",
+      "id": "LOCKS-1.GATE.0004",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/advisory_locks/session_affinity_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/advisory_locks/lock_and_write_same_transaction_required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/advisory_locks/transaction_scoped_functions_required_for_mutations"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/lock_primitives/preferred/4/rules/only_transaction_level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "LOCKS-1-ADV-002",
+            "json_pointer": "/invariants/5/id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/5/level"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Advisory lock session affinity hardening pins",
+      "id": "LOCKS-1.GATE.0005",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/emits_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [],
+            "json_pointer": "/outbox_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              ".+"
+            ],
+            "json_pointers": [
+              "/events/outbox_events"
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        }
+      ],
+      "description": "LOCKS-1 is a non-producer: emits_events MUST be false and outbox_events MUST be empty (no CI theatre).",
+      "id": "LOCKS1-NONPROD-001",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "authorization_fence",
+              "event",
+              "event_occurrence",
+              "order",
+              "payment_intent",
+              "seat",
+              "seat_hold",
+              "scan_device",
+              "scan_session",
+              "ledger_posting",
+              "ledger_period",
+              "recon_window",
+              "payout_run"
+            ],
+            "json_pointer": "/lock_keying/canonical_namespaces"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              "authorization_fence",
+              "tenant_root",
+              "event",
+              "event_occurrence",
+              "order",
+              "payment_intent",
+              "seat_hold",
+              "seat",
+              "scan_session",
+              "scan_device",
+              "ledger_posting",
+              "ledger_period",
+              "recon_window",
+              "payout_run"
+            ],
+            "json_pointer": "/lock_ordering/canonical_order"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "locks1.invariant.recon_window_lock_modes",
+            "json_pointer": "/invariants/9/id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Canonical namespaces and lock acquisition order pins (includes ledger_period and recon_window ordering)",
+      "id": "LOCKS-1.GATE.0006",
+      "level": "P0",
+      "must": true
+    },
+    {
+      "id": "LOCKS1-TICK124-STALE",
+      "title": "Narrow EVT-2 stale compare exception",
+      "description": "Narrow EVT-2 stale compare exception",
+      "failure_message": "Narrow EVT-2 stale compare exception failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/lock_primitives/preferred/3/rules/tick124_exception",
+            "equals": "Only for EVT-2.publish_event and EVT-2.open_occurrence_sales, a stale compare on state and lock_version after guards pass returns bare ERR_PRECONDITION instead of conflict_is. All other LOCKS-1 results remain unchanged."
+          }
+        }
+      ]
+    },
+    {
+      "id": "LOCKS-1-TICK137-P02-R",
+      "level": "P0",
+      "must": true,
+      "description": "Verify TICK-137 authority and behavioral requirements.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/authorization_fence",
+            "equals": {
+              "key_encoding": "For a protected action use the existing UTF-8 org_id|namespace|entity_key envelope and sha256_v1_first8_signed_int64_be encoding. org_id is the canonical lower-case hyphenated UUID text. namespace is authorization_fence. entity_key is a fixed ASCII kind tag, a colon and the lower-case hex encoding of the UTF-8 bytes of the canonical stable identifier; no version is encoded. For compound identifiers encode each component separately as lower-case hex and separate components with colon. Fixed tags and hex components make boundaries unambiguous. Acquire all applicable full canonical strings in ascending UTF-8 byte order before hashing. Shared and exclusive sides MUST derive identical strings and hashes; hash collisions remain governed by existing incident requirements.",
+              "kinds": {
+                "principal": "principal:<hex of canonical principal_id UUID text>",
+                "session": "session:<hex of canonical Session.id UUID text>",
+                "membership": "membership:<hex of canonical OrgMembership.org_membership_id UUID text>",
+                "assignment": "assignment:<hex of canonical OrgRoleAssignment.role_assignment_id UUID text>",
+                "access_grant": "access_grant:<hex of canonical AccessGrant.access_grant_id UUID text>",
+                "platform_assignment": "platform_assignment:<hex of canonical PlatformRoleAssignment.id UUID text>",
+                "platform_action": "platform_action:<hex of canonical principal_id UUID text>:<hex of exact IAM-1 grant binding key>"
+              },
+              "coverage": "The business transaction takes shared fences for each protected principal, session, membership, assignment and capability or action grant actually relied upon and holds them through transaction end. A capability derived from an assignment or access grant takes the corresponding assignment or access_grant fence; a platform action uses the exact IAM-1 /platform_provisioning_authorization/service_action_bindings or human_action_bindings map key, never the mapped TEN-1 action name, for its platform_action fence and applicable platform_assignment fence. Revalidate current protected versions after any wait. Every change that can remove relied-upon authority takes the same conflicting exclusive fences before the change, including account disablement, session revocation or invalidation, membership removal, role or access grant changes, and platform action or assignment revocation. A capability or policy definition change that affects more than one grant requires exclusive maintenance, invalidation and drain before the change. A provider unable to serialize all relevant loss of authority cannot qualify.",
+              "multi_org": "For loss affecting multiple organizations use the full independently authorized affected tenant set, ordered by the canonical full key bytes. No new tenantless domain lookup is authorized. If complete coverage or serialization cannot be guaranteed, fail qualification and keep protected actions disabled.",
+              "ordering": "Authorization fences precede tenant_root and preserve all pre-existing relative lock orders. A pre-admission action verifies the scoped platform instruction before tenant access, takes its applicable authorization fences then locks the original approval without requiring an admission row. Producers take tenant_root, Event and applicable Occurrence in canonical order and do not take the original approval lock. Preserve existing outbox ordering. The control writer reads committed grant state and does not acquire business-owned fences or wait on uncommitted business rows. A revocation committing first denies the action; a revoker arriving second waits until transaction end. Preserve canonical conflict and unknown-commit handling.",
+              "identity_boundary": "Use only stable identifiers already governed by the applicable source. No new domain identity is created by a fence. If a relied-upon workload, grant or source has no independently authenticated stable identifier mapped to these kinds, qualification fails until its identity semantics receive separate authority.",
+              "example": "For org_id 00000000-0000-7000-8000-000000000001 and session id 00000000-0000-7000-8000-000000000002 the canonical string is 00000000-0000-7000-8000-000000000001|authorization_fence|session:30303030303030302d303030302d373030302d383030302d303030303030303030303032. The signed first-eight-byte result is -4970345056818772741.",
+              "platform_action_example": "For org_id 00000000-0000-7000-8000-000000000001, principal_id 00000000-0000-7000-8000-000000000003 and IAM-1 grant binding key provisioning.admission.execute the canonical string is 00000000-0000-7000-8000-000000000001|authorization_fence|platform_action:30303030303030302d303030302d373030302d383030302d303030303030303030303033:70726f766973696f6e696e672e61646d697373696f6e2e65786563757465. The signed first-eight-byte result is 3793374658059072013."
+            }
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Verify exact canonical key strings and hashes for each kind and examples, matching shared and exclusive keys across versions, ascending multi-key and multi-org acquisition, and unchanged prior order.",
+              "For the same org and principal, TEN-1.set_provisioning_approval_hold and TEN-1.release_provisioning_approval_hold MUST each derive the shared platform_action key from provisioning.approval_hold.manage. Verify both contend with the same exclusive fence on revocation of that grant in both acquisition orders.",
+              "Observe both grant-revocation orderings through commit and rollback, all authorization-loss paths and all affected tenant scopes. Prove no deadlock or reversed acquisition, no new tenantless lookup and deny qualification when scope coverage, identity or serialization is uncertain.",
+              "Verify pre-admission approval lock and producer Event, Occurrence and outbox lock ordering, and that the control writer does not wait on business-owned uncommitted rows."
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "generated_at_utc": "2026-12-26T04:37:39Z",
+  "last_updated_utc": "2026-02-11T12:14:18Z",
+  "schema_version": "test-gates/1.0",
+  "status": "active",
+  "suite_schema": "CS-0@3.0.1",
+  "title": "Lock Ordering Contract Self-Validation Gates",
+  "updated_at": "2026-02-11T12:02:09.690118Z",
+  "updated_at_utc": "2026-02-11T12:14:18Z",
+  "version": "3.0.2",
+  "authority_review_gates": [
+    {
+      "id": "LOCKS-1-FPP-CORRECTION-REVIEW",
+      "level": "P0",
+      "must": true,
+      "mode": "manual",
+      "description": "Review the approved authority corrections in the paired versionless contract.json draft. Confirm the contract text contains no contradictory legacy lock for the corrected behavior.",
+      "failure_message": "Approved authority correction or legacy contradiction remains unresolved."
+    }
+  ]
+}

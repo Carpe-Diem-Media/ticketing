@@ -148,21 +148,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "CANON-1_bundle_v2.0.26/CANON-1_Contract_v2.0.26.json",
-          "extracted_path": "CANON-1_Contract_v2.0.26.json",
-          "sha256": "97e51ce768bebb551347d5b2f8bb6600f1099ab1a5d5b363013e7f6b6cc60de4",
-          "size": 58196
+          "archive_path": "CANON-1_bundle_v2.0.27/CANON-1_Contract_v2.0.27.json",
+          "extracted_path": "CANON-1_Contract_v2.0.27.json",
+          "sha256": "155db849ec6b462dcb979cb337bf43b891c88086773a40548a29208fa5728404",
+          "size": 58549
         },
         {
-          "archive_path": "CANON-1_bundle_v2.0.26/CANON-1_Test_Gates_v2.0.26.json",
-          "extracted_path": "CANON-1_Test_Gates_v2.0.26.json",
-          "sha256": "79ef5421258a454de6cdb2127672a9661b7bf79f0ce3e8ba1dfaaccb364e8676",
-          "size": 90470
+          "archive_path": "CANON-1_bundle_v2.0.27/CANON-1_Test_Gates_v2.0.27.json",
+          "extracted_path": "CANON-1_Test_Gates_v2.0.27.json",
+          "sha256": "6333865f0ff433188d815feb8505e3d899e449363ff992feffcfb086a0de0ce5",
+          "size": 90471
         },
         {
-          "archive_path": "CANON-1_bundle_v2.0.26/bundle.manifest.json",
+          "archive_path": "CANON-1_bundle_v2.0.27/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "cc4a2064913fdd0db862d2dbc0d0aefbbec097b4c31c7516037408a96674838f",
+          "sha256": "56b74d4b6beb0508cf32bee72ca7f454389f80cf9046a37b8d23dc37cd47112a",
           "size": 635
         }
       ],
@@ -170,9 +170,9 @@
       "doc_id": "CANON-1",
       "extracted_path": "contracts/CANON-1/extracted",
       "membership": "CANON_INDEX",
-      "version": "2.0.26",
-      "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.26.zip",
-      "zip_sha256": "5cada7212062b4ad0d5ff20454aef611ffdb5dc2134b4035d14a65081074a1de"
+      "version": "2.0.27",
+      "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.27.zip",
+      "zip_sha256": "afbcf816fbd95c006bfe153fce545571e6bb6551c19993d36d5bcb6481420303"
     },
     {
       "artifacts": [
@@ -293,21 +293,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "DATA-1_bundle_v2.0.5/DATA-1_Contract_v2.0.5.json",
-          "extracted_path": "DATA-1_Contract_v2.0.5.json",
-          "sha256": "83b28e90ad004483f3d7af53ee56884a2197cc354700b7bc5eb675b01923f2a5",
-          "size": 36644
+          "archive_path": "DATA-1_bundle_v2.0.6/DATA-1_Contract_v2.0.6.json",
+          "extracted_path": "DATA-1_Contract_v2.0.6.json",
+          "sha256": "d5507027ee4faed74e837ddf01afac55ad93477dbaf3b1abc76b1dc36f8cf22f",
+          "size": 38536
         },
         {
-          "archive_path": "DATA-1_bundle_v2.0.5/DATA-1_Test_Gates_v2.0.5.json",
-          "extracted_path": "DATA-1_Test_Gates_v2.0.5.json",
-          "sha256": "c6b5c42c35eb9ed68e000d3f0e4a138d6fba4215c0977ec82c3a0e0f40942c74",
-          "size": 50770
+          "archive_path": "DATA-1_bundle_v2.0.6/DATA-1_Test_Gates_v2.0.6.json",
+          "extracted_path": "DATA-1_Test_Gates_v2.0.6.json",
+          "sha256": "a4ad1cdf37a7d4e585da86492441478f82bc42a9b1adb68d65c504614979863e",
+          "size": 54042
         },
         {
-          "archive_path": "DATA-1_bundle_v2.0.5/bundle.manifest.json",
+          "archive_path": "DATA-1_bundle_v2.0.6/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "850107abb73a7b84780a6138022cb9d642bcd0522d0dd30bf8ab1b7c92590d10",
+          "sha256": "8eddc3760964fcf5dc356924f5a0be8cd3c446d9a4551db6e1172d9054c72ba0",
           "size": 627
         }
       ],
@@ -315,9 +315,9 @@
       "doc_id": "DATA-1",
       "extracted_path": "contracts/DATA-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "2.0.5",
-      "zip_path": "contracts/DATA-1/DATA-1_bundle_v2.0.5.zip",
-      "zip_sha256": "036abc979213870ee9409a7c737a3674c2f0eb22386e4238e9652ae7b83d0208"
+      "version": "2.0.6",
+      "zip_path": "contracts/DATA-1/DATA-1_bundle_v2.0.6.zip",
+      "zip_sha256": "8004efadcca3795e49756003bc8801b47ab9ed5de12d5584cd233443c08e666d"
     },
     {
       "artifacts": [
@@ -467,21 +467,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "EVT-2_bundle_v3.2.2/EVT-2_Contract_v3.2.2.json",
-          "extracted_path": "EVT-2_Contract_v3.2.2.json",
-          "sha256": "2e627998293aba063ce9acf2d5b222aa8fc491f81c102fbc046fb18a3c73c055",
-          "size": 94217
+          "archive_path": "EVT-2_bundle_v3.2.3/EVT-2_Contract_v3.2.3.json",
+          "extracted_path": "EVT-2_Contract_v3.2.3.json",
+          "sha256": "4cf8baa4c3a950d107e88be7b11e25052c565b56ce8c59a0c1a8748109195335",
+          "size": 96314
         },
         {
-          "archive_path": "EVT-2_bundle_v3.2.2/EVT-2_Test_Gates_v3.2.2.json",
-          "extracted_path": "EVT-2_Test_Gates_v3.2.2.json",
-          "sha256": "b3be25ae7d7590fdf7600ceb0c89d65c3ec8778678d730fc13747beec67d2f86",
-          "size": 56508
+          "archive_path": "EVT-2_bundle_v3.2.3/EVT-2_Test_Gates_v3.2.3.json",
+          "extracted_path": "EVT-2_Test_Gates_v3.2.3.json",
+          "sha256": "aa56da5312d36b3a756486c249ce216ee380bd2220e6a6a712689181af77b748",
+          "size": 62279
         },
         {
-          "archive_path": "EVT-2_bundle_v3.2.2/bundle.manifest.json",
+          "archive_path": "EVT-2_bundle_v3.2.3/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "4684caa634d5630119f48e7c748255f846b23786b741dd8b14ba69444d5d5775",
+          "sha256": "aab1fb8b2203277a65b0b93637a4d07db299e999bada29f8aa306cc11cc03f5d",
           "size": 623
         }
       ],
@@ -489,9 +489,9 @@
       "doc_id": "EVT-2",
       "extracted_path": "contracts/EVT-2/extracted",
       "membership": "CANON_MEMBER",
-      "version": "3.2.2",
-      "zip_path": "contracts/EVT-2/EVT-2_bundle_v3.2.2.zip",
-      "zip_sha256": "a9514c383074ca2425b0001312ffaac617d0b52dcd9acf180c6eb0161ff6ff39"
+      "version": "3.2.3",
+      "zip_path": "contracts/EVT-2/EVT-2_bundle_v3.2.3.zip",
+      "zip_sha256": "5253171b2eb7c9e2b07fa251a9bce39642726cc3773c94f94aaa18cbea2e40bb"
     },
     {
       "artifacts": [
@@ -554,21 +554,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "IAM-1_bundle_v4.2.2/IAM-1_Contract_v4.2.2.json",
-          "extracted_path": "IAM-1_Contract_v4.2.2.json",
-          "sha256": "0b86c96ae72ac4b5a7cab91b0526cd9e1c3598a1fd37d36b8040133250e6bfd5",
-          "size": 73003
+          "archive_path": "IAM-1_bundle_v4.2.3/IAM-1_Contract_v4.2.3.json",
+          "extracted_path": "IAM-1_Contract_v4.2.3.json",
+          "sha256": "1e0e82df67b10aebb5384f45f9381ff4a3855dd5a9671c6a4c310b56ccb7dc7d",
+          "size": 74499
         },
         {
-          "archive_path": "IAM-1_bundle_v4.2.2/IAM-1_Test_Gates_v4.2.2.json",
-          "extracted_path": "IAM-1_Test_Gates_v4.2.2.json",
-          "sha256": "4234e36c0e590335fdba46f1c72836c96529743be4d24f54759b02c75cd0fea3",
-          "size": 60452
+          "archive_path": "IAM-1_bundle_v4.2.3/IAM-1_Test_Gates_v4.2.3.json",
+          "extracted_path": "IAM-1_Test_Gates_v4.2.3.json",
+          "sha256": "7dda6352d168b84ad13262846dba257c679235e2e5681f9450fa533d0398e850",
+          "size": 63155
         },
         {
-          "archive_path": "IAM-1_bundle_v4.2.2/bundle.manifest.json",
+          "archive_path": "IAM-1_bundle_v4.2.3/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "52033a2d7b9e08002256ae1725cad82d78e7776cf87c57494b3eb6ffa7571d8f",
+          "sha256": "54b3c5caef7b31f99a4ac7bff15f25e4fb271ba99b143497ab1e4ac6b8cd73ee",
           "size": 623
         }
       ],
@@ -576,9 +576,9 @@
       "doc_id": "IAM-1",
       "extracted_path": "contracts/IAM-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "4.2.2",
-      "zip_path": "contracts/IAM-1/IAM-1_bundle_v4.2.2.zip",
-      "zip_sha256": "bea4d836ffe794b7b8a438f1927c0b0207864a5dc347339475cccc757fee37d0"
+      "version": "4.2.3",
+      "zip_path": "contracts/IAM-1/IAM-1_bundle_v4.2.3.zip",
+      "zip_sha256": "f22cace2b009618f3530271d60a2c153d0ae4960ffb901610d3d07810446598b"
     },
     {
       "artifacts": [
@@ -757,31 +757,31 @@
     {
       "artifacts": [
         {
-          "archive_path": "LOCKS-1_bundle_v3.0.1/LOCKS-1_Contract_v3.0.1.json",
-          "extracted_path": "LOCKS-1_Contract_v3.0.1.json",
-          "sha256": "17cadfb91c51df44c82caa29a10362a7c7b5a3ca9dfe9b24cbe5df4f67d1766a",
-          "size": 22819
+          "archive_path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Contract_v3.0.2.json",
+          "extracted_path": "LOCKS-1_Contract_v3.0.2.json",
+          "sha256": "e9b40abef476cdfcd7b653d1fecb363968d3334cd164462dd5e163af38b5d7aa",
+          "size": 27769
         },
         {
-          "archive_path": "LOCKS-1_bundle_v3.0.1/LOCKS-1_Test_Gates_v3.0.1.json",
-          "extracted_path": "LOCKS-1_Test_Gates_v3.0.1.json",
-          "sha256": "7b9cc753197230e71eb5c0904953f0ffe80704a490e43b3233665423e1cb15ab",
-          "size": 9230
+          "archive_path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Test_Gates_v3.0.2.json",
+          "extracted_path": "LOCKS-1_Test_Gates_v3.0.2.json",
+          "sha256": "4ac49e745b850a4b4d9acc1d132481d8f0ac779f089148eb7c42493e92c69c09",
+          "size": 15974
         },
         {
-          "archive_path": "LOCKS-1_bundle_v3.0.1/bundle.manifest.json",
+          "archive_path": "LOCKS-1_bundle_v3.0.2/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "310ddf1e58584918747f76cd4ebe59b6fb0ad6fd605c2966fc6a6ebd8e1e96e1",
-          "size": 630
+          "sha256": "1ac8854dfd241ff4842b43d3b9ca953dd6466ed2bbca40ca8a6e6d32b4e7b3d9",
+          "size": 631
         }
       ],
       "canon_pinned": true,
       "doc_id": "LOCKS-1",
       "extracted_path": "contracts/LOCKS-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "3.0.1",
-      "zip_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.1.zip",
-      "zip_sha256": "7a7f1e10bad2624882791675643754dbf50c36d623ce643b45c2ea7f6e52006c"
+      "version": "3.0.2",
+      "zip_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.2.zip",
+      "zip_sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5"
     },
     {
       "artifacts": [
@@ -815,21 +815,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "OBQC-1_bundle_v2.4.1/OBQC-1_Contract_v2.4.1.json",
-          "extracted_path": "OBQC-1_Contract_v2.4.1.json",
-          "sha256": "39dcd8c4d7d675de53054f17f212aee9e1b5b96ea168a68ec2b03f1720ec8330",
-          "size": 55503
+          "archive_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Contract_v2.4.2.json",
+          "extracted_path": "OBQC-1_Contract_v2.4.2.json",
+          "sha256": "edc0f31695dcc9c13e60abf3c786fa726c1114c502e486a669e10af5bde3f21b",
+          "size": 56534
         },
         {
-          "archive_path": "OBQC-1_bundle_v2.4.1/OBQC-1_Test_Gates_v2.4.1.json",
-          "extracted_path": "OBQC-1_Test_Gates_v2.4.1.json",
-          "sha256": "fa7150cf4a9035307e3c5fb189e09325405435c882d37bbc0779ca5d4ea07051",
-          "size": 22172
+          "archive_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
+          "extracted_path": "OBQC-1_Test_Gates_v2.4.2.json",
+          "sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad",
+          "size": 24766
         },
         {
-          "archive_path": "OBQC-1_bundle_v2.4.1/bundle.manifest.json",
+          "archive_path": "OBQC-1_bundle_v2.4.2/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "005adef9b5238cb8acb19a170e71778b937fe695e1bec98bbdacfe4be01b7cf8",
+          "sha256": "c20912e0df5463f9b81116e5958f1d66fe93979980f68d8eb74a4ec8f7df7e6f",
           "size": 627
         }
       ],
@@ -837,9 +837,9 @@
       "doc_id": "OBQC-1",
       "extracted_path": "contracts/OBQC-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "2.4.1",
-      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.1.zip",
-      "zip_sha256": "b11a69663797b12c72f12db18ab2945f503ac7c714595eaeafe2ce0fa75d13d9"
+      "version": "2.4.2",
+      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.2.zip",
+      "zip_sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b"
     },
     {
       "artifacts": [
@@ -1540,21 +1540,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "TEN-1_bundle_v2.1.2/TEN-1_Contract_v2.1.2.json",
-          "extracted_path": "TEN-1_Contract_v2.1.2.json",
-          "sha256": "729f6f69443f5a727610decaf32a67a03eb8708840e7773f66ff5a8a46938484",
-          "size": 69109
+          "archive_path": "TEN-1_bundle_v2.1.3/TEN-1_Contract_v2.1.3.json",
+          "extracted_path": "TEN-1_Contract_v2.1.3.json",
+          "sha256": "dda6904bbf5b12de5c23fc9d1a1b783099085511fe8eb889995d505fb23430ec",
+          "size": 72519
         },
         {
-          "archive_path": "TEN-1_bundle_v2.1.2/TEN-1_Test_Gates_v2.1.2.json",
-          "extracted_path": "TEN-1_Test_Gates_v2.1.2.json",
-          "sha256": "b9710d115408a17dfba8133976efd7e1ce6755a775ab8016922d355b55a90382",
-          "size": 75124
+          "archive_path": "TEN-1_bundle_v2.1.3/TEN-1_Test_Gates_v2.1.3.json",
+          "extracted_path": "TEN-1_Test_Gates_v2.1.3.json",
+          "sha256": "3648da45b787733b50dfb3667e766355a54072175deab011faefba17c6f22ea6",
+          "size": 79849
         },
         {
-          "archive_path": "TEN-1_bundle_v2.1.2/bundle.manifest.json",
+          "archive_path": "TEN-1_bundle_v2.1.3/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "5c1b0a67517bd24899d8670535e69e56ba79a8c5c82df6b5905e417e15cebc67",
+          "sha256": "4f58b068ba2766345227f3b4e78303b10bf95295edfdf644a3344c36da2610e2",
           "size": 623
         }
       ],
@@ -1562,9 +1562,9 @@
       "doc_id": "TEN-1",
       "extracted_path": "contracts/TEN-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "2.1.2",
-      "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.1.2.zip",
-      "zip_sha256": "a64d3deffa6492aaa87d525642920a48ffd7bfb452061050c87a743e38ea4b33"
+      "version": "2.1.3",
+      "zip_path": "contracts/TEN-1/TEN-1_bundle_v2.1.3.zip",
+      "zip_sha256": "23b3b3772b95e1fedf8a61815629f1e46d01d7498d8933297eec475c7aa41b39"
     },
     {
       "artifacts": [

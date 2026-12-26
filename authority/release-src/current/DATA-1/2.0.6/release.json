@@ -1,0 +1,14 @@
+{
+  "doc_id": "DATA-1",
+  "version": "2.0.6",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-137 scoped authority successor.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "2.0.5",
+    "source_zip_sha256": "036abc979213870ee9409a7c737a3674c2f0eb22386e4238e9652ae7b83d0208"
+  }
+}

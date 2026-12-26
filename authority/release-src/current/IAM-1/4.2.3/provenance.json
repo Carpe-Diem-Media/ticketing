@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "59a1dddd951798bd4464aab31071f288119a1e52",
+  "candidate_preparation_base_commit": "59a1dddd951798bd4464aab31071f288119a1e52",
+  "source_bundle_path": "contracts/IAM-1/IAM-1_bundle_v4.2.2.zip",
+  "source_zip_sha256": "bea4d836ffe794b7b8a438f1927c0b0207864a5dc347339475cccc757fee37d0",
+  "source_zip_bytes": 134596,
+  "source_version": "4.2.2",
+  "origin_members": [
+    {
+      "source_member_path": "IAM-1_bundle_v4.2.2/IAM-1_Contract_v4.2.2.json",
+      "bytes": 73003,
+      "sha256": "0b86c96ae72ac4b5a7cab91b0526cd9e1c3598a1fd37d36b8040133250e6bfd5"
+    },
+    {
+      "source_member_path": "IAM-1_bundle_v4.2.2/IAM-1_Test_Gates_v4.2.2.json",
+      "bytes": 60452,
+      "sha256": "4234e36c0e590335fdba46f1c72836c96529743be4d24f54759b02c75cd0fea3"
+    },
+    {
+      "source_member_path": "IAM-1_bundle_v4.2.2/bundle.manifest.json",
+      "bytes": 623,
+      "sha256": "52033a2d7b9e08002256ae1725cad82d78e7776cf87c57494b3eb6ffa7571d8f"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "IAM-1_bundle_v4.2.3/IAM-1_Contract_v4.2.3.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 74499,
+      "sha256": "1e0e82df67b10aebb5384f45f9381ff4a3855dd5a9671c6a4c310b56ccb7dc7d"
+    },
+    {
+      "source_member_path": "IAM-1_bundle_v4.2.3/IAM-1_Test_Gates_v4.2.3.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 63155,
+      "sha256": "7dda6352d168b84ad13262846dba257c679235e2e5681f9450fa533d0398e850"
+    }
+  ],
+  "provenance_statement": "TICK-137 proposed successor derived from installed IAM-1 4.2.2."
+}
