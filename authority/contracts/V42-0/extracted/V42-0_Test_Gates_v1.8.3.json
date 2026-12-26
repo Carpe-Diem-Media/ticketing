@@ -1,0 +1,604 @@
+{
+  "artifact_kind": "test_gates",
+  "bundle_id": "V42-0_bundle_v1.8.2",
+  "contract_ref": {
+    "doc_id": "V42-0",
+    "version": "1.8.3"
+  },
+  "doc_id": "V42-0-GATE",
+  "gates": [
+    {
+      "assertions": [
+        {
+          "details": {
+            "expected": "bundle.manifest.json"
+          },
+          "mode": "automated",
+          "type": "require_bundle_manifest_filename"
+        },
+        {
+          "details": {
+            "expected": "CS-0@3.0.1"
+          },
+          "mode": "automated",
+          "type": "suite_schema_matches"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "contract-suite/1.0",
+            "json_pointer": "/schema_version"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "contract",
+            "json_pointer": "/artifact_kind"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "V42-0",
+            "json_pointer": "/doc_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "1.8.3",
+            "json_pointer": "/version"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "test_gates",
+            "equals": "V42-0",
+            "json_pointer": "/contract_ref/doc_id"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "test_gates",
+            "equals": "1.8.3",
+            "json_pointer": "/contract_ref/version"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Bundle/contract/gates parity and suite schema correctness.",
+      "failure_message": "Gate V42-001 failed.",
+      "id": "V42-001",
+      "level": "P0",
+      "must": true,
+      "title": "Bundle/contract/gates parity and suite schema correctness."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              "(?i)\\bTBD\\b",
+              "(?i)\\bTODO\\b",
+              "(?i)\\bFIXME\\b"
+            ],
+            "json_pointers": [
+              ""
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        }
+      ],
+      "description": "No placeholders permitted (no TODO/TBD/FIXME drift fuel).",
+      "failure_message": "Gate V42-002 failed.",
+      "id": "V42-002",
+      "level": "P0",
+      "must": true,
+      "title": "No placeholders permitted (no TODO/TBD/FIXME drift fuel)."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/governed_subsystems/SEAT-1/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/governed_subsystems/PRICE-1/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/governed_subsystems/ORD-1/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/governed_subsystems/FR-1/required"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/compliance_definition/fail_closed"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Governed subsystem registry and compliance posture are present.",
+      "failure_message": "Gate V42-020 failed.",
+      "id": "V42-020",
+      "level": "P0",
+      "must": true,
+      "title": "Governed subsystem registry and compliance posture are present."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-TEN-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-SEC-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-FIN-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-OPS-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-INV-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": "P0",
+            "json_pointer": "/invariants/V42-PRC-001/severity"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Constitutional P0 invariants exist for tenancy, security, finance, ops, inventory, pricing.",
+      "failure_message": "Gate V42-100 failed.",
+      "id": "V42-100",
+      "level": "P0",
+      "must": true,
+      "title": "Constitutional P0 invariants exist for tenancy, security, finance, ops, inventory, pricing."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "tests": [
+              "Negative tests deny cross-tenant reads.",
+              "Negative tests deny cross-tenant writes.",
+              "Negative tests deny missing tenant context (fail-closed).",
+              "Negative tests deny authorization bypass without system actor + audit.",
+              "Negative tests deny payout/release without required blockers cleared."
+            ]
+          },
+          "mode": "manual",
+          "type": "negative_tests"
+        }
+      ],
+      "description": "Manual review checklist for required negative tests in high-risk areas (not CI-enforceable until runtime harness exists).",
+      "failure_message": "Gate V42-900 failed.",
+      "id": "V42-900",
+      "level": "P1",
+      "must": true,
+      "title": "Manual review checklist for required negative tests in high-risk areas (not CI-enforceable until runtime harness exists)."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              {
+                "doc_id": "CS-0",
+                "edge_type": "requires",
+                "min_version": "3.0.1",
+                "reason": "Suite schemas and envelopes."
+              },
+              {
+                "doc_id": "TG-0",
+                "edge_type": "governance_floor",
+                "min_version": "2.2.0",
+                "reason": "Test gate taxonomy and minimum gate expectations."
+              },
+              {
+                "doc_id": "CG-0",
+                "edge_type": "governance_floor",
+                "min_version": "2.2.0",
+                "reason": "Strict CI contract gating requirements."
+              },
+              {
+                "doc_id": "GOV-0",
+                "edge_type": "governance_floor",
+                "min_version": "2.0.1",
+                "reason": "Governance rules and change-control discipline."
+              },
+              {
+                "doc_id": "LINT-0",
+                "edge_type": "governance_floor",
+                "min_version": "2.0.1",
+                "reason": "Machine-enforced anti-drift lints (Ash 3.x posture)."
+              },
+              {
+                "doc_id": "TEN-1",
+                "edge_type": "foundation_floor",
+                "min_version": "2.1.1",
+                "reason": "Tenancy mechanics (tenant injection, RLS, global exceptions)."
+              },
+              {
+                "doc_id": "ERR-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Canonical errors and retry taxonomy."
+              },
+              {
+                "doc_id": "LED-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Ledger truth, payouts, reserves, disputes."
+              },
+              {
+                "doc_id": "SEAT-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Seating/holds/anti-oversell."
+              },
+              {
+                "doc_id": "PRICE-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Pricing/snapshots/fees/promos/tax posture."
+              },
+              {
+                "doc_id": "ORD-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Orders/idempotency/payment boundaries/fulfillment."
+              },
+              {
+                "doc_id": "PSC-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Performance + admission control (waiting room) budgets."
+              },
+              {
+                "doc_id": "IAM-1",
+                "edge_type": "foundation_floor",
+                "min_version": "3.3.0",
+                "reason": "Canonical roles/capabilities + auth_context shape for enforcement and auditability."
+              },
+              {
+                "doc_id": "IAM-2",
+                "edge_type": "foundation_floor",
+                "min_version": "1.2.0",
+                "reason": "Bootstrap access (invites/magic links) separated from MFA to reduce blast radius."
+              },
+              {
+                "doc_id": "IAM-3",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Step-up assurance (AAL) and MFA factor lifecycle for high-risk operations."
+              },
+              {
+                "doc_id": "PII-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.6",
+                "reason": "Data classification requirements for drill-down and exports."
+              },
+              {
+                "doc_id": "CONSENT-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.1.0",
+                "reason": "Consent gating for analytics/marketing tracking where applicable."
+              },
+              {
+                "doc_id": "DSAR-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.1.4",
+                "reason": "DSAR export/delete workflows depend on assurance and PII policies."
+              },
+              {
+                "doc_id": "TRK-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.3.1",
+                "reason": "Behavioral tracking is allowed but MUST remain segregated from financial truth."
+              },
+              {
+                "doc_id": "BI-1",
+                "edge_type": "foundation_floor",
+                "min_version": "1.0.0",
+                "reason": "Dashboards and aggregation must cite ORD/LED as truth sources."
+              },
+              {
+                "doc_id": "DATA-1",
+                "edge_type": "requires",
+                "min_version": "2.0.4",
+                "reason": "TICK-128 paired retention and tenancy authority."
+              },
+              {
+                "doc_id": "EVT-2",
+                "edge_type": "requires",
+                "min_version": "3.2.1",
+                "reason": "TICK-128 paired retention and tenancy authority."
+              },
+              {
+                "doc_id": "DP-1",
+                "edge_type": "requires",
+                "min_version": "3.0.1",
+                "reason": "TICK-128 paired retention and tenancy authority."
+              },
+              {
+                "doc_id": "OBQC-1",
+                "edge_type": "requires",
+                "min_version": "2.4.1",
+                "reason": "TICK-128 paired retention and tenancy authority."
+              }
+            ],
+            "json_pointer": "/dependencies"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "V42 dependencies list MUST only reference canon-pinnable, currently-pinned contracts.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.x",
+      "failure_message": "Gate V42-DEP-010 failed.",
+      "id": "V42-DEP-010",
+      "level": "P0",
+      "must": true,
+      "title": "V42 dependencies list MUST only reference canon-pinnable, currently-pinned contracts."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              "\"doc_id\"\\s*:\\s*\"OBS-1\"",
+              "\"doc_id\"\\s*:\\s*\"OBQC-1\"",
+              "\"doc_id\"\\s*:\\s*\"DMSC-1\"",
+              "\"doc_id\"\\s*:\\s*\"FR-1\""
+            ],
+            "json_pointers": [
+              "/dependencies"
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [
+              {
+                "doc_id": "OBS-1",
+                "min_version": "1.0.0",
+                "planned_state": "exists_not_yet_canon_pinned",
+                "promotion_rule": "MUST be moved to dependencies only when canon-pinned and gated",
+                "reason": "Observability/SLOs/runbooks/payout blockers."
+              },
+              {
+                "doc_id": "OBQC-1",
+                "min_version": "1.0.0",
+                "planned_state": "exists_not_yet_canon_pinned",
+                "promotion_rule": "MUST be moved to dependencies only when canon-pinned and gated",
+                "reason": "Background execution capacity + backpressure budgets."
+              },
+              {
+                "doc_id": "DMSC-1",
+                "min_version": "1.0.0",
+                "planned_state": "exists_not_yet_canon_pinned",
+                "promotion_rule": "MUST be moved to dependencies only when canon-pinned and gated",
+                "reason": "Deployment + migration safety contract."
+              },
+              {
+                "doc_id": "FR-1",
+                "min_version": "1.0.0",
+                "planned_state": "exists_not_yet_canon_pinned",
+                "promotion_rule": "MUST be moved to dependencies only when canon-pinned and gated",
+                "reason": "Feature registry + deferred scope tracking (no stealth features)."
+              }
+            ],
+            "json_pointer": "/planned_contracts"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Non-canon contracts MUST NOT appear under dependencies; they MUST live under planned_contracts.",
+      "enforced_by": "ci_contract_gate_strict_v2.7.x",
+      "failure_message": "Gate V42-DEP-020 failed.",
+      "id": "V42-DEP-020",
+      "level": "P0",
+      "must": true,
+      "title": "Non-canon contracts MUST NOT appear under dependencies; they MUST live under planned_contracts."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "forbid_regex": [
+              ">= aal2",
+              ">= aal2_strong"
+            ],
+            "json_pointers": [
+              ""
+            ]
+          },
+          "mode": "automated",
+          "type": "forbid_regex_in_artifact"
+        }
+      ],
+      "description": "Contract MUST NOT compare assurance levels using ordered string comparisons.",
+      "failure_message": "Contract contains forbidden ordered assurance comparison strings.",
+      "id": "V42_NO_ORDERED_ASSURANCE_COMPARISON",
+      "level": "P0",
+      "must": true,
+      "title": "Ordered assurance comparisons are forbidden."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "criteria": [
+              "Confirm contract text still contains the token \"aal2_strong\"."
+            ]
+          },
+          "mode": "manual",
+          "type": "acceptance_criteria"
+        }
+      ],
+      "description": "Contract MUST explicitly retain the strong assurance enum token.",
+      "failure_message": "Contract does not explicitly retain the required assurance enum token.",
+      "id": "V42_REQUIRE_AAL2_STRONG_ENUM",
+      "level": "P0",
+      "must": true,
+      "title": "Strong assurance enum remains explicit."
+    },
+    {
+      "assertions": [
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/emits_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": [],
+            "json_pointer": "/outbox_events"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        }
+      ],
+      "description": "Prevent CI theatre: this contract MUST remain a non-producer (no outbox events).",
+      "failure_message": "Fail build: non-producer contract gained an outbox surface.",
+      "id": "V42-0-GATE-ASSERT-NON-PRODUCER",
+      "level": "P0",
+      "must": true,
+      "title": "V42 remains a non-producer contract."
+    },
+    {
+      "id": "V42-0-TICK128-EXCEPTIONS",
+      "level": "P0",
+      "must": true,
+      "description": "The three specifically approved exceptions and the general P0 change-control rule remain explicit.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/enforcement/change_control/rule",
+            "equals": "No change MUST NOT weaken a P0 invariant without an explicit governance exception and matching test gate updates."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/enforcement/change_control/tick128_governance_exceptions",
+            "equals": [
+              {
+                "id": "primary_audit_auxiliary_expiry",
+                "scope": "Only the enumerated organization-scoped hold, marker, hold proof and replay/execution proof attributes in the paired DATA-1 and EVT-2 successors are exempt from required expiry and scheduled secondary purge until superseding approved authority defines disposition. The primary EventAuditEntry retains its 1825-day expiry and scheduled marker; active holds take precedence and immutable original facts remain retained. Ordinary p2 remains unchanged. No access, deletion, event or cross-tenant privilege is granted."
+              },
+              {
+                "id": "organization_admission_expiry",
+                "scope": "Only the enumerated OrganizationAdmission fields in the paired DATA-1 and TEN-1 successors may be retained without expiry. No other ledger fields or records receive this exception."
+              },
+              {
+                "id": "bounded_retention_selector",
+                "scope": "Only select_next_retention_org may read the tenant-scoped admission ledger without org_id, under the bounded capability-gated and audited non-job route specified in TEN-1, DATA-1, DP-1 and OBQC-1. No tenantless job, general enumeration, other tenant read, write, enqueue or execution is exempt. Ordinary tenant controls and the outbox exception remain unchanged."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "generated_at_utc": "2026-10-09T00:00:00Z",
+  "schema_version": "test-gates/1.0",
+  "status": "active",
+  "suite_schema": "CS-0@3.0.1",
+  "title": "V42 Foundation Test Gates",
+  "updated_at_utc": "2026-01-09T05:10:00.000000Z",
+  "version": "1.8.3",
+  "last_updated_utc": "2026-10-09T00:00:00Z"
+}

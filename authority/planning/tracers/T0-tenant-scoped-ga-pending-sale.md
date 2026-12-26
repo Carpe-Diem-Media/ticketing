@@ -1,11 +1,11 @@
 # T0: Tenant-scoped GA pending sale
 
 - **Roadmap status:** NEXT
-- **CANON generation commit:** `4f0a4920f6a110673c8daec73a9f63b97ecd67f6`
+- **CANON generation commit:** `d815d60435e893b14b449510f2a9cdf37925e59d`
 - **Implementation baseline:** `9bbec7e5c926f8036ef32e261fbeb8ae9377e0ac`
 - **Implementation repository:** `JCSchoeman96/ticketing`
 - **Phoenix application directory:** `ticketing/`
-- **Authority snapshot:** CANON-1 2.0.24, read from the active manifest and verified against installed CANON pins
+- **Authority snapshot:** CANON-1 2.0.25, read from the active manifest and verified against installed CANON pins
 
 ## Scope
 
@@ -17,18 +17,18 @@ B0 is COMPLETE. The implementation repository is `JCSchoeman96/ticketing`; its P
 
 ## Current authority snapshot
 
-Versions come from `contracts/manifest.json`. CANON-1 2.0.24 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
+Versions come from `contracts/manifest.json`. CANON-1 2.0.25 pins 56 CANON members. EXT-1 is an accepted dependency-only record, not a CANON member.
 
 | Authority | Version | Membership | T0 use |
 |---|---:|---|---|
-| CANON-1 | 2.0.24 | CANON_INDEX | Current suite membership and pins |
-| V42-0 | 1.8.2 | CANON_MEMBER | Constitutional contract baseline |
+| CANON-1 | 2.0.25 | CANON_INDEX | Current suite membership and pins |
+| V42-0 | 1.8.3 | CANON_MEMBER | Constitutional contract baseline |
 | CS-0 | 3.0.1 | CANON_MEMBER | Contract and test-gate structure |
 | BP-0 | 3.0.1 | CANON_MEMBER | Bundle posture |
-| EVT-2 | 3.2.0 | CANON_MEMBER | Event/Occurrence authority and tenant-scoped Occurrence admission policy |
+| EVT-2 | 3.2.1 | CANON_MEMBER | Event/Occurrence authority and tenant-scoped Occurrence admission policy |
 | SM-0 | 1.3.1 | CANON_MEMBER | Transition audit and scoped transition rules |
-| TEN-1 | 2.1.0 | CANON_MEMBER | Membership proof before tenant context and hide-existence boundaries |
-| IAM-1 | 4.2.0 | CANON_MEMBER | Trusted active Session, organizer persona, and org_owner/org_admin admission-policy capability |
+| TEN-1 | 2.1.1 | CANON_MEMBER | Membership proof before tenant context and hide-existence boundaries |
+| IAM-1 | 4.2.1 | CANON_MEMBER | Trusted active Session, organizer persona, and org_owner/org_admin admission-policy capability |
 | IAM-2 | 1.5.0 | CANON_MEMBER | Authorization policy posture where applicable |
 | OFFER-1 | 2.0.0 | CANON_MEMBER | Offer, Product, ProductRevision, quote, and line claims |
 | SEAT-1 | 4.1.0 | CANON_MEMBER | GA bucket inventory, holds, live proof validation, and replay proof possession |
@@ -40,7 +40,7 @@ Versions come from `contracts/manifest.json`. CANON-1 2.0.24 pins 56 CANON membe
 | ERR-1 | 2.0.1 | CANON_MEMBER | Registered error codes and subcodes, including EVT admission-policy failures |
 | OBS-1 | 2.9.1 | CANON_MEMBER | Required logs, spans, metrics, and alerts; stable policy-management operation ID |
 | EVT-1 | 3.0.0 | CANON_MEMBER | Registered event vocabulary |
-| OBQC-1 | 2.4.0 | CANON_MEMBER | AshOban job-envelope compatibility (TICK-65) and durable outbox queue storage (TICK-88) |
+| OBQC-1 | 2.4.1 | CANON_MEMBER | AshOban job-envelope compatibility (TICK-65) and durable outbox queue storage (TICK-88) |
 | LOCKS-1 | 3.0.1 | CANON_MEMBER | Durable idempotency identity, request hash, replay, and concurrency |
 | EXT-1 | 2.1.7 | DEPENDENCY_ONLY | Accepted dependency only |
 
@@ -167,7 +167,7 @@ For a T0 single-context quote, `applicable_tax_rate_revision_refs = [TAX-1.tax_r
 
 ## Lifecycle tables
 
-These tables record the T0-relevant lifecycle rules from the installed EVT-2 3.2.0, OFFER-1 2.0.0, SEAT-1 4.1.0, and ORD-1 4.0.1 authorities. They do not add states or transitions.
+These tables record the T0-relevant lifecycle rules from the installed EVT-2 3.2.1, OFFER-1 2.0.0, SEAT-1 4.1.0, and ORD-1 4.0.1 authorities. They do not add states or transitions.
 
 `OccurrenceAdmissionPolicy` is a tenant-scoped zero-or-one configured row per organization, keyed by `org_id`, with no active/inactive lifecycle. `EVT-2.set_occurrence_admission_policy` lets a human organization owner or admin create or replace its values using `evt.occurrence.admission_policy.manage`. Changes are prospective and leave persisted Occurrence windows unchanged.
 

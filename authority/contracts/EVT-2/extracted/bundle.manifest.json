@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "EVT-2",
-    "bundle_version": "3.2.0"
+    "bundle_version": "3.2.1"
   },
   "doc_id": "EVT-2",
   "files": [
     {
-      "bytes": 84662,
-      "path": "EVT-2_Contract_v3.2.0.json",
-      "sha256": "77e1115a4cc9f51d7e2a01c29b185c816acf113329837e44fbec5e38903ffa15"
+      "bytes": 92048,
+      "path": "EVT-2_Contract_v3.2.1.json",
+      "sha256": "6fe18e71de25819cb206bd655c0878829bf12c7fa05a5fcb8da78ef20c914358"
     },
     {
-      "bytes": 44639,
-      "path": "EVT-2_Test_Gates_v3.2.0.json",
-      "sha256": "49aa99d19caae0ff0e18d0202143e3951691654b7ef4055db366ab66c3bac6ae"
+      "bytes": 52417,
+      "path": "EVT-2_Test_Gates_v3.2.1.json",
+      "sha256": "67c181ac5c69b1d127a29cff6c48a454ceb879311b174fbf3e6a2e415d14718c"
     }
   ],
-  "generated_at_utc": "2026-12-26T04:37:39Z",
+  "generated_at_utc": "2026-12-26T08:48:06Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "3.2.0"
+  "version": "3.2.1"
 }

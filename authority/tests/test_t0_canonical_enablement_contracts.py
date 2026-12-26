@@ -420,7 +420,7 @@ def test_event_publication_timestamp_and_outbox_metadata_agree() -> None:
 
 
 def test_successor_artifact_identity_matches_each_candidate_version() -> None:
-    versions = {"OFFER-1": "2.0.0", "SEAT-1": "4.1.0", "ORD-1": "4.0.1", "EVT-2": "3.2.0"}
+    versions = {"OFFER-1": "2.0.0", "SEAT-1": "4.1.0", "ORD-1": "4.0.1", "EVT-2": "3.2.1"}
     stale = {
         "OFFER-1": ("1.2.0", "1.3.2", "1.3.4"),
         "SEAT-1": ("3.6.1", "3.6.2", "3.7.1", "3.7.2", "4.0.0"),
@@ -979,5 +979,5 @@ def test_queue_infrastructure_contracts_require_both_successors() -> None:
     tenancy_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("TEN-1")["dependencies"]}
     queue_floors = {edge["doc_id"]: edge["min_version"] for edge in contract("OBQC-1")["dependencies"]}
 
-    assert tenancy_floors.get("OBQC-1") == "2.4.0"
-    assert queue_floors.get("TEN-1") == "2.1.0"
+    assert tenancy_floors.get("OBQC-1") == "2.4.1"
+    assert queue_floors.get("TEN-1") == "2.1.1"

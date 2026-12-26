@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
+  "candidate_preparation_base_commit": "d815d60435e893b14b449510f2a9cdf37925e59d",
+  "source_bundle_path": "contracts/DP-1/DP-1_bundle_v3.0.0.zip",
+  "source_zip_sha256": "da9f704013786f1931659659d5a59f6d3986600e56ec584a1e43ac93d8c41c5b",
+  "source_zip_bytes": 35135,
+  "source_version": "3.0.0",
+  "origin_members": [
+    {
+      "source_member_path": "DP-1_bundle_v3.0.0/DP-1_Contract_v3.0.0.json",
+      "bytes": 19151,
+      "sha256": "b1f2e09a929b70ad37bc84ad7ca9ce96590170eebfc40200e9762d102dca5a09"
+    },
+    {
+      "source_member_path": "DP-1_bundle_v3.0.0/DP-1_Test_Gates_v3.0.0.json",
+      "bytes": 14857,
+      "sha256": "0f282303ddabf7bd9a457667a54422a9777ff15c9b3449dad4ff4bca0859712a"
+    },
+    {
+      "source_member_path": "DP-1_bundle_v3.0.0/bundle.manifest.json",
+      "bytes": 619,
+      "sha256": "93f5e92a8649cf7d3ee3636025c7dabe3b39384e4248e9d8f4cad07ac1fe5740"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "DP-1_bundle_v3.0.1/DP-1_Contract_v3.0.1.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 19900,
+      "sha256": "83e2861e0036bc99b56915eb735ad568b3181204934cc97e1c5544269ee65a86"
+    },
+    {
+      "source_member_path": "DP-1_bundle_v3.0.1/DP-1_Test_Gates_v3.0.1.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 17201,
+      "sha256": "11a81c57171833757299010bbff6cd14fbb8851b0725a802506ffdd38fe35e92"
+    }
+  ],
+  "provenance_statement": "Work-in-progress TICK-128 successor derived from installed DP-1@3.0.0."
+}

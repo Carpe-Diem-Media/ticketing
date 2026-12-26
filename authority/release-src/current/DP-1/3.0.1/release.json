@@ -1,0 +1,14 @@
+{
+  "doc_id": "DP-1",
+  "version": "3.0.1",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T08:48:06Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-128 scoped retention authority repair (work in progress).",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "3.0.0",
+    "source_zip_sha256": "da9f704013786f1931659659d5a59f6d3986600e56ec584a1e43ac93d8c41c5b"
+  }
+}
