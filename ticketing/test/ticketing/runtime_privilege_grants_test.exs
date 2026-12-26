@@ -352,6 +352,155 @@ if System.get_env("TICK139_ISOLATED") == "1" do
       %{snapshots: snapshots}
     end
 
+    test "no callable privileged writer or privileged trigger is available" do
+      runtime = Ticketing.Repo.config()[:username]
+
+      assert {:ok, _, _} =
+               Migrator.with_repo(MigrationRepo, fn repo ->
+                 assert %{rows: []} =
+                          SQL.query!(
+                            repo,
+                            """
+                            SELECT n.nspname, p.proname
+                            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                            WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+                              AND ((has_schema_privilege($1::name, n.oid, 'USAGE')
+                                    AND has_function_privilege($1::name, p.oid, 'EXECUTE'))
+                                OR EXISTS (SELECT 1 FROM pg_trigger t
+                                           WHERE t.tgfoid = p.oid AND NOT t.tgisinternal))
+                            """,
+                            [runtime]
+                          )
+               end)
+    end
+
+    test "a missing Identity table does not reopen writes on surviving tables" do
+      runtime = Ticketing.Repo.config()[:username]
+
+      assert {:ok, {:error, :partial_schema}, _} =
+               Migrator.with_repo(MigrationRepo, fn repo ->
+                 # Hide one relation from the public inventory only within this owner transaction.
+                 repo.transaction(fn ->
+                   SQL.query!(repo, "CREATE SCHEMA tick139_partial", [])
+
+                   SQL.query!(
+                     repo,
+                     "ALTER TABLE public.identity_sessions SET SCHEMA tick139_partial",
+                     []
+                   )
+
+                   assert :ok = DatabasePrivileges.apply!(repo)
+
+                   for table <- @tables -- ["identity_sessions"] do
+                     assert %{rows: [[true, false]]} =
+                              SQL.query!(
+                                repo,
+                                """
+                                SELECT has_table_privilege($1::name, 'public.' || $2, 'SELECT'),
+                                       has_table_privilege($1::name, 'public.' || $2, 'INSERT, UPDATE, DELETE')
+                                """,
+                                [runtime, table]
+                              )
+                   end
+
+                   repo.rollback(:partial_schema)
+                 end)
+               end)
+    end
+
+    test "visible records remain readable and reject direct writes" do
+      org = Ecto.UUID.generate()
+      user = Ecto.UUID.generate()
+      spare = Ecto.UUID.generate()
+
+      assert {:ok, {:ok, _}, _} =
+               Migrator.with_repo(MigrationRepo, fn repo ->
+                 repo.transaction(fn ->
+                   SQL.query!(repo, "SELECT set_config('app.current_org_id', $1, true)", [org])
+
+                   for id <- [user, spare] do
+                     SQL.query!(
+                       repo,
+                       "INSERT INTO identity_users (id, status) VALUES ($1::text::uuid, 'active')",
+                       [id]
+                     )
+                   end
+
+                   for table <- @tables -- ["identity_users"] do
+                     SQL.query!(repo, insert_sql(table), [user])
+                   end
+                 end)
+               end)
+
+      opts =
+        Keyword.take(Ticketing.Repo.config(), [:hostname, :port, :database, :username, :password])
+
+      {:ok, conn} = Postgrex.start_link(opts)
+
+      try do
+        for table <- @tables do
+          assert_read_only(conn, table, org, user, spare)
+        end
+      after
+        GenServer.stop(conn)
+      end
+    end
+
+    defp assert_read_only(conn, table, org, user, spare) do
+      # The spare User has no dependent rows, so a foreign key cannot explain a denied delete.
+      visible_id = if table == "identity_users", do: spare, else: user
+      key = if table == "identity_users", do: "id", else: "user_id"
+      where = "WHERE #{key} = $1::text::uuid"
+      read = "SELECT * FROM public.#{table} #{where}"
+      insert_id = if table == "identity_users", do: Ecto.UUID.generate(), else: spare
+
+      changes = [
+        {insert_sql(table), insert_id},
+        {"UPDATE public.#{table} SET status = 'inactive' #{where}", visible_id},
+        {"DELETE FROM public.#{table} #{where}", visible_id}
+      ]
+
+      for {sql, id} <- changes do
+        assert {:error, :denied} =
+                 Postgrex.transaction(conn, fn tx ->
+                   Postgrex.query!(tx, "SELECT set_config('app.current_org_id', $1, true)", [
+                     org
+                   ])
+
+                   assert %{rows: [before_row]} = Postgrex.query!(tx, read, [visible_id])
+
+                   assert {:error, %Postgrex.Error{postgres: %{pg_code: "42501"}}} =
+                            Postgrex.query(tx, sql, [id], mode: :savepoint)
+
+                   assert %{rows: [^before_row]} = Postgrex.query!(tx, read, [visible_id])
+                   assert %{rows: []} = Postgrex.query!(tx, read, [insert_id])
+                   Postgrex.rollback(tx, :denied)
+                 end)
+      end
+    end
+
+    defp insert_sql("identity_users"),
+      do: "INSERT INTO public.identity_users (id, status) VALUES ($1::text::uuid, 'active')"
+
+    defp insert_sql(table) do
+      {columns, values} =
+        case table do
+          "identity_sessions" ->
+            {", token_hash, expires_at_utc", ", uuidv7()::text, now() + interval '1 hour'"}
+
+          "identity_org_role_assignments" ->
+            {", role, granted_at", ", 'owner', now()"}
+
+          "identity_org_memberships" ->
+            {"", ""}
+        end
+
+      """
+      INSERT INTO public.#{table} (org_id, user_id, status#{columns})
+      VALUES (current_setting('app.current_org_id')::uuid, $1::text::uuid, 'active'#{values})
+      """
+    end
+
     for table <- @tables do
       @tag table: table
       test "#{table} retains SELECT and denies writes after both passes", %{
