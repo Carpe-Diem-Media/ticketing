@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `0df690c4e1126bc83bcedf6674b9b564348d516d`
+> Last verified implementation main SHA: `3258b17c86bb1a53cafeb7ecc32d1b6aa215a428`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governs the current security baseline (TICK-117 and TICK-118).
 >
@@ -27,6 +27,12 @@ The application workflow in [`.github/workflows/ci.yml`](../../../.github/workfl
 The approved baseline is PostgreSQL 18.7. The tenant-context version assertion accepts 18.6 or 18.7. The workstation exception expired on 2026-12-17. On 2026-12-23 DevCore still reported 18.6 on both local clusters. [TICK-86](https://app.plane.so/symphony-development/browse/TICK-86) tracks the workstation follow-up. SEC-07 uses PostgreSQL 18.7 CI as acceptance evidence. [MAINT-02](../handoffs/JIP-T0-MAINT-02.md) records exact-run evidence and follow-up.
 
 The path-filtered [authority workflow](../../../.github/workflows/authority.yml) runs for changes under `authority/` and selected governance files. It runs authority tests, contract manifest verification, CANON pin verification, and a strict canonical audit. Application CI also invokes `mix contract.authority` through `mix check.ci`.
+
+## Runtime qualification for JIP-TICK-126
+
+The current toolchain is Elixir 1.20.5 and OTP 29.2.1, with Mix requiring `~> 1.20.5`. [PR #108](https://github.com/Carpe-Diem-Media/ticketing/pull/108) records the author's fresh dependency and application rebuild, local checks and clean release build. Exact-head [CI run 51912462614](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51912462614) passed bootstrap and Dialyzer on the PR candidate with PostgreSQL 18.7. The candidate and merged main have the same tree.
+
+Merged-main [CI run 51914634622](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51914634622) attempt 1 failed one of 486 application tests after a 1 ms connection checkout timeout in `sanitizing_oban_engine_test.exs`; the partition step was skipped. Dialyzer passed. Attempt 2 reran bootstrap without a code change and passed 486 application tests and 26 partition tests on PostgreSQL 18.7, dependency audit and authority verification. The successful Dialyzer result remained from attempt 1. The intermittent failure remains unresolved; a passing retry does not explain it. Local PostgreSQL 18.6 results are diagnostic, not the PostgreSQL 18.7 acceptance evidence. See the [handoff](../handoffs/JIP-TICK-126.md) for provenance and limitations.
 
 ## Security dependency gate
 

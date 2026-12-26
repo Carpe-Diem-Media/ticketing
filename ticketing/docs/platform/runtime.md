@@ -2,7 +2,7 @@
 
 > Nature and status: Derived implementation documentation. This document describes merged implementation state and does not define product semantics.
 >
-> Last verified implementation main SHA: `0df690c4e1126bc83bcedf6674b9b564348d516d`
+> Last verified implementation main SHA: `3258b17c86bb1a53cafeb7ecc32d1b6aa215a428`
 >
 > Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25 and TICK-26 for the merged organizer-to-draft-Event path and TICK-54 for the secure Ash/AshPostgres baseline; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as the historical Bandit security restoration; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit + Tidewave security baseline; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governs the current security baseline (TICK-117 and TICK-118).
 >
@@ -14,8 +14,8 @@
 
 | Component | Baseline |
 | --- | --- |
-| Elixir | 1.20.4 |
-| Erlang/OTP | 29.1.2 |
+| Elixir | 1.20.5 (Mix requirement `~> 1.20.5`) |
+| Erlang/OTP | 29.2.1 |
 | Phoenix | 1.8.18 |
 | Phoenix LiveView | 1.2.18 |
 | Ash | 3.42.1 |
@@ -36,6 +36,8 @@
 | Bandit | 1.15.0 |
 
 The root application namespace is `Ticketing`. Its OTP application identity is `:ticketing`.
+
+[JIP-TICK-126](../../../planning/jips/JIP-TICK-126.md) and TICK-129 govern the paired toolchain update. The root `.tool-versions` pins these versions; the Dockerfile uses the matching Debian `trixie-20261218-slim` builder and runner. See the [handoff](../handoffs/JIP-TICK-126.md) for image identities, qualification evidence and rollback limits.
 
 ## Merged domain runtime
 
