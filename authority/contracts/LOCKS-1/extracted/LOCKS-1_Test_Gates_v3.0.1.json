@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "LOCKS-1",
-    "version": "3.0.0"
+    "version": "3.0.1"
   },
   "doc_id": "LOCKS-1-GATE",
   "gates": [
@@ -32,7 +32,7 @@
         },
         {
           "details": {
-            "bundle_id": "LOCKS-1_bundle_v3.0.0"
+            "bundle_id": "LOCKS-1_bundle_v3.0.1"
           },
           "mode": "automated",
           "type": "require_bundle_files_match_manifest"
@@ -57,7 +57,7 @@
         {
           "details": {
             "artifact_kind": "contract",
-            "equals": "3.0.0",
+            "equals": "3.0.1",
             "json_pointer": "/version"
           },
           "mode": "automated",
@@ -282,9 +282,28 @@
       "id": "LOCKS-1.GATE.0006",
       "level": "P0",
       "must": true
+    },
+    {
+      "id": "LOCKS1-TICK124-STALE",
+      "title": "Narrow EVT-2 stale compare exception",
+      "description": "Narrow EVT-2 stale compare exception",
+      "failure_message": "Narrow EVT-2 stale compare exception failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/lock_primitives/preferred/3/rules/tick124_exception",
+            "equals": "Only for EVT-2.publish_event and EVT-2.open_occurrence_sales, a stale compare on state and lock_version after guards pass returns bare ERR_PRECONDITION instead of conflict_is. All other LOCKS-1 results remain unchanged."
+          }
+        }
+      ]
     }
   ],
-  "generated_at_utc": "2026-10-18T09:26:57Z",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
   "last_updated_utc": "2026-02-11T12:14:18Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
@@ -292,7 +311,7 @@
   "title": "Lock Ordering Contract Self-Validation Gates",
   "updated_at": "2026-02-11T12:02:09.690118Z",
   "updated_at_utc": "2026-02-11T12:14:18Z",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "authority_review_gates": [
     {
       "id": "LOCKS-1-FPP-CORRECTION-REVIEW",

@@ -1,0 +1,14 @@
+{
+  "doc_id": "EVT-2",
+  "version": "3.2.0",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-26T04:37:39Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-124 owner-approved transition audit authority repair.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "3.1.1",
+    "source_zip_sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517"
+  }
+}

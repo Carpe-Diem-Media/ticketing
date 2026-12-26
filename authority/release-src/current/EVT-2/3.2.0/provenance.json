@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "4f0a4920f6a110673c8daec73a9f63b97ecd67f6",
+  "candidate_preparation_base_commit": "4f0a4920f6a110673c8daec73a9f63b97ecd67f6",
+  "source_bundle_path": "contracts/EVT-2/EVT-2_bundle_v3.1.1.zip",
+  "source_zip_sha256": "752e2544cfdcae50e5c8ddae15d2b324673b32af9f0bce497088db846f0ef517",
+  "source_zip_bytes": 104142,
+  "source_version": "3.1.1",
+  "origin_members": [
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.1/EVT-2_Contract_v3.1.1.json",
+      "bytes": 75372,
+      "sha256": "5ecc3c5eb56a3fc0f0071a5d63b4ab954c9e01c2c8b316aafd3f3cd2d371b7af"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.1/EVT-2_Test_Gates_v3.1.1.json",
+      "bytes": 27629,
+      "sha256": "0c8a13146d0140ffaffc54b3def869a4360c0d5c21647a23c624c96992c3a1a0"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.1.1/bundle.manifest.json",
+      "bytes": 623,
+      "sha256": "1aacf4f7ac90ebe4995ad35fb603bf020c8753043dbbf8200c6fbb8379ec8335"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "EVT-2_bundle_v3.2.0/EVT-2_Contract_v3.2.0.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 84662,
+      "sha256": "77e1115a4cc9f51d7e2a01c29b185c816acf113329837e44fbec5e38903ffa15"
+    },
+    {
+      "source_member_path": "EVT-2_bundle_v3.2.0/EVT-2_Test_Gates_v3.2.0.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 44639,
+      "sha256": "49aa99d19caae0ff0e18d0202143e3951691654b7ef4055db366ab66c3bac6ae"
+    }
+  ],
+  "provenance_statement": "EVT-2@3.2.0 derives from installed EVT-2@3.1.1; TICK-124 owner-approved authority repair."
+}

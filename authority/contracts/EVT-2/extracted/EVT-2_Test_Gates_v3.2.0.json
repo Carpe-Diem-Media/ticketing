@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "EVT-2",
-    "version": "3.1.1"
+    "version": "3.2.0"
   },
   "doc_id": "EVT-2-GATE",
   "gates": [
@@ -765,11 +765,392 @@
       "level": "P0",
       "must": true,
       "title": "Occurrence create identity and repeat semantics"
+    },
+    {
+      "id": "EVT2-TRANSITION-AUDIT-SCHEMA",
+      "title": "Transition audit schema",
+      "description": "Transition audit schema",
+      "failure_message": "Transition audit schema failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/data_model/resources/6/attributes",
+            "equals": [
+              {
+                "name": "org_id",
+                "nullable": false,
+                "type": "uuid_v7",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "event_id",
+                "nullable": false,
+                "type": "uuid_v7",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "audit_id",
+                "nullable": false,
+                "type": "uuid_v7",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "actor_id",
+                "nullable": false,
+                "type": "uuid_v7",
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "actor_kind",
+                "nullable": false,
+                "one_of": [
+                  "human",
+                  "service",
+                  "system"
+                ],
+                "type": "string",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "action",
+                "nullable": false,
+                "type": "string",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "reason_code",
+                "nullable": true,
+                "type": "string",
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "reason_text",
+                "nullable": true,
+                "type": "string",
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "request_id",
+                "nullable": false,
+                "type": "string",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "trace_id",
+                "nullable": false,
+                "type": "string",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "metadata",
+                "nullable": false,
+                "type": "jsonb",
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "created_at_utc",
+                "nullable": false,
+                "type": "utc_datetime_usec",
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "contract_id",
+                "type": "string",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "resource_id",
+                "type": "uuid_v7",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "from_state",
+                "type": "string",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "to_state",
+                "type": "string",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "lock_version_before",
+                "type": "int32",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "lock_version_after",
+                "type": "int32",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "occurred_at_utc",
+                "type": "utc_datetime_usec",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "actor_role",
+                "type": "string",
+                "nullable": true,
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "expires_at_utc",
+                "type": "utc_datetime_usec",
+                "nullable": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "legal_hold",
+                "type": "boolean",
+                "nullable": false,
+                "default": false,
+                "metadata": {
+                  "data_class": "c1",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "legal_hold_reason",
+                "type": "string",
+                "nullable": true,
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              },
+              {
+                "name": "legal_hold_set_at_utc",
+                "type": "utc_datetime_usec",
+                "nullable": true,
+                "metadata": {
+                  "data_class": "c2",
+                  "retention_profile": "p2_audit_evidence"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/1",
+            "equals": "The entry MUST contain all 12 SM-0 transition_audit.required_fields. The action attribute holds action_id. For publish_event and open_occurrence_sales, metadata MUST be an empty object, reason_code and reason_text MUST be null, contract_id MUST be EVT-2, action MUST be the fully qualified action name, resource_id MUST be the Event or Occurrence ID respectively, and lock_version_after MUST equal lock_version_before plus one. No required fact is stored only in metadata. The server generates audit_id as UUIDv7; org_id is the proven tenant; event_id is the Event ID for publish and the parent Event ID for open; actor_id is the proven User ID; request_id and trace_id are the validated request values stored unchanged. from_state and to_state are draft and published for publish, scheduled and sales_open for open. lock_version_before is read under lock and lock_version_after is the committed value."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/2",
+            "equals": "For publish_event and open_occurrence_sales, actor_kind MUST be human and actor_role MUST be org_owner or org_admin, copied from the active OrgRoleAssignment the server reads and authorizes in the same transaction. Caller active_role selects the assignment to prove; the caller MUST NOT set actor_role. actor_role is null only for non-human actors."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/3",
+            "equals": "For publish_event and open_occurrence_sales, occurred_at_utc MUST be the single database clock_timestamp() reading after the last Event or Occurrence row lock and before the state update. Publish locks Event; open locks Event then Occurrence. The later outbox cursor lock does not change that reading. created_at_utc is the database insert time. Neither timestamp comes from the caller."
+          }
+        }
+      ]
+    },
+    {
+      "id": "EVT2-TRANSITION-AUDIT-ATOMIC",
+      "title": "Atomic audit write",
+      "description": "Atomic audit write",
+      "failure_message": "Atomic audit write failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/0",
+            "equals": "EventAuditEntry is the internal transition-audit record for every EVT-2 CAS transition. Each successful transition MUST write exactly one entry in the same transaction as the state change; failure to write the entry MUST roll back the transition. Denied, invalid, stale and losing attempts MUST write no entry. It is not an EVT-1 event and MUST NOT be enqueued to the outbox. This applies from the first successful publish_event and open_occurrence_sales."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/1",
+            "equals": "The entry MUST contain all 12 SM-0 transition_audit.required_fields. The action attribute holds action_id. For publish_event and open_occurrence_sales, metadata MUST be an empty object, reason_code and reason_text MUST be null, contract_id MUST be EVT-2, action MUST be the fully qualified action name, resource_id MUST be the Event or Occurrence ID respectively, and lock_version_after MUST equal lock_version_before plus one. No required fact is stored only in metadata. The server generates audit_id as UUIDv7; org_id is the proven tenant; event_id is the Event ID for publish and the parent Event ID for open; actor_id is the proven User ID; request_id and trace_id are the validated request values stored unchanged. from_state and to_state are draft and published for publish, scheduled and sales_open for open. lock_version_before is read under lock and lock_version_after is the committed value."
+          }
+        }
+      ]
+    },
+    {
+      "id": "EVT2-TRANSITION-AUDIT-NOT-OUTBOX",
+      "title": "Internal audit is not outbox",
+      "description": "Internal audit is not outbox",
+      "failure_message": "Internal audit is not outbox failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/0",
+            "equals": "EventAuditEntry is the internal transition-audit record for every EVT-2 CAS transition. Each successful transition MUST write exactly one entry in the same transaction as the state change; failure to write the entry MUST roll back the transition. Denied, invalid, stale and losing attempts MUST write no entry. It is not an EVT-1 event and MUST NOT be enqueued to the outbox. This applies from the first successful publish_event and open_occurrence_sales."
+          }
+        }
+      ]
+    },
+    {
+      "id": "EVT2-TRANSITION-AUDIT-RETENTION",
+      "title": "Audit retention and hold",
+      "description": "Audit retention and hold",
+      "failure_message": "Audit retention and hold failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/5",
+            "equals": "Every attribute has its declared DATA-1 data class and p2_audit_evidence profile. expires_at_utc is occurred_at_utc plus 1825 days under EVT-2 security_posture.data_retention_days. Legal hold overrides expiry; legal_hold defaults false and legal_hold_reason and legal_hold_set_at_utc are required when held. ARCH-1 2555-day security_audit_records retention applies only to copies archived or exported under ARCH-1 actions, not this primary record."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/6",
+            "equals": "DATA-1-RET-001 is not waived. A scheduled retention job and an action to set and clear legal hold require separately approved work linked before S5-0 is Ready. They MUST be merged and verified before production activation, before real tenant use, and before the first entry expires or the first legal hold is requested. Until then entries remain in place and DATA-1-RET-001 MUST NOT be reported satisfied for this record."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/4",
+            "equals": "No application action reads EventAuditEntry in T0. A later reader requires its own contract text, capability and tenant rule. Application code may insert entries but MUST NOT update or delete them; retention or legal-hold executors require separate approval."
+          }
+        }
+      ]
+    },
+    {
+      "id": "EVT2-TRANSITION-PRECEDENCE",
+      "title": "Narrow transition precedence",
+      "description": "Narrow transition precedence",
+      "failure_message": "Narrow transition precedence failed.",
+      "level": "P0",
+      "must": true,
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/7",
+            "equals": "For publish_event and open_occurrence_sales only: use a named governed Ash action per transition with authorization, declared source and target state, a compare on both state and lock_version, and one lock_version increment. AshStateMachine is not required for these resources. Failed guard or wrong source state returns bare ERR_PRECONDITION in place of SM-0-GUARD-001 subcodes. A stale compare after guards pass returns bare ERR_PRECONDITION in place of both LOCKS-1 /lock_primitives/preferred/3/rules/conflict_is and SM-0 SM_STALE_RECORD. No other LOCKS-1 result changes."
+          }
+        },
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/transition_audit_authority/8",
+            "equals": "For publish_event the EVT-1 registry takes precedence over SM-0-EVT-001: ticketing.event.published.v1 data contains exactly event_id and version. open_occurrence_sales emits no event. Transition facts belong in EventAuditEntry. These exceptions do not narrow SM-0-AUDIT-001, DP-T0-AUDIT-001 or RP-0."
+          }
+        }
+      ]
     }
   ],
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
-  "title": "EVT-2 v3.1.1 Test Gates",
-  "version": "3.1.1"
+  "title": "EVT-2 v3.2.0 Test Gates",
+  "version": "3.2.0"
 }
