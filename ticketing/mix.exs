@@ -5,7 +5,7 @@ defmodule Ticketing.MixProject do
     [
       app: :ticketing,
       version: "0.1.0",
-      elixir: "~> 1.20.4",
+      elixir: "~> 1.20.5",
       usage_rules: usage_rules(),
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
