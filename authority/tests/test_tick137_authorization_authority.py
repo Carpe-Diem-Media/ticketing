@@ -80,3 +80,31 @@ def test_committed_worker_evidence_and_approval_roles_remain_distinct():
     assert 'Only the owner may revoke' in ten['retention_organization_admission']['approval_and_scope']
     assert 'designated human platform security reviewer' in iam['platform_provisioning_authorization']['hold']
     assert 'before tenant access' in iam['protected_authorization_sources']['authentication_and_scope']
+
+
+def acceptance_cases(doc, gate_id):
+    _, gates = artifacts(doc)
+    gate, = (g for g in gates['gates'] if g['id'] == gate_id)
+    return '\n'.join(case for a in gate['assertions'] if a['type'] == 'acceptance_criteria'
+                     for case in a['details']['criteria'])
+
+
+def test_platform_fence_uses_shared_iam_grant_binding():
+    iam, _ = artifacts('IAM-1')
+    locks, _ = artifacts('LOCKS-1')
+    bindings = iam['platform_provisioning_authorization']['human_action_bindings']
+    grant = 'provisioning.approval_hold.manage'
+    actions = bindings[grant]
+    assert len(actions) == 2
+    assert 'IAM-1 grant binding key' in locks['authorization_fence']['kinds']['platform_action']
+    cases = acceptance_cases('LOCKS-1', 'LOCKS-1-TICK137-P02-R')
+    assert grant in cases and all(action in cases for action in actions)
+    assert 'same exclusive fence' in cases
+
+
+def test_worker_delivery_follows_producer_commit():
+    cases = acceptance_cases('OBQC-1', 'OBQC-1-TICK137-P02-A')
+    assert 'enqueue, reread and binding roll back together' in cases
+    assert 'Only after producer commit' in cases
+    assert 'separate worker transaction' in cases
+    assert 'binding and delivery still succeed in the existing role and transaction' not in cases

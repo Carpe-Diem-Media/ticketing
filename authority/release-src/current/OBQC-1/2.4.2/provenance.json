@@ -32,8 +32,8 @@
     {
       "source_member_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
       "tracked_source_path": "test-gates.json",
-      "bytes": 24426,
-      "sha256": "cfc0f741ddded2f183805c323080ccf1ead6ffa970930973b9cb64aeb96a2dda"
+      "bytes": 24766,
+      "sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad"
     }
   ],
   "provenance_statement": "TICK-137 proposed successor derived from installed OBQC-1 2.4.1."

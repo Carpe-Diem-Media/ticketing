@@ -9,12 +9,12 @@
     {
       "bytes": 58549,
       "path": "CANON-1_Contract_v2.0.27.json",
-      "sha256": "a803662d648715fab6ea8f4f2816fcafa4661052978e1bea0b434ae6147bc539"
+      "sha256": "155db849ec6b462dcb979cb337bf43b891c88086773a40548a29208fa5728404"
     },
     {
       "bytes": 90471,
       "path": "CANON-1_Test_Gates_v2.0.27.json",
-      "sha256": "7bb1e6b7b121516e88201c73224c07ac81ebb3b9baaab8850e326ed441199f77"
+      "sha256": "6333865f0ff433188d815feb8505e3d899e449363ff992feffcfb086a0de0ce5"
     }
   ],
   "generated_at_utc": "2026-12-26T16:30:00Z",

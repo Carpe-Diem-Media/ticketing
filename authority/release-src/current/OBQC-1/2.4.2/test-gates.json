@@ -454,7 +454,8 @@
           "details": {
             "criteria": [
               "After both grant passes attempt forged, injected, modified, mismatched and replayed queue records, including matching forged outbox and job references. Verify actual worker effects and independently committed content and references rather than catalog predicates or queue metadata alone.",
-              "Prove legitimate authorized enqueue, reread, binding and delivery still succeed in the existing role and transaction, and roll back atomically. Preserve existing ownership, job identity, event and cursor checks; deny qualification if independent producer evidence cannot be proved."
+              "Prove authorized enqueue, reread and binding succeed under the existing Repo role in the producer transaction. On producer abort, enqueue, reread and binding roll back together with the business effects and no delivery occurs.",
+              "Only after producer commit, prove the authorized worker verifies committed producer evidence before delivery. Verify the worker database updates and rollback in a separate worker transaction without assuming external effects can roll back. Preserve existing ownership, job identity, event and cursor checks; deny qualification if independent producer evidence cannot be proved."
             ]
           }
         }

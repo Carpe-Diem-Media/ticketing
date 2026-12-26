@@ -27,12 +27,12 @@
       },
       {
         "doc_id": "LOCKS-1",
-        "sha256": "e2841eaf767b34ffe4e87e37851445d9e361aef42c27c4518af50119fa697ddb",
+        "sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5",
         "version": "3.0.2"
       },
       {
         "doc_id": "OBQC-1",
-        "sha256": "8ab2c3862b37787ad6cd05f4237ae9a9e6343d6dee68d443858d6f1383feed67",
+        "sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
         "version": "2.4.2"
       },
       {
@@ -52,5 +52,5 @@
   "generator_commit": "59a1dddd951798bd4464aab31071f288119a1e52",
   "generator_version": "2.0.0",
   "resolved_selection_path": "release-src/current/CANON-1/2.0.27/resolved-selection.json",
-  "resolved_selection_sha256": "925682f0f48d08bc7b85b14bacd2d61a51a7fd4958f6dd57c54faafe6b6277dc"
+  "resolved_selection_sha256": "1faad2da3f5e9ea40f918636369243123d8e1055064faf305a508a1af1f1ac02"
 }

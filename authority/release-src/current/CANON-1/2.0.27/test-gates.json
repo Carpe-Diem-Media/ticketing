@@ -1097,7 +1097,7 @@
           "details": {
             "accepted_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.2.zip",
             "doc_id": "LOCKS-1",
-            "expected_sha256": "e2841eaf767b34ffe4e87e37851445d9e361aef42c27c4518af50119fa697ddb",
+            "expected_sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5",
             "version": "3.0.2"
           },
           "mode": "automated",
@@ -1106,8 +1106,8 @@
         {
           "details": {
             "doc_id": "LOCKS-1",
-            "expected_bytes": 27599,
-            "expected_sha256": "e35e85729172e1bcf4a7ffb4d8c4590028394e1ce54c0cb1faf4b9bea7e6b9d5",
+            "expected_bytes": 27769,
+            "expected_sha256": "e9b40abef476cdfcd7b653d1fecb363968d3334cd164462dd5e163af38b5d7aa",
             "path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Contract_v3.0.2.json",
             "version": "3.0.2"
           },
@@ -1117,8 +1117,8 @@
         {
           "details": {
             "doc_id": "LOCKS-1",
-            "expected_bytes": 15479,
-            "expected_sha256": "3e0fe0630c1529a8c5ca2323f1312b5809f8e4516088d2f416295b90278d7a7d",
+            "expected_bytes": 15974,
+            "expected_sha256": "4ac49e745b850a4b4d9acc1d132481d8f0ac779f089148eb7c42493e92c69c09",
             "path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Test_Gates_v3.0.2.json",
             "version": "3.0.2"
           },
@@ -1129,7 +1129,7 @@
           "details": {
             "doc_id": "LOCKS-1",
             "expected_bytes": 631,
-            "expected_sha256": "531bb1f9d2ecf86d15279cac90a1d8bc7d7f775391256074627933c3ecd34a4d",
+            "expected_sha256": "1ac8854dfd241ff4842b43d3b9ca953dd6466ed2bbca40ca8a6e6d32b4e7b3d9",
             "path": "LOCKS-1_bundle_v3.0.2/bundle.manifest.json",
             "version": "3.0.2"
           },
@@ -1183,7 +1183,7 @@
           "details": {
             "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.2.zip",
             "doc_id": "OBQC-1",
-            "expected_sha256": "8ab2c3862b37787ad6cd05f4237ae9a9e6343d6dee68d443858d6f1383feed67",
+            "expected_sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
             "version": "2.4.2"
           },
           "mode": "automated",
@@ -1203,8 +1203,8 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 24426,
-            "expected_sha256": "cfc0f741ddded2f183805c323080ccf1ead6ffa970930973b9cb64aeb96a2dda",
+            "expected_bytes": 24766,
+            "expected_sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad",
             "path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
             "version": "2.4.2"
           },
@@ -1215,7 +1215,7 @@
           "details": {
             "doc_id": "OBQC-1",
             "expected_bytes": 627,
-            "expected_sha256": "2d5a623879f6acc28a5527520eff8435326fccc099fdb066fb58f848c097f231",
+            "expected_sha256": "c20912e0df5463f9b81116e5958f1d66fe93979980f68d8eb74a4ec8f7df7e6f",
             "path": "OBQC-1_bundle_v2.4.2/bundle.manifest.json",
             "version": "2.4.2"
           },

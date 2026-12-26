@@ -46,12 +46,12 @@
       },
       {
         "doc_id": "LOCKS-1",
-        "sha256": "e2841eaf767b34ffe4e87e37851445d9e361aef42c27c4518af50119fa697ddb",
+        "sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5",
         "version": "3.0.2"
       },
       {
         "doc_id": "OBQC-1",
-        "sha256": "8ab2c3862b37787ad6cd05f4237ae9a9e6343d6dee68d443858d6f1383feed67",
+        "sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
         "version": "2.4.2"
       },
       {
@@ -289,7 +289,7 @@
       "selection_basis": [
         "explicit validated successor candidate for LOCKS-1"
       ],
-      "sha256": "e2841eaf767b34ffe4e87e37851445d9e361aef42c27c4518af50119fa697ddb",
+      "sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5",
       "version": "3.0.2"
     },
     {
@@ -307,7 +307,7 @@
       "selection_basis": [
         "explicit validated successor candidate for OBQC-1"
       ],
-      "sha256": "8ab2c3862b37787ad6cd05f4237ae9a9e6343d6dee68d443858d6f1383feed67",
+      "sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
       "version": "2.4.2"
     },
     {
