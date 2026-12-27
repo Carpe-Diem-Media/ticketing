@@ -88,6 +88,23 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
     end
   end
 
+  test "implicit event read denies access without worker context" do
+    {event, _job, _conf} = delivery_fixture()
+
+    assert {:error, %Ash.Error.Forbidden{}} =
+             Ash.read(OutboxEvent, tenant: event.org_id, authorize?: true)
+  end
+
+  test "the fetched worker refuses a payload without its organization" do
+    {_event, job, conf} = delivery_fixture()
+    {_, args} = pop_in(job.args, ["action_arguments", "ticketing_payload", "args", "org_id"])
+
+    assert %Executor{state: :cancelled, result: {:cancel, :invalid_delivery_identity}} =
+             execute(conf, %{job | args: args})
+
+    assert %{rows: [[0]]} = Repo.query!("SELECT count(*) FROM delivery_claim_test_effects")
+  end
+
   test "the fetched worker commits the effect, delivered event and contiguous cursor" do
     {event, job, conf} = delivery_fixture()
     org = event.org_id

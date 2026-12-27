@@ -2,7 +2,7 @@
   "artifact_kind": "test_gates",
   "contract_ref": {
     "doc_id": "CANON-1",
-    "version": "2.0.27"
+    "version": "2.0.28"
   },
   "doc_id": "CANON-1-GATE",
   "gates": [
@@ -1181,10 +1181,10 @@
         },
         {
           "details": {
-            "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.2.zip",
+            "accepted_path": "contracts/OBQC-1/OBQC-1_bundle_v2.5.0.zip",
             "doc_id": "OBQC-1",
-            "expected_sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
-            "version": "2.4.2"
+            "expected_sha256": "87fd514fa457ddc9aabe91ddba779be21b4f41bffef75e5fb9c695571e7d1cf6",
+            "version": "2.5.0"
           },
           "mode": "automated",
           "type": "canon_bundle_sha_match"
@@ -1192,10 +1192,10 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 56534,
-            "expected_sha256": "edc0f31695dcc9c13e60abf3c786fa726c1114c502e486a669e10af5bde3f21b",
-            "path": "OBQC-1_bundle_v2.4.2/OBQC-1_Contract_v2.4.2.json",
-            "version": "2.4.2"
+            "expected_bytes": 57881,
+            "expected_sha256": "558678a4fca0f874e1539399beb675e9c7d735f23ec76a3c0628b8392ed97488",
+            "path": "OBQC-1_bundle_v2.5.0/OBQC-1_Contract_v2.5.0.json",
+            "version": "2.5.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1203,10 +1203,10 @@
         {
           "details": {
             "doc_id": "OBQC-1",
-            "expected_bytes": 24766,
-            "expected_sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad",
-            "path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
-            "version": "2.4.2"
+            "expected_bytes": 26967,
+            "expected_sha256": "73e659e018c94f16aa8364133b2e7e3d101e03da5438c87cbc570dc491a4aa8a",
+            "path": "OBQC-1_bundle_v2.5.0/OBQC-1_Test_Gates_v2.5.0.json",
+            "version": "2.5.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -1215,9 +1215,9 @@
           "details": {
             "doc_id": "OBQC-1",
             "expected_bytes": 627,
-            "expected_sha256": "c20912e0df5463f9b81116e5958f1d66fe93979980f68d8eb74a4ec8f7df7e6f",
-            "path": "OBQC-1_bundle_v2.4.2/bundle.manifest.json",
-            "version": "2.4.2"
+            "expected_sha256": "5111e0c4d846108482357a904f33169a4f3be7103a7cb7a0f87744c7416f3e3f",
+            "path": "OBQC-1_bundle_v2.5.0/bundle.manifest.json",
+            "version": "2.5.0"
           },
           "mode": "automated",
           "type": "canon_artifact_sha_match"
@@ -2489,10 +2489,10 @@
       "title": "Every current member has one accepted exact-hash pin."
     }
   ],
-  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "generated_at_utc": "2026-12-27T00:00:00Z",
   "schema_version": "test-gates/1.0",
   "status": "active",
   "suite_schema": "CS-0@3.0.1",
   "title": "CANON-1 Test Gates",
-  "version": "2.0.27"
+  "version": "2.0.28"
 }

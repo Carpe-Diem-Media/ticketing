@@ -148,21 +148,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "CANON-1_bundle_v2.0.27/CANON-1_Contract_v2.0.27.json",
-          "extracted_path": "CANON-1_Contract_v2.0.27.json",
-          "sha256": "155db849ec6b462dcb979cb337bf43b891c88086773a40548a29208fa5728404",
-          "size": 58549
+          "archive_path": "CANON-1_bundle_v2.0.28/CANON-1_Contract_v2.0.28.json",
+          "extracted_path": "CANON-1_Contract_v2.0.28.json",
+          "sha256": "accb9665a274c6257baef51ad8e5c9c5d149427f00ba2de007d4fc45dfb823a7",
+          "size": 57678
         },
         {
-          "archive_path": "CANON-1_bundle_v2.0.27/CANON-1_Test_Gates_v2.0.27.json",
-          "extracted_path": "CANON-1_Test_Gates_v2.0.27.json",
-          "sha256": "6333865f0ff433188d815feb8505e3d899e449363ff992feffcfb086a0de0ce5",
+          "archive_path": "CANON-1_bundle_v2.0.28/CANON-1_Test_Gates_v2.0.28.json",
+          "extracted_path": "CANON-1_Test_Gates_v2.0.28.json",
+          "sha256": "6324938155d4219f0b141c13d9acbe8051a1cdd5d4f1d2503f812a7ac43ce536",
           "size": 90471
         },
         {
-          "archive_path": "CANON-1_bundle_v2.0.27/bundle.manifest.json",
+          "archive_path": "CANON-1_bundle_v2.0.28/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "56b74d4b6beb0508cf32bee72ca7f454389f80cf9046a37b8d23dc37cd47112a",
+          "sha256": "77300d1e7ba3b7dda582b71e5f85e470d681fd54e9e624d6186c7e4787cb5b1f",
           "size": 635
         }
       ],
@@ -170,9 +170,9 @@
       "doc_id": "CANON-1",
       "extracted_path": "contracts/CANON-1/extracted",
       "membership": "CANON_INDEX",
-      "version": "2.0.27",
-      "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.27.zip",
-      "zip_sha256": "afbcf816fbd95c006bfe153fce545571e6bb6551c19993d36d5bcb6481420303"
+      "version": "2.0.28",
+      "zip_path": "contracts/CANON-1/CANON-1_bundle_v2.0.28.zip",
+      "zip_sha256": "52c8d046032ce7c4414b16cbe2ac07dfb0fbbfac818f799d74b99b7842f73b85"
     },
     {
       "artifacts": [
@@ -815,21 +815,21 @@
     {
       "artifacts": [
         {
-          "archive_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Contract_v2.4.2.json",
-          "extracted_path": "OBQC-1_Contract_v2.4.2.json",
-          "sha256": "edc0f31695dcc9c13e60abf3c786fa726c1114c502e486a669e10af5bde3f21b",
-          "size": 56534
+          "archive_path": "OBQC-1_bundle_v2.5.0/OBQC-1_Contract_v2.5.0.json",
+          "extracted_path": "OBQC-1_Contract_v2.5.0.json",
+          "sha256": "558678a4fca0f874e1539399beb675e9c7d735f23ec76a3c0628b8392ed97488",
+          "size": 57881
         },
         {
-          "archive_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
-          "extracted_path": "OBQC-1_Test_Gates_v2.4.2.json",
-          "sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad",
-          "size": 24766
+          "archive_path": "OBQC-1_bundle_v2.5.0/OBQC-1_Test_Gates_v2.5.0.json",
+          "extracted_path": "OBQC-1_Test_Gates_v2.5.0.json",
+          "sha256": "73e659e018c94f16aa8364133b2e7e3d101e03da5438c87cbc570dc491a4aa8a",
+          "size": 26967
         },
         {
-          "archive_path": "OBQC-1_bundle_v2.4.2/bundle.manifest.json",
+          "archive_path": "OBQC-1_bundle_v2.5.0/bundle.manifest.json",
           "extracted_path": "bundle.manifest.json",
-          "sha256": "c20912e0df5463f9b81116e5958f1d66fe93979980f68d8eb74a4ec8f7df7e6f",
+          "sha256": "5111e0c4d846108482357a904f33169a4f3be7103a7cb7a0f87744c7416f3e3f",
           "size": 627
         }
       ],
@@ -837,9 +837,9 @@
       "doc_id": "OBQC-1",
       "extracted_path": "contracts/OBQC-1/extracted",
       "membership": "CANON_MEMBER",
-      "version": "2.4.2",
-      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.2.zip",
-      "zip_sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b"
+      "version": "2.5.0",
+      "zip_path": "contracts/OBQC-1/OBQC-1_bundle_v2.5.0.zip",
+      "zip_sha256": "87fd514fa457ddc9aabe91ddba779be21b4f41bffef75e5fb9c695571e7d1cf6"
     },
     {
       "artifacts": [

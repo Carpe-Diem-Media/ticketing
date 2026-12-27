@@ -1,0 +1,39 @@
+{
+  "bootstrap_commit": "6ae94de680a4751c40c503a8054fbe58f22daba3",
+  "source_bundle_path": "contracts/OBQC-1/OBQC-1_bundle_v2.4.2.zip",
+  "source_zip_sha256": "9cee70c07d2bf517774ff3c138ec03bce2bc3e1d0e3ba4abc9c396d4d3a7477b",
+  "source_zip_bytes": 82455,
+  "source_version": "2.4.2",
+  "origin_members": [
+    {
+      "source_member_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Contract_v2.4.2.json",
+      "bytes": 56534,
+      "sha256": "edc0f31695dcc9c13e60abf3c786fa726c1114c502e486a669e10af5bde3f21b"
+    },
+    {
+      "source_member_path": "OBQC-1_bundle_v2.4.2/OBQC-1_Test_Gates_v2.4.2.json",
+      "bytes": 24766,
+      "sha256": "550ce8f3af37c540bdd02b600337e89f8033cc94a9bd7cc616ed3614cecb6dad"
+    },
+    {
+      "source_member_path": "OBQC-1_bundle_v2.4.2/bundle.manifest.json",
+      "bytes": 627,
+      "sha256": "c20912e0df5463f9b81116e5958f1d66fe93979980f68d8eb74a4ec8f7df7e6f"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "OBQC-1_bundle_v2.5.0/OBQC-1_Contract_v2.5.0.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 57881,
+      "sha256": "558678a4fca0f874e1539399beb675e9c7d735f23ec76a3c0628b8392ed97488"
+    },
+    {
+      "source_member_path": "OBQC-1_bundle_v2.5.0/OBQC-1_Test_Gates_v2.5.0.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 26967,
+      "sha256": "73e659e018c94f16aa8364133b2e7e3d101e03da5438c87cbc570dc491a4aa8a"
+    }
+  ],
+  "provenance_statement": "TICK-144 candidate successor derived from installed OBQC-1 2.4.2; reviewed contract and gates supplied as exact byte inputs."
+}

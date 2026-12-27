@@ -9,6 +9,7 @@ from pathlib import Path
 AUTHORITY_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = AUTHORITY_ROOT.parent
 PROFILE_FIXTURE = AUTHORITY_ROOT / "tests/fixtures/ash_oban_0.10.3_build_trigger_signature.json"
+BUILD_PROFILE = REPOSITORY_ROOT / "ticketing/test/support/queue_build_profile.json"
 
 
 def _installed_obqc_artifacts():
@@ -238,12 +239,11 @@ def test_ashoban_0103_source_signature_is_pinned_and_future_dependency_drift_fai
     app_manifest = (REPOSITORY_ROOT / "ticketing/mix.exs").read_text()
     app_lock = (REPOSITORY_ROOT / "ticketing/mix.lock").read_text()
     declared = re.search(r"\{:ash_oban,\s*\"([^\"]+)\"", app_manifest)
-    locked = re.search(r'"ash_oban": \{:hex, :ash_oban, "([^"]+)"', app_lock)
+    locked = re.search(r'"ash_oban": \{:hex, :ash_oban, "([^"]+)", "([^"]+)".*?, "hexpm", "([^"]+)"\}', app_lock)
     if declared:
         assert locked, "AshOban dependency must have a reproducible Hex lock entry"
-        assert locked.group(1) == profile["version"], (
-            "A new AshOban version requires an explicitly reviewed capability profile and authority gate"
-        )
+        build = json.loads(BUILD_PROFILE.read_text())["ash_oban"]
+        assert locked.groups() == (build["version"], build["inner_checksum"], build["outer_checksum"])
     else:
         assert not locked, "AshOban lock entry without a declared dependency is not an accepted baseline"
 

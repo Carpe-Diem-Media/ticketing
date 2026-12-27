@@ -173,6 +173,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
 
     read :read_for_claim do
+      primary? true
       description "Read one event within a tenant-bound delivery transaction."
       public? false
     end
@@ -605,96 +606,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
       _invalid -> {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
     end
   rescue
-    error ->
-      if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-           System.get_env("CI") == "true" do
-        class =
-          case error do
-            %{__struct__: Ash.Error.Invalid} ->
-              "ash-invalid"
-
-            %{__struct__: Ash.Error.Forbidden} ->
-              "ash-forbidden"
-
-            %{__struct__: Ash.Error.Framework} ->
-              "ash-framework"
-
-            %{__struct__: Ash.Error.Unknown} ->
-              "ash-unknown"
-
-            %KeyError{} ->
-              "key-error"
-
-            %FunctionClauseError{} ->
-              "function-clause"
-
-            %ArgumentError{} ->
-              "argument-error"
-
-            %MatchError{} ->
-              "match-error"
-
-            %CaseClauseError{} ->
-              "case-clause"
-
-            %{__struct__: mod} when mod in [Postgrex.Error, DBConnection.ConnectionError] ->
-              "database-error"
-
-            _ ->
-              "other"
-          end
-
-        site =
-          Enum.find_value(__STACKTRACE__, "other", fn
-            {Ash.Actions.Update.Bulk, :load_data, _, _} ->
-              "ash-return-load"
-
-            {Ash, fun, _, _} when fun in [:load, :do_load] ->
-              "ash-return-load"
-
-            {Ash.Actions.Read, fun, _, _}
-            when fun in [:run, :do_run, :load, :for_read, :reselect_and_load, :unpaginated_read] ->
-              "ash-read"
-
-            {Ash.Policy.Authorizer, fun, _, _}
-            when fun in [:strict_check, :check, :initial_state, :add_calculations, :alter_filter] ->
-              "ash-policy"
-
-            {Ash.Query, fun, _, _} when fun in [:for_read, :load, :select] ->
-              "ash-query"
-
-            {mod, fun, _, _}
-            when mod in [Ash.DataLayer, AshPostgres.DataLayer] and
-                   fun in [:update_query, :update, :run_query, :select] ->
-              "ash-data-layer"
-
-            {Ecto.Repo.Queryable, :execute, _, _} ->
-              "ecto"
-
-            {Ash.Actions.Update.Bulk, fun, _, _} when fun in [:run, :do_run, :do_atomic_update] ->
-              "ash-atomic-update"
-
-            {Ash.Actions.Update, fun, _, _} when fun in [:run, :do_run] ->
-              "ash-atomic-update"
-
-            {Ash, :update, _, _} ->
-              "ash-atomic-update"
-
-            {__MODULE__, fun, _, _} when fun in [:claim_head, :admit_head, :claim_and_deliver] ->
-              "ticketing-claim"
-
-            {__MODULE__, fun, _, _} when fun in [:deliver, :finish_delivery] ->
-              "ticketing-delivery"
-
-            _ ->
-              nil
-          end)
-
-        IO.puts(:stderr, class)
-        IO.puts(:stderr, site)
-      end
-
-      delivery_error(error, "ERR_INTERNAL")
+    error -> delivery_error(error, "ERR_INTERNAL")
   end
 
   def deliver(_input, _context),
