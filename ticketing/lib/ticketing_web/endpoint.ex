@@ -28,7 +28,7 @@ defmodule TicketingWeb.Endpoint do
     raise_on_missing_only: code_reloading?
 
   if Mix.env() == :dev do
-    plug Tidewave
+    plug Tidewave, toolbar: false
   end
 
   # Code reloading can be explicitly enabled under the
@@ -38,7 +38,8 @@ defmodule TicketingWeb.Endpoint do
     plug Phoenix.LiveReloader
     plug Phoenix.CodeReloader
     plug AshPhoenix.Plug.CheckCodegenStatus
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :ticketing
+    # The runtime role cannot access schema_migrations. Check migration status
+    # through the DevCore development command using Ticketing.MigrationRepo.
   end
 
   plug Phoenix.LiveDashboard.RequestLogger,
