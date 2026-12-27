@@ -1,6 +1,8 @@
 defmodule Ticketing.QueueBuildProfile do
   @moduledoc false
 
+  alias Mix.Dep.Lock
+
   @profile_path Path.join(__DIR__, "queue_build_profile.json")
   @modules %{
     oban: [Oban.Engines.Basic, Oban.Queues.Executor, Oban.Queues.Producer],
@@ -14,7 +16,7 @@ defmodule Ticketing.QueueBuildProfile do
   def profile, do: @profile_path |> File.read!() |> JSON.decode!()
 
   def verify(profile \\ profile()) do
-    lock = Mix.Dep.Lock.read()
+    lock = Lock.read()
 
     Enum.all?(@modules, fn {app, modules} ->
       with %{
