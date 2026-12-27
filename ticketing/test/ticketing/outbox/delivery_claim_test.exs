@@ -91,8 +91,19 @@ defmodule Ticketing.Outbox.DeliveryClaimTest do
   test "implicit event read denies access without worker context" do
     {event, _job, _conf} = delivery_fixture()
 
-    assert {:error, %Ash.Error.Forbidden{}} =
-             Ash.read(OutboxEvent, tenant: event.org_id, authorize?: true)
+    opts = [tenant: event.org_id, authorize?: true]
+
+    assert {:ok, {:ok, []}} =
+             in_org(event.org_id, fn ->
+               assert {:ok, [visible]} =
+                        Ash.read(OutboxEvent, Keyword.put(opts, :context, @worker))
+
+               assert visible.outbox_event_id == event.outbox_event_id
+               refute Ash.Resource.selected?(visible, :data)
+
+               # Ash filters unauthorized reads, so the same visible row must disappear.
+               Ash.read(OutboxEvent, opts)
+             end)
   end
 
   test "the fetched worker refuses a payload without its organization" do
