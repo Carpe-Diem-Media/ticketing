@@ -28,11 +28,6 @@ defmodule Ticketing.Outbox.DeliveryEntry do
         |> Ash.Query.around_transaction(&sanitize_read/2)
 
       :error ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 identity rejection")
-        end
-
         Ash.Query.add_error(query, failure())
     end
   end
@@ -79,25 +74,11 @@ defmodule Ticketing.Outbox.DeliveryEntry do
 
   defp sanitize_read(query, read) do
     case read.(query) do
-      {:error, _error} ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 event read")
-        end
-
-        {:error, failure()}
-
-      result ->
-        result
+      {:error, _error} -> {:error, failure()}
+      result -> result
     end
   rescue
-    _error ->
-      if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-           System.get_env("CI") == "true" do
-        IO.puts(:stderr, "TICK-144 sanitize read exception")
-      end
-
-      {:error, failure()}
+    _error -> {:error, failure()}
   end
 
   defp lookup(refs, context) do

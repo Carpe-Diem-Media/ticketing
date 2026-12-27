@@ -608,7 +608,90 @@ defmodule Ticketing.Outbox.OutboxEvent do
     error ->
       if function_exported?(Mix, :env, 0) and Mix.env() == :test and
            System.get_env("CI") == "true" do
-        IO.puts(:stderr, "TICK-144 deliver exception")
+        class =
+          case error do
+            %{__struct__: Ash.Error.Invalid} ->
+              "ash-invalid"
+
+            %{__struct__: Ash.Error.Forbidden} ->
+              "ash-forbidden"
+
+            %{__struct__: Ash.Error.Framework} ->
+              "ash-framework"
+
+            %{__struct__: Ash.Error.Unknown} ->
+              "ash-unknown"
+
+            %KeyError{} ->
+              "key-error"
+
+            %FunctionClauseError{} ->
+              "function-clause"
+
+            %ArgumentError{} ->
+              "argument-error"
+
+            %MatchError{} ->
+              "match-error"
+
+            %CaseClauseError{} ->
+              "case-clause"
+
+            %{__struct__: mod} when mod in [Postgrex.Error, DBConnection.ConnectionError] ->
+              "database-error"
+
+            _ ->
+              "other"
+          end
+
+        site =
+          Enum.find_value(__STACKTRACE__, "other", fn
+            {Ash.Actions.Update.Bulk, :load_data, _, _} ->
+              "ash-return-load"
+
+            {Ash, fun, _, _} when fun in [:load, :do_load] ->
+              "ash-return-load"
+
+            {Ash.Actions.Read, fun, _, _}
+            when fun in [:run, :do_run, :load, :for_read, :reselect_and_load, :unpaginated_read] ->
+              "ash-read"
+
+            {Ash.Policy.Authorizer, fun, _, _}
+            when fun in [:strict_check, :check, :initial_state, :add_calculations, :alter_filter] ->
+              "ash-policy"
+
+            {Ash.Query, fun, _, _} when fun in [:for_read, :load, :select] ->
+              "ash-query"
+
+            {mod, fun, _, _}
+            when mod in [Ash.DataLayer, AshPostgres.DataLayer] and
+                   fun in [:update_query, :update, :run_query, :select] ->
+              "ash-data-layer"
+
+            {Ecto.Repo.Queryable, :execute, _, _} ->
+              "ecto"
+
+            {Ash.Actions.Update.Bulk, fun, _, _} when fun in [:run, :do_run, :do_atomic_update] ->
+              "ash-atomic-update"
+
+            {Ash.Actions.Update, fun, _, _} when fun in [:run, :do_run] ->
+              "ash-atomic-update"
+
+            {Ash, :update, _, _} ->
+              "ash-atomic-update"
+
+            {__MODULE__, fun, _, _} when fun in [:claim_head, :admit_head, :claim_and_deliver] ->
+              "ticketing-claim"
+
+            {__MODULE__, fun, _, _} when fun in [:deliver, :finish_delivery] ->
+              "ticketing-delivery"
+
+            _ ->
+              nil
+          end)
+
+        IO.puts(:stderr, class)
+        IO.puts(:stderr, site)
       end
 
       delivery_error(error, "ERR_INTERNAL")
@@ -626,54 +709,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
            __MODULE__,
            fn -> claim_head(refs, execution, opts) end,
            Keyword.take(opts, [:tenant])
-         )
-         |> tap(fn
-           {:ok, _} ->
-             if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                  System.get_env("CI") == "true" do
-               IO.puts(:stderr, "TICK-144 transaction ok")
-             end
-
-           _ ->
-             :ok
-         end) do
-      {:ok, {:ok, :delivered}} ->
-        :ok
-
-      {:ok, {:ok, :recovery_required}} ->
-        suppress_execution()
-
-      {:ok, {:ok, :snooze}} ->
-        {:error, SnoozeJob.exception(snooze_for: 30)}
-
-      {:ok, {:ok, %__MODULE__{} = claimed}} ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 dispatch entered")
-        end
-
-        finish_delivery(claimed, execution, opts)
-        |> tap(fn
-          {:error, _} ->
-            if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                 System.get_env("CI") == "true" do
-              IO.puts(:stderr, "TICK-144 dispatch error")
-            end
-
-          _ ->
-            if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                 System.get_env("CI") == "true" do
-              IO.puts(:stderr, "TICK-144 dispatch returned")
-            end
-        end)
-
-      {:error, error} ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 transaction")
-        end
-
-        delivery_error(error, "ERR_INTERNAL")
+         ) do
+      {:ok, {:ok, :delivered}} -> :ok
+      {:ok, {:ok, :recovery_required}} -> suppress_execution()
+      {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
+      {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
+      {:error, error} -> delivery_error(error, "ERR_INTERNAL")
     end
   end
 
@@ -689,44 +730,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
   defp claim_head(refs, execution, opts) do
     with {:ok, %__MODULE__{request_id: request_id} = event} when request_id == refs.request_id <-
-           read_delivery_entry(opts)
-           |> tap(fn
-             {:error, _} ->
-               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                    System.get_env("CI") == "true" do
-                 IO.puts(:stderr, "TICK-144 event read")
-               end
-
-             {:ok, %__MODULE__{}} ->
-               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                    System.get_env("CI") == "true" do
-                 IO.puts(:stderr, "TICK-144 event read ok")
-               end
-
-             _ ->
-               :ok
-           end),
+           read_delivery_entry(opts),
          {:ok, %OutboxStreamCursor{} = cursor} <-
            OutboxStreamCursor
            |> Ash.Query.filter(ordering_key_sha256 == ^event.ordering_key_sha256)
            |> Ash.Query.for_read(:read_for_outbox, %{}, opts)
-           |> Ash.read_one()
-           |> tap(fn
-             {:error, _} ->
-               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                    System.get_env("CI") == "true" do
-                 IO.puts(:stderr, "TICK-144 cursor read")
-               end
-
-             {:ok, %OutboxStreamCursor{}} ->
-               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-                    System.get_env("CI") == "true" do
-                 IO.puts(:stderr, "TICK-144 cursor read ok")
-               end
-
-             _ ->
-               :ok
-           end) do
+           |> Ash.read_one() do
       admit_head(event, cursor, execution, opts)
     else
       {:error, _} = error -> error
@@ -767,22 +776,6 @@ defmodule Ticketing.Outbox.OutboxEvent do
     arguments = Map.put(execution, :generation, event.claim_generation)
 
     Ash.update(event, arguments, Keyword.put(opts, :action, :claim_pending))
-    |> tap(fn
-      {:error, _} ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 claim write")
-        end
-
-      {:ok, %__MODULE__{}} ->
-        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
-             System.get_env("CI") == "true" do
-          IO.puts(:stderr, "TICK-144 claim write ok")
-        end
-
-      _ ->
-        :ok
-    end)
   end
 
   defp admit_head(_event, _cursor, _execution, _opts), do: {:error, :stale_delivery}
