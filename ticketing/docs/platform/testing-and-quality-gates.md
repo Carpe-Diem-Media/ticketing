@@ -2,9 +2,9 @@
 
 > Nature and status: Derived implementation documentation. This document records current verification mechanics and merged baseline evidence; it does not define product semantics.
 >
-> Last verified implementation main SHA: `3258b17c86bb1a53cafeb7ecc32d1b6aa215a428`
+> Last verified implementation main SHA: `1ec8499333517af01aa9d4e94e848162632a2bd6`
 >
-> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governs the current security baseline (TICK-117 and TICK-118).
+> Governing JIPs: JIP-T0-00 / Plane TICK-1, approved; JIP-T0-01 v0.1.6 / Plane TICK-25, TICK-26, TICK-28, TICK-29 and TICK-54; JIP-T0-SEC-01 v0.1.0 / Plane TICK-57 as historical security evidence; JIP-T0-SEC-03 v0.1.0 / Plane TICK-61 as the Bandit and Tidewave security restoration; JIP-T0-SEC-04 v0.1.0 / Plane TICK-80 and TICK-81 as historical dependency-security evidence; JIP-T0-SEC-05 v0.1.0 / Plane TICK-91 and TICK-92 for the earlier Ash, ash_sql and yaml_elixir update. [JIP-T0-SEC-06 v0.1.0](../../../planning/jips/JIP-T0-SEC-06_v0.1.0.md) governed the previous security baseline (TICK-102 and TICK-103). [JIP-T0-SEC-07 v0.1.0](../../../planning/jips/JIP-T0-SEC-07_v0.1.0.md) governed the preceding security baseline (TICK-117 and TICK-118). [JIP-T0-SEC-08](../../../planning/jips/JIP-T0-SEC-08_v0.1.0.md) governs the current security baseline (TICK-141, TICK-142 and TICK-144).
 >
 > Plane work includes TICK-6, TICK-7, TICK-8, TICK-9, TICK-13, TICK-14, TICK-17, TICK-25, TICK-26, TICK-28, TICK-29, TICK-53, TICK-54, TICK-56, TICK-57, TICK-60, TICK-61, TICK-62, TICK-80 and TICK-81.
 >
@@ -42,7 +42,7 @@ JIP-T0-01 v0.1.5 historically established Ash 3.37.2, AshPostgres 2.15.2, and tr
 
 JIP-T0-SEC-01 v0.1.0 historically established Bandit 1.14.0 after the October 26 advisory set. JIP-T0-SEC-03 v0.1.0 superseded that version after the October 28 Bandit advisory and the Tidewave advisory. A later dependency refresh (commit `2fa4a87`) moved Bandit to 1.15.0. The current requirements/resolutions are:
 
-- Bandit requirement `>= 1.15.0 and < 2.0.0-0`, locked 1.15.0;
+- Bandit requirement `>= 1.15.0 and < 2.0.0-0`, locked 1.16.0;
 - Tidewave requirement `>= 0.9.2 and < 1.0.0`, locked 0.9.2 and `only: :dev`.
 
 The SEC-03 implementation changed exactly those two dependency declarations and exactly those two lock entries. No unrelated dependency moved in SEC-03. Bandit 1.14.0 and Tidewave 0.9.1 are not accepted rollback targets.
@@ -54,6 +54,12 @@ SEC-05 updated Ash, `ash_sql`, and `yaml_elixir`. Merged-main [CI run 4729109937
 SEC-06 resolved nine audit findings across five packages. Ash 3.41.0 also required compatible Ecto and Ecto SQL versions. [Merged-main CI](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/48891109496) found no retired packages or advisories at that run. The [SEC-06 handoff](../handoffs/JIP-T0-SEC-06.md) records both PRs, the generated reference correction and PostgreSQL 18.7 test results.
 
 SEC-07 resolved 19 audit findings across six packages. Exact-head [CI run 51428030126](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51428030126) passed `bootstrap` and `check_types` on `687eb9a9c957f2e8724160e8622fc988e0208d48`. It found no retired packages or advisories at that run, and passed 276 full-suite tests and 26 partition tests on PostgreSQL 18.7. Merged main has the same tree. Its [CI run 51430658908](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/51430658908) passed both jobs with the same full and partition test counts. See the [SEC-07 handoff](../handoffs/JIP-T0-SEC-07.md).
+
+## SEC-08 qualification and historical failures
+
+At main `459472671913143203e50406e00595807c949096`, [attempt 1 bootstrap](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/52018550461/job/160837229032) failed the outbox deadline test with a 1 ms deadline. Its cause remains unproven. [Attempt 2 bootstrap](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/52018550461/job/160849975167) passed the isolated Identity cases but stopped at six Ash advisories, before that test. A later green run does not explain the earlier failure.
+
+[PR 116](https://github.com/Carpe-Diem-Media/ticketing/pull/116) merged as `1ec8499333517af01aa9d4e94e848162632a2bd6`. On that main SHA, [bootstrap](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/52085827125/job/161052927334) passed the audit, both Stage 1a isolated Identity cases (7 each, 2 excluded each), 490 tests in each of `mix check.ci` and `mix precommit`, and 26 partition tests on PostgreSQL 18.7. [Types](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/52085827125/job/161052926998) reported zero errors or skips. [Authority](https://github.com/Carpe-Diem-Media/ticketing/actions/runs/52085827071/job/161052926749) passed 338 tests and a strict audit of 58 ZIPs and 739 edges. Master Gate recorded separate database-free locked fetches and audits in DEV and TEST at the head, tested merge and merged main. These are historical results, not a guarantee about a later advisory feed or changed candidate. See the [SEC-08 handoff](../handoffs/JIP-T0-SEC-08.md) for the queue build profile, event correction and rollout limits.
 
 ## Security runtime evidence
 
