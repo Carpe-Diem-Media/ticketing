@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "ba124fce8d45e116e116449280f1975c19d43bd1",
+  "candidate_preparation_base_commit": "ba124fce8d45e116e116449280f1975c19d43bd1",
+  "source_bundle_path": "contracts/LOCKS-1/LOCKS-1_bundle_v3.0.2.zip",
+  "source_zip_sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5",
+  "source_zip_bytes": 44912,
+  "source_version": "3.0.2",
+  "origin_members": [
+    {
+      "source_member_path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Contract_v3.0.2.json",
+      "bytes": 27769,
+      "sha256": "e9b40abef476cdfcd7b653d1fecb363968d3334cd164462dd5e163af38b5d7aa"
+    },
+    {
+      "source_member_path": "LOCKS-1_bundle_v3.0.2/LOCKS-1_Test_Gates_v3.0.2.json",
+      "bytes": 15974,
+      "sha256": "4ac49e745b850a4b4d9acc1d132481d8f0ac779f089148eb7c42493e92c69c09"
+    },
+    {
+      "source_member_path": "LOCKS-1_bundle_v3.0.2/bundle.manifest.json",
+      "bytes": 631,
+      "sha256": "1ac8854dfd241ff4842b43d3b9ca953dd6466ed2bbca40ca8a6e6d32b4e7b3d9"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "LOCKS-1_bundle_v3.0.3/LOCKS-1_Contract_v3.0.3.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 32599,
+      "sha256": "d0697cda8df8ec2aa256550d020ac20f95a00e32eba590a8926dd5cc201ce3c8"
+    },
+    {
+      "source_member_path": "LOCKS-1_bundle_v3.0.3/LOCKS-1_Test_Gates_v3.0.3.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 23474,
+      "sha256": "b386c88014c88a6f3e797ccd493ced9cbb07c6893bff0015f81bade73e7037cb"
+    }
+  ],
+  "provenance_statement": "TICK-145 owner-approved joint-2 successor derived from installed LOCKS-1 3.0.2; approved SHA256SUMS 5fdd60afd5f17b893421dc84124f0b7bd549e197bc438ec9094bb1c84b7a9772."
+}

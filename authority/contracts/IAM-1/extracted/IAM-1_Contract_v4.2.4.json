@@ -1713,6 +1713,30 @@
         "global": true,
         "name": "PlatformRoleAssignment",
         "tenant_scoped": false
+      },
+      {
+        "name": "PlatformActionGrant",
+        "global": true,
+        "tenant_scoped": false,
+        "description": "An independently administered explicit platform action grant. It contains no organization identifier, tenant-private data, or tenant existence or activity information.",
+        "attributes": [
+          {
+            "name": "id",
+            "type": "uuid_v7"
+          },
+          {
+            "name": "principal_id",
+            "type": "uuid_v7"
+          },
+          {
+            "name": "action_binding",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": "string"
+          }
+        ]
       }
     ]
   },
@@ -1762,7 +1786,7 @@
     {
       "doc_id": "TEN-1",
       "edge_type": "requires",
-      "min_version": "2.1.3",
+      "min_version": "2.1.4",
       "reason": "Tenant isolation"
     },
     {
@@ -1770,6 +1794,12 @@
       "edge_type": "governance_floor",
       "min_version": "2.3.0",
       "reason": "Gate authoring"
+    },
+    {
+      "doc_id": "LOCKS-1",
+      "edge_type": "requires",
+      "min_version": "3.0.3",
+      "reason": "Global provisioning principal fences and tenant authority loss."
     }
   ],
   "dependency_floors": {
@@ -2041,7 +2071,7 @@
   },
   "tier": 1,
   "title": "Identity and Access Management Contract",
-  "version": "4.2.3",
+  "version": "4.2.4",
   "platform_provisioning_authorization": {
     "approval": "Only an authenticated platform owner with an explicitly granted platform-owner approval capability may establish the original approval for an exact preallocated organization assignment and organization-admission purpose. The platform owner confirms the instruction through a dedicated platform control-plane action. Tenant membership and general administrator status grant no such capability. A separately authorized platform operator may submit an approved scoped reference for processing. Submission, issuance and verification do not constitute approval.",
     "scope_and_handoff": "The trusted platform authorization boundary authenticates the current principal, action-specific grant, target, purpose and integrity of the owner instruction or scoped handoff before any tenant access. It derives transaction-local tenant scope from the verified target, not an untrusted caller setting. Subsequent service processing verifies an integrity-protected, non-bearer internal handoff bound to the same target, purpose and authorized principal and resolves the original approval only inside that tenant. The handoff alone does not grant approval or admission. Missing, stale, substituted, cross-purpose, unverifiable or revoked authority fails closed without tenant access or tenantless reads. Current principal and grant are checked at each operation and replay.",
@@ -2098,5 +2128,12 @@
     "source_integrity": "The platform authorization boundary MUST obtain principal identity and each current action-specific platform grant from platform-controlled sources whose contents and administration cannot be altered by the ordinary Repo runtime credential. The protected tenant Identity source used by the decision, including users, live sessions, memberships and assignments, MUST have equivalent integrity against direct runtime SQL. Legitimate source management MUST use separately authenticated and authorized control-plane or governed actions.",
     "authentication_and_scope": "The platform authorization boundary MUST authenticate the owner instruction or service handoff independently of the ordinary Repo credential and bind the verified principal, action, exact organization, purpose and request. A missing, revoked, stale, substituted or unverifiable source or handoff MUST deny before tenant access. A trusted scoped handoff MUST NOT independently confer approval, issuance, admission or revocation authority.",
     "preservation": "The original approval, owner instruction, transaction lock, roles and admission binding remain governed by platform_provisioning_authorization and TEN-1. Platform owner and provisioning service rights MUST NOT be derived from tenant membership. Ownerless admission remains available under those requirements."
+  },
+  "platform_action_grant_registry": {
+    "scope_and_binding": "IAM owns PlatformActionGrant, a global internal registry of explicit platform action grants. Each immutable grant identity binds one stable IAM principal_id resolved through trusted authentication and AuthIdentity to one exact existing key in /platform_provisioning_authorization/action_bindings. The binding is independent of PlatformRoleAssignment, persona, owner or administrator designation and custody. Each required designation and every other action-specific condition remains independently necessary. The registry contains no org_id, organization scope, tenant-private data, tenant existence or activity information. A verified instruction or handoff supplies the exact target and purpose separately before tenant access. Neither a registry entry nor custody creates an original approval.",
+    "lifecycle": "A separately authenticated and authorized administrator may create an active grant for an exact principal and binding or revoke a specific grant id. The server assigns an immutable UUIDv7 grant id. Principal and binding never change. Revocation is terminal. At most one grant is active per principal and binding. Serialize management for each pair. An authenticated create instruction must specify initial issue with no prior grant, or explicitly identify the most recent terminally revoked grant it replaces. A new issue after revocation requires a fresh authorized instruction and a new id. Bind the predecessor and outcome in the restricted atomic audit evidence. Resolve an identical authorized retry only against its original issuance and report that grant's current status. Never replay an earlier create as a new issue or return a replacement as its result. An authorized revoke retry against a revoked id reports that revocation without affecting a successor. Deny conflicts, stale new instructions or unverifiable history, including after an unknown commit. Recheck current administrative authority on every retry. Every protected use and replay checks the current principal, exact active grant, applicable designation, instruction or handoff and other required authority. A successor cannot revive an instruction relying on an earlier grant. Grant revocation alone neither revokes nor creates a provisioning approval.",
+    "administration_and_custody": "The owner controls initial and recovery custody of the independent administrative trust root. Custody alone confers no business action or approval grant. Grant administration requires a separately authenticated and authorized control-plane administrator and a separately protected writer; the administered grant, beneficiary, ordinary application runtime credential, tenant role, and general platform role cannot authenticate or authorize this administration. The ordinary credential cannot write directly or indirectly, assume the writer or impersonate the administrator. Administrator replacement and recovery require authenticated owner-controlled custody, revoke or disable superseded administrative authority, and preserve audit and serialization. Loss, compromise, unavailability or unverifiable custody, administrator, source integrity or coverage disables affected protected actions until independently qualified recovery; it never authorizes a bypass.",
+    "writes_and_audit": "Registry changes are internal system-only writes without org context under TEN-1 global restrictions. Every successful change atomically records restricted internal audit evidence of the authenticated administrator, grant identity, principal, exact binding, operation, predecessor grant id for replacement or absence for initial issue, before and after status and time. Access is restricted and no tenant data or organization information is recorded. Registry inclusion provides no tenant or worker read access, no tenant discovery and no tenantless tenant-table access. Bind a stable authenticated management instruction reference to its immutable operation, administrator and inputs and committed result for retry resolution. Reject substitution or reuse with different inputs. This reference is separate from the TEN-1 approval request_id.",
+    "serialization": "For every human and service action under platform_provisioning_authorization, independently authenticate the trusted issuer and provider subject and resolve the stable AuthIdentity principal_id of each relied-on platform identity, including the provisioning service. A service label or role is insufficient. Bind each instruction or handoff to the exact grant generation on which it relies. Revalidate the mapping and current authority under LOCKS-1 /authorization_fence/platform_principal. All changes to relied-on global facts, including administrative replacement or custody loss affecting protected authority, MUST serialize with every affected use. A change affecting tenant authority also takes the applicable exclusive tenant fences. Unmapped principals, incomplete coverage and independently effective external changes outside this protocol prevent qualification. No asynchronous reconciliation substitutes for serialization."
   }
 }

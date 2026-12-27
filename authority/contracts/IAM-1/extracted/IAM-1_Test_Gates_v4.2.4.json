@@ -31,7 +31,7 @@
   ],
   "contract_ref": {
     "doc_id": "IAM-1",
-    "version": "4.2.3"
+    "version": "4.2.4"
   },
   "doc_id": "IAM-1-GATE",
   "gates": [
@@ -92,16 +92,16 @@
         {
           "details": {
             "artifact_kind": "test_gates",
-            "equals": "4.2.3",
+            "equals": "4.2.4",
             "json_pointer": "/contract_ref/version"
           },
           "mode": "automated",
           "type": "json_pointer_equals"
         }
       ],
-      "description": "Gate contract_ref MUST point at IAM-1 v4.2.0.",
+      "description": "Gate contract_ref MUST point at IAM-1 v4.2.4.",
       "enforced_by": "ci_contract_gate_strict",
-      "failure_message": "IAM-1-GATE contract_ref version does not match IAM-1 v4.2.0.",
+      "failure_message": "IAM-1 gate contract_ref version does not match IAM-1 v4.2.4.",
       "id": "IAM-1-GATE-040-CONTRACT-VERSION-PIN",
       "level": "P0",
       "must": true,
@@ -635,6 +635,24 @@
             "artifact_kind": "contract",
             "equals": false,
             "json_pointer": "/data_model/resources/6/tenant_scoped"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": true,
+            "json_pointer": "/data_model/resources/7/global"
+          },
+          "mode": "automated",
+          "type": "json_pointer_equals"
+        },
+        {
+          "details": {
+            "artifact_kind": "contract",
+            "equals": false,
+            "json_pointer": "/data_model/resources/7/tenant_scoped"
           },
           "mode": "automated",
           "type": "json_pointer_equals"
@@ -1441,6 +1459,41 @@
           }
         }
       ]
+    },
+    {
+      "id": "IAM-1-TICK145-REGISTRY",
+      "level": "P0",
+      "must": true,
+      "description": "Review the proposed TICK-145 authority and its paired qualification.",
+      "assertions": [
+        {
+          "mode": "automated",
+          "type": "json_pointer_equals",
+          "details": {
+            "artifact_kind": "contract",
+            "json_pointer": "/platform_action_grant_registry",
+            "equals": {
+              "scope_and_binding": "IAM owns PlatformActionGrant, a global internal registry of explicit platform action grants. Each immutable grant identity binds one stable IAM principal_id resolved through trusted authentication and AuthIdentity to one exact existing key in /platform_provisioning_authorization/action_bindings. The binding is independent of PlatformRoleAssignment, persona, owner or administrator designation and custody. Each required designation and every other action-specific condition remains independently necessary. The registry contains no org_id, organization scope, tenant-private data, tenant existence or activity information. A verified instruction or handoff supplies the exact target and purpose separately before tenant access. Neither a registry entry nor custody creates an original approval.",
+              "lifecycle": "A separately authenticated and authorized administrator may create an active grant for an exact principal and binding or revoke a specific grant id. The server assigns an immutable UUIDv7 grant id. Principal and binding never change. Revocation is terminal. At most one grant is active per principal and binding. Serialize management for each pair. An authenticated create instruction must specify initial issue with no prior grant, or explicitly identify the most recent terminally revoked grant it replaces. A new issue after revocation requires a fresh authorized instruction and a new id. Bind the predecessor and outcome in the restricted atomic audit evidence. Resolve an identical authorized retry only against its original issuance and report that grant's current status. Never replay an earlier create as a new issue or return a replacement as its result. An authorized revoke retry against a revoked id reports that revocation without affecting a successor. Deny conflicts, stale new instructions or unverifiable history, including after an unknown commit. Recheck current administrative authority on every retry. Every protected use and replay checks the current principal, exact active grant, applicable designation, instruction or handoff and other required authority. A successor cannot revive an instruction relying on an earlier grant. Grant revocation alone neither revokes nor creates a provisioning approval.",
+              "administration_and_custody": "The owner controls initial and recovery custody of the independent administrative trust root. Custody alone confers no business action or approval grant. Grant administration requires a separately authenticated and authorized control-plane administrator and a separately protected writer; the administered grant, beneficiary, ordinary application runtime credential, tenant role, and general platform role cannot authenticate or authorize this administration. The ordinary credential cannot write directly or indirectly, assume the writer or impersonate the administrator. Administrator replacement and recovery require authenticated owner-controlled custody, revoke or disable superseded administrative authority, and preserve audit and serialization. Loss, compromise, unavailability or unverifiable custody, administrator, source integrity or coverage disables affected protected actions until independently qualified recovery; it never authorizes a bypass.",
+              "writes_and_audit": "Registry changes are internal system-only writes without org context under TEN-1 global restrictions. Every successful change atomically records restricted internal audit evidence of the authenticated administrator, grant identity, principal, exact binding, operation, predecessor grant id for replacement or absence for initial issue, before and after status and time. Access is restricted and no tenant data or organization information is recorded. Registry inclusion provides no tenant or worker read access, no tenant discovery and no tenantless tenant-table access. Bind a stable authenticated management instruction reference to its immutable operation, administrator and inputs and committed result for retry resolution. Reject substitution or reuse with different inputs. This reference is separate from the TEN-1 approval request_id.",
+              "serialization": "For every human and service action under platform_provisioning_authorization, independently authenticate the trusted issuer and provider subject and resolve the stable AuthIdentity principal_id of each relied-on platform identity, including the provisioning service. A service label or role is insufficient. Bind each instruction or handoff to the exact grant generation on which it relies. Revalidate the mapping and current authority under LOCKS-1 /authorization_fence/platform_principal. All changes to relied-on global facts, including administrative replacement or custody loss affecting protected authority, MUST serialize with every affected use. A change affecting tenant authority also takes the applicable exclusive tenant fences. Unmapped principals, incomplete coverage and independently effective external changes outside this protocol prevent qualification. No asynchronous reconciliation substitutes for serialization."
+            }
+          }
+        },
+        {
+          "mode": "manual",
+          "type": "acceptance_criteria",
+          "details": {
+            "criteria": [
+              "Verify exact principal and binding, separate required designations, isolation from roles and custody, active-only uniqueness, replay, terminal revocation and new grant identity.",
+              "Verify separately authenticated administration, owner-controlled initial and recovery custody, administrator replacement, audit, and denial of direct and indirect ordinary credential and beneficiary writes.",
+              "Verify every actual authority-loss route and both conflicting transaction orders under LOCKS-1, including concurrently eligible preallocated targets. Missing proof disables affected actions.",
+              "Race initial issues and replacements. Replay a lost create response after revocation and after replacement, and replay revocation of the former id. Verify no new issue, successor disclosure as the old result, or change to the successor. Reject stale administrative authority and stale business instructions. Roll back grant and audit together."
+            ]
+          }
+        }
+      ]
     }
   ],
   "generated_at_utc": "2026-10-30T07:28:46Z",
@@ -1450,5 +1503,5 @@
   "suite_schema": "CS-0@3.0.1",
   "title": "IAM-1 Test Gates",
   "updated_at_utc": "2026-10-30T07:28:46Z",
-  "version": "4.2.3"
+  "version": "4.2.4"
 }

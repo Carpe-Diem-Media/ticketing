@@ -1,0 +1,14 @@
+{
+  "doc_id": "IAM-1",
+  "version": "4.2.4",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-27T14:09:16Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-145 approved authority gap repair.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "4.2.3",
+    "source_zip_sha256": "f22cace2b009618f3530271d60a2c153d0ae4960ffb901610d3d07810446598b"
+  }
+}

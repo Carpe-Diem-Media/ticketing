@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "IAM-1",
-    "bundle_version": "4.2.3"
+    "bundle_version": "4.2.4"
   },
   "doc_id": "IAM-1",
   "files": [
     {
-      "bytes": 74499,
-      "path": "IAM-1_Contract_v4.2.3.json",
-      "sha256": "1e0e82df67b10aebb5384f45f9381ff4a3855dd5a9671c6a4c310b56ccb7dc7d"
+      "bytes": 80510,
+      "path": "IAM-1_Contract_v4.2.4.json",
+      "sha256": "2760123c64da35d98ffdea48610fcb35604d6115fd9e50a871600e7a8498ccbf"
     },
     {
-      "bytes": 63155,
-      "path": "IAM-1_Test_Gates_v4.2.3.json",
-      "sha256": "7dda6352d168b84ad13262846dba257c679235e2e5681f9450fa533d0398e850"
+      "bytes": 70463,
+      "path": "IAM-1_Test_Gates_v4.2.4.json",
+      "sha256": "a02c85fb4d5b1b3c36bfcdd1f638e683f112cb6499bc14f9a08f39b439e274fa"
     }
   ],
-  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "generated_at_utc": "2026-12-27T14:09:16Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "4.2.3"
+  "version": "4.2.4"
 }

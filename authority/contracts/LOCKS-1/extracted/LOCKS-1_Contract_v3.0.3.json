@@ -7,7 +7,8 @@
       "hash_algorithm": "sha256_v1_first8_signed_int64_be",
       "int64_interpretation": "signed_big_endian",
       "notes": [
-        "Compute SHA-256 over canonical string, take first 8 bytes, interpret as signed big-endian int64."
+        "Compute SHA-256 over canonical string, take first 8 bytes, interpret as signed big-endian int64.",
+        "Only the global provisioning principal fence defined in /authorization_fence/platform_principal uses /lock_keying/platform_principal_exception. All other keys retain org_id."
       ],
       "required": true
     },
@@ -22,7 +23,7 @@
     "banned": [
       "Using session-level advisory locks in production (pg_advisory_lock).",
       "Relying on GenServer/ETS locks for correctness in a cluster.",
-      "Performing cross-tenant coordination locks without org_id in the key.",
+      "Performing cross-tenant coordination locks without org_id in the key, except the stable global principal fence defined in /authorization_fence/platform_principal.",
       "Implementing 'exactly once' semantics without idempotency keys and DB constraints.",
       "Retrying non-idempotent operations without an Idempotency-Key.",
       "Lock on connection/session A and write on connection/session B (split-phase lock/write).",
@@ -170,8 +171,8 @@
     {
       "doc_id": "TEN-1",
       "edge_type": "foundation_floor",
-      "min_version": "2.1.3",
-      "reason": "Tenant isolation baseline; lock keys and dedupe MUST be tenant-partitioned."
+      "min_version": "2.1.4",
+      "reason": "Tenant isolation and explicitly global platform resources. Only the global provisioning principal fence defined in /authorization_fence/platform_principal uses /lock_keying/platform_principal_exception. All other keys retain org_id."
     },
     {
       "doc_id": "LINT-0",
@@ -269,10 +270,11 @@
       "level": "P0"
     },
     {
-      "assertion": "All lock keys and dedupe keys MUST be tenant-partitioned using org_id.",
+      "assertion": "All dedupe keys and all tenant lock keys MUST be partitioned by org_id. Only the global provisioning principal fence defined in /authorization_fence/platform_principal uses /lock_keying/platform_principal_exception. All other keys retain org_id.",
       "domain": "lock_keying",
       "enforcement": [
-        "TG: json_pointer_equals on lock_keying.tenant_partitioning_required and idempotency.tenant_partitioned"
+        "TG: json_pointer_equals on lock_keying.tenant_partitioning_required and idempotency.tenant_partitioned",
+        "LOCKS-1-TICK137-P02-R verifies the sole lock-key exception and both acquisition phases."
       ],
       "id": "LOCKS-1-KEY-001",
       "level": "P0"
@@ -379,7 +381,8 @@
       "kind": "stable_string_to_64bit_hash",
       "notes": [
         "UUIDs MUST be encoded deterministically into advisory lock keys (e.g., stable hash to int8 or pair of int4).",
-        "Collisions MUST be treated as a security/operational incident; metrics must expose collision rate."
+        "Collisions MUST be treated as a security/operational incident; metrics must expose collision rate.",
+        "Only the global provisioning principal fence defined in /authorization_fence/platform_principal uses /lock_keying/platform_principal_exception. All other keys retain org_id."
       ],
       "requires_components": [
         "org_id",
@@ -388,7 +391,14 @@
       ]
     },
     "tenant_key": "org_id",
-    "tenant_partitioning_required": true
+    "tenant_partitioning_required": true,
+    "platform_principal_exception": {
+      "scope": "Only /authorization_fence/platform_principal. For this fence alone the following template replaces the tenant partition, tenant_key, required components and canonical string templates in lock_keying and advisory_locks. No exception applies to dedupe or idempotency.",
+      "canonical_string_template": "global|authorization_fence|platform_principal:<principal_id>",
+      "encoding": "Use the exact literal prefix global|authorization_fence|platform_principal: followed by the canonical lower-case hyphenated IAM principal UUID in UTF-8. Include no org, grant, version, actor kind, target or binding. All uses and changes for one principal MUST share this conflict identity. For advisory keys apply the existing sha256_v1_first8_signed_int64_be algorithm and collision rules.",
+      "example": "global|authorization_fence|platform_principal:00000000-0000-7000-8000-000000000003",
+      "signed_int64": -5597953148231006275
+    }
   },
   "lock_ordering": {
     "canonical_order": [
@@ -423,7 +433,7 @@
       "treat_deadlocks_as_retryable": true
     },
     "required": true,
-    "rule": "If multiple locks are needed in one transaction, acquire them in the canonical order below; within the same namespace, sort by ascending stable key bytes/lex order."
+    "rule": "Acquire namespaces in canonical_order. Within authorization_fence acquire global provisioning principal fences first and org-scoped fences second. Sort each phase separately by ascending UTF-8 bytes of full canonical strings before hashing. Within other namespaces sort by ascending stable key bytes. Never return to an earlier phase."
   },
   "lock_primitives": {
     "explicitly_forbidden": [
@@ -608,7 +618,7 @@
   "title": "LOCKS-1 — Concurrency Control, Lock Ordering, Idempotency, and Dedupe",
   "updated_at": "2026-02-11T12:02:09.690118Z",
   "updated_at_utc": "2026-02-11T12:14:04Z",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "approved_authority_corrections": {
     "idempotency": {
       "wire_header": "Idempotency-Key",
@@ -624,7 +634,7 @@
     }
   },
   "authorization_fence": {
-    "key_encoding": "For a protected action use the existing UTF-8 org_id|namespace|entity_key envelope and sha256_v1_first8_signed_int64_be encoding. org_id is the canonical lower-case hyphenated UUID text. namespace is authorization_fence. entity_key is a fixed ASCII kind tag, a colon and the lower-case hex encoding of the UTF-8 bytes of the canonical stable identifier; no version is encoded. For compound identifiers encode each component separately as lower-case hex and separate components with colon. Fixed tags and hex components make boundaries unambiguous. Acquire all applicable full canonical strings in ascending UTF-8 byte order before hashing. Shared and exclusive sides MUST derive identical strings and hashes; hash collisions remain governed by existing incident requirements.",
+    "key_encoding": "For the global provisioning principal fence use only /lock_keying/platform_principal_exception. For every org-scoped fence, including the existing principal kind, use the existing UTF-8 org_id|namespace|entity_key envelope and sha256_v1_first8_signed_int64_be encoding. org_id is the canonical lower-case hyphenated UUID text. namespace is authorization_fence. entity_key is a fixed ASCII kind tag, a colon and the lower-case hex encoding of the UTF-8 bytes of the canonical stable identifier; no version is encoded. For compound identifiers encode each component separately as lower-case hex and separate components with colon. Fixed tags and hex components make boundaries unambiguous. Within each phase of /lock_ordering/rule acquire all applicable full canonical strings in ascending UTF-8 byte order before hashing. Shared and exclusive sides MUST derive identical strings and hashes; hash collisions remain governed by existing incident requirements.",
     "kinds": {
       "principal": "principal:<hex of canonical principal_id UUID text>",
       "session": "session:<hex of canonical Session.id UUID text>",
@@ -634,11 +644,12 @@
       "platform_assignment": "platform_assignment:<hex of canonical PlatformRoleAssignment.id UUID text>",
       "platform_action": "platform_action:<hex of canonical principal_id UUID text>:<hex of exact IAM-1 grant binding key>"
     },
-    "coverage": "The business transaction takes shared fences for each protected principal, session, membership, assignment and capability or action grant actually relied upon and holds them through transaction end. A capability derived from an assignment or access grant takes the corresponding assignment or access_grant fence; a platform action uses the exact IAM-1 /platform_provisioning_authorization/service_action_bindings or human_action_bindings map key, never the mapped TEN-1 action name, for its platform_action fence and applicable platform_assignment fence. Revalidate current protected versions after any wait. Every change that can remove relied-upon authority takes the same conflicting exclusive fences before the change, including account disablement, session revocation or invalidation, membership removal, role or access grant changes, and platform action or assignment revocation. A capability or policy definition change that affects more than one grant requires exclusive maintenance, invalidation and drain before the change. A provider unable to serialize all relevant loss of authority cannot qualify.",
-    "multi_org": "For loss affecting multiple organizations use the full independently authorized affected tenant set, ordered by the canonical full key bytes. No new tenantless domain lookup is authorized. If complete coverage or serialization cannot be guaranteed, fail qualification and keep protected actions disabled.",
-    "ordering": "Authorization fences precede tenant_root and preserve all pre-existing relative lock orders. A pre-admission action verifies the scoped platform instruction before tenant access, takes its applicable authorization fences then locks the original approval without requiring an admission row. Producers take tenant_root, Event and applicable Occurrence in canonical order and do not take the original approval lock. Preserve existing outbox ordering. The control writer reads committed grant state and does not acquire business-owned fences or wait on uncommitted business rows. A revocation committing first denies the action; a revoker arriving second waits until transaction end. Preserve canonical conflict and unknown-commit handling.",
+    "coverage": "The business transaction takes shared fences for each protected principal, session, membership, assignment and capability or action grant actually relied upon and holds them through transaction end. A capability derived from an assignment or access grant takes the corresponding assignment or access_grant fence; a platform action uses the exact IAM-1 /platform_provisioning_authorization/service_action_bindings or human_action_bindings map key, never the mapped TEN-1 action name, for its platform_action fence and applicable platform_assignment fence. Revalidate current protected versions after any wait. Every change that can remove relied-upon authority takes the same conflicting exclusive fences (subject only to the global provisioning exception in platform_principal) before the change, including account disablement, session revocation or invalidation, membership removal, role or access grant changes, and platform action or assignment revocation. A capability or policy definition change that affects more than one grant requires exclusive maintenance, invalidation and drain before the change. A provider unable to serialize all relevant loss of authority cannot qualify.",
+    "multi_org": "For loss affecting multiple organizations use the full independently authorized affected tenant set, ordered by the canonical full key bytes. No new tenantless domain lookup is authorized. If complete coverage or serialization cannot be guaranteed, fail qualification and keep protected actions disabled. For global provisioning facts alone, the conflicting principal fence covers every target without enumeration. All tenant-scoped losses, including mixed changes and the hold reviewer’s target-org privilege loss, still require the full authorized affected tenant set and matching exclusive org fences.",
+    "ordering": "Acquire applicable global principal fences first, then the existing org-scoped authorization fences. Authorization fences precede tenant_root and preserve all pre-existing relative lock orders. A pre-admission action verifies the scoped platform instruction before tenant access, takes its applicable authorization fences then locks the original approval without requiring an admission row. Producers take tenant_root, Event and applicable Occurrence in canonical order and do not take the original approval lock. Preserve existing outbox ordering. The control writer reads committed grant state and does not acquire business-owned fences or wait on uncommitted business rows. A revocation committing first denies the action; a revoker arriving second waits until transaction end. Preserve canonical conflict and unknown-commit handling.",
     "identity_boundary": "Use only stable identifiers already governed by the applicable source. No new domain identity is created by a fence. If a relied-upon workload, grant or source has no independently authenticated stable identifier mapped to these kinds, qualification fails until its identity semantics receive separate authority.",
     "example": "For org_id 00000000-0000-7000-8000-000000000001 and session id 00000000-0000-7000-8000-000000000002 the canonical string is 00000000-0000-7000-8000-000000000001|authorization_fence|session:30303030303030302d303030302d373030302d383030302d303030303030303030303032. The signed first-eight-byte result is -4970345056818772741.",
-    "platform_action_example": "For org_id 00000000-0000-7000-8000-000000000001, principal_id 00000000-0000-7000-8000-000000000003 and IAM-1 grant binding key provisioning.admission.execute the canonical string is 00000000-0000-7000-8000-000000000001|authorization_fence|platform_action:30303030303030302d303030302d373030302d383030302d303030303030303030303033:70726f766973696f6e696e672e61646d697373696f6e2e65786563757465. The signed first-eight-byte result is 3793374658059072013."
+    "platform_action_example": "For org_id 00000000-0000-7000-8000-000000000001, principal_id 00000000-0000-7000-8000-000000000003 and IAM-1 grant binding key provisioning.admission.execute the canonical string is 00000000-0000-7000-8000-000000000001|authorization_fence|platform_action:30303030303030302d303030302d373030302d383030302d303030303030303030303033:70726f766973696f6e696e672e61646d697373696f6e2e65786563757465. The signed first-eight-byte result is 3793374658059072013.",
+    "platform_principal": "For IAM-1 platform provisioning only, every protected use or replay takes a shared transaction fence per independently authenticated stable IAM principal_id relied on for global platform authority. All changes affecting that authority take the conflicting exclusive fence on the same identity before change, including issue, regrant, revocation, account or designation loss, assignment changes, applicable session invalidation, custody loss, replacement and identity remapping. Cover both principals on remap. Prevent identity reuse. Acquire the complete independently verified principal set in ascending canonical UUID text byte order, strongest required mode first without upgrade. Hold through commit or rollback on the same transaction and connection. Preserve existing maintenance and drain rules. This principal fence replaces exclusive per-org enumeration only for the global platform fact in this protocol. Keep all existing shared org keys on use, and all other conflicting fences for tenant facts or uses outside this protocol. Include preallocated and newly eligible targets. A target change must also serialize with every affected use under TEN-1, even across distinct principals. No roster, org data in global resources or tenantless lookup is authorized. Verify the scoped instruction before tenant access. Recheck current mappings, grant generation, authority, target and applicable lifetimes on a fresh committed view after waits and at each required authorization boundary. Locks never extend session, grant, permit or approval validity. Count the first fence attempt in any applicable precommit budget. Keep existing row-lock limits. Qualify transaction-scoped conflict on the stable global identity without granting ordinary runtime additional write privileges or bypassing governed actions. The separate permit writer retains committed reads and never acquires business fences. Any missing identity, incomplete participant set, uncoordinated loss route or failed recheck prevents use. Revocation first denies use and decision first blocks revocation until transaction end."
   }
 }

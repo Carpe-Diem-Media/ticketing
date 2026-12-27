@@ -108,3 +108,24 @@ def test_worker_delivery_follows_producer_commit():
     assert 'Only after producer commit' in cases
     assert 'separate worker transaction' in cases
     assert 'binding and delivery still succeed in the existing role and transaction' not in cases
+
+
+def test_grant_replay_preserves_original_issuance_and_revocation():
+    iam, _ = artifacts('IAM-1')
+    lifecycle = iam['platform_action_grant_registry']['lifecycle']
+    for term in ('most recent terminally revoked grant', 'fresh authorized instruction',
+                 'only against its original issuance', 'without affecting a successor',
+                 'Recheck current administrative authority on every retry'):
+        assert term in lifecycle
+
+
+def test_global_principal_exception_preserves_tenant_keys_and_order():
+    locks, _ = artifacts('LOCKS-1')
+    exception = locks['lock_keying']['platform_principal_exception']
+    principal = '00000000-0000-7000-8000-000000000003'
+    key = f'global|authorization_fence|platform_principal:{principal}'
+    assert key in exception['example']
+    assert int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], 'big', signed=True) == exception['signed_int64']
+    assert 'No exception applies to dedupe or idempotency' in exception['scope']
+    assert 'global provisioning principal fences first and org-scoped fences second' in locks['lock_ordering']['rule']
+    assert 'All tenant-scoped losses' in locks['authorization_fence']['multi_org']

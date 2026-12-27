@@ -201,7 +201,7 @@
   ],
   "contract_ref": {
     "doc_id": "TEN-1",
-    "version": "2.1.3"
+    "version": "2.1.4"
   },
   "dependencies": [
     {
@@ -243,7 +243,7 @@
     {
       "doc_id": "IAM-1",
       "edge_type": "requires",
-      "min_version": "4.2.3",
+      "min_version": "4.2.4",
       "reason": "Defines actor kinds, org_owner/org_support/org_admin role-to-capability mapping, and platform support scopes used by tenancy boundary enforcement."
     },
     {
@@ -291,7 +291,7 @@
     {
       "doc_id": "LOCKS-1",
       "edge_type": "requires",
-      "min_version": "3.0.2",
+      "min_version": "3.0.3",
       "reason": "Authorization fences and canonical lock ordering for protected transactions."
     }
   ],
@@ -665,6 +665,7 @@
         "IAM-1.User",
         "IAM-1.AuthIdentity",
         "IAM-1.PlatformRoleAssignment",
+        "IAM-1.PlatformActionGrant",
         "TAX-1.TaxRate"
       ],
       "constraints": {
@@ -686,7 +687,8 @@
         "Prefer compile-time/static enumerations for truly global reference data (e.g., ISO codes).",
         "If persisted, global resources MUST be schema-isolated and MUST NOT reference tenant tables via foreign keys."
       ],
-      "sentinel": "TEN-1-GLOBAL-ALLOWLIST-v1"
+      "sentinel": "TEN-1-GLOBAL-ALLOWLIST-v1",
+      "platform_action_grant_registry": "IAM-1.PlatformActionGrant is internal and contains no organization identifiers, tenant-private data, or tenant existence or activity information. Its inclusion grants no worker or tenant read access. Writes remain system-internal without org context and audited. IAM-1 governs independent administration, exact binding, lifecycle and fail-closed custody. LOCKS-1 governs applicable authorization fences. The verified instruction or handoff supplies an exact target separately; no tenantless tenant-table lookup is permitted. No eligibility index or global target roster is authorized. A verified preallocation or instruction cannot be rebound. The owner action generates request_id for the verified target. Preserve the immutable original (org_id, request_id) and receipt rules. A replacement requires fresh authorization and prior authoritative invalidation of superseded uses. Any invalidation or eligibility change must conflict with all affected uses across owner, operator and service principals, including before approval exists or admission completes. Locking only the initiating principal is insufficient. After approval exists preserve the original approval lock through transaction end. If serialization or fresh verification cannot be established, deny the affected operation. No new replacement operation is authorized."
     },
     "hide_existence": {
       "default_policy": "hide_existence",
@@ -1042,10 +1044,10 @@
     }
   },
   "tier": "enterprise",
-  "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v2.1.2)",
+  "title": "TEN-1 — Tenancy Isolation, RLS, Index Isolation, and Sequencing (v2.1.4)",
   "updated_at": "2026-10-22T11:30:00Z",
   "updated_at_utc": "2026-12-04T04:52:44Z",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "approved_authority_corrections": {
     "external_errors": {
       "missing_tenant": "HTTP 404 ERR_NOT_FOUND",
