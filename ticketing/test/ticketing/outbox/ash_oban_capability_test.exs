@@ -4,6 +4,8 @@ defmodule Ticketing.Outbox.AshObanCapabilityTest do
   import ExUnit.CaptureIO
 
   alias __MODULE__.{Named, Unnamed}
+  alias Ticketing.Outbox.Jobs.DeliverEventWorker
+  alias Ticketing.Outbox.OutboxEvent
 
   defmodule FixtureDomain do
     use Ash.Domain, validate_config_inclusion?: false
@@ -14,7 +16,7 @@ defmodule Ticketing.Outbox.AshObanCapabilityTest do
   end
 
   test "OBQC1-ASH-CAP-002 checks the loaded package and compiled entity profile" do
-    assert Application.spec(:ash_oban, :vsn) == ~c"0.10.3"
+    assert Ticketing.QueueBuildProfile.verify()
     assert Code.ensure_loaded?(AshOban)
     assert function_exported?(AshOban, :build_trigger, 3)
     assert function_exported?(AshOban, :run_trigger, 3)
@@ -43,6 +45,30 @@ defmodule Ticketing.Outbox.AshObanCapabilityTest do
     record = struct!(Named, id: Ecto.UUID.generate())
     job = AshOban.build_trigger(record, :capability, tenant: tenant)
     assert Ecto.Changeset.get_change(job, :args).tenant == tenant
+  end
+
+  test "qualification rejects missing and mismatched builds" do
+    profile = Ticketing.QueueBuildProfile.profile()
+    drift = put_in(profile, ["oban", "sources", "lib/oban/engines/basic.ex"], "unreviewed")
+    refute Ticketing.QueueBuildProfile.verify(drift)
+    refute Ticketing.QueueBuildProfile.verify(Map.delete(profile, "oban"))
+    refute Ticketing.QueueBuildProfile.verify(put_in(profile, ["ash_oban", "version"], "unknown"))
+  end
+
+  test "the only registered AshOban resource has a direct tenant trigger and no fan-out" do
+    resources =
+      :ticketing
+      |> Application.fetch_env!(:ash_domains)
+      |> Enum.flat_map(&Ash.Domain.Info.resources/1)
+      |> Enum.filter(&(AshOban in Spark.extensions(&1)))
+
+    assert [OutboxEvent] = resources
+    assert [trigger] = AshOban.Info.oban_triggers(OutboxEvent)
+    assert trigger.worker == DeliverEventWorker
+    assert trigger.scheduler_cron == false
+    refute Code.ensure_loaded?(trigger.scheduler_module_name)
+    assert AshOban.Info.oban_scheduled_actions(OutboxEvent) == []
+    assert AshOban.Info.oban_list_tenants!(OutboxEvent) == []
   end
 
   test "OBQC1-ASH-CAP-002 detects the real verifier warning for an unnamed worker" do

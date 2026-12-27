@@ -7,7 +7,7 @@ defmodule Ticketing.Outbox.ObanBasicComparisonTest do
 
   setup do
     :ok = Sandbox.checkout(Repo)
-    assert Application.spec(:oban, :vsn) == ~c"2.24.2"
+    assert Ticketing.QueueBuildProfile.verify()
     assert Code.ensure_loaded?(Basic)
 
     :ok

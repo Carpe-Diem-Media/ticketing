@@ -1,6 +1,6 @@
 defmodule Ticketing.Outbox.SanitizingObanEngine do
   @moduledoc """
-  The Ticketing queue engine for Oban 2.24.2.
+  The Ticketing queue engine wrapping the qualified Oban Basic build.
 
   Only the engine mutates queue execution metadata. Fetch writes the execution token
   in the claim update. All worker acknowledgements fence on that token. Upgrading

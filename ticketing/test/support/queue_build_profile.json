@@ -1,0 +1,22 @@
+{
+  "ash_oban": {
+    "inner_checksum": "327fda456c48cba3db972435a23d73951a8f6ba31caf7aac25f873f782de75bc",
+    "outer_checksum": "4d075eb90308b4c4d92c5410eeda02dd6c2f719f0ea6372033251874458d0a89",
+    "sources": {
+      "lib/ash_oban.ex": "84ecbc8a610ce574fae0f8eb649c8d74f45b2e0d61715d6eb3a572d89fa28bab",
+      "lib/transformers/define_action_workers.ex": "8615df31543a641f933212dc80a3a0f4cb9f4ee0a693cf2a1040d6535f76fe3b",
+      "lib/transformers/define_schedulers.ex": "57b6bf9a779817831b8f94394610edf9f5d4269f64cf163734aa462f6e53b870"
+    },
+    "version": "0.10.3"
+  },
+  "oban": {
+    "inner_checksum": "2ad232b3a1f63c2a2e5940218fcb04ec5aa64a4f98bea983cb2aa30251362c90",
+    "outer_checksum": "486413f6059aad4e26d9f295d5b9a1f9cbe408204601e732f32fc6f565050797",
+    "sources": {
+      "lib/oban/engines/basic.ex": "befddf13b38a22be47bd4d42d13bf9824fa1eef48286897498cdf6035f351593",
+      "lib/oban/queues/executor.ex": "025bc7d6c446a5a4e44ad6d93eae47de0ba3fe4117a66f4ca2ce3bc79d755708",
+      "lib/oban/queues/producer.ex": "066e2bb03409da7787de5429bbffb98b786ee35cfe85318f141c0a6fe5ebde2e"
+    },
+    "version": "2.24.3"
+  }
+}

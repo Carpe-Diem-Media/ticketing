@@ -173,6 +173,7 @@ defmodule Ticketing.Outbox.OutboxEvent do
     end
 
     read :read_for_claim do
+      primary? true
       description "Read one event within a tenant-bound delivery transaction."
       public? false
     end
