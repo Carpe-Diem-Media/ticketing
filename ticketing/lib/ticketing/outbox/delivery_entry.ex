@@ -94,7 +94,7 @@ defmodule Ticketing.Outbox.DeliveryEntry do
     _error ->
       if function_exported?(Mix, :env, 0) and Mix.env() == :test and
            System.get_env("CI") == "true" do
-        IO.puts(:stderr, "TICK-144 event read")
+        IO.puts(:stderr, "TICK-144 sanitize read exception")
       end
 
       {:error, failure()}

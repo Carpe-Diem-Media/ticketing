@@ -605,7 +605,13 @@ defmodule Ticketing.Outbox.OutboxEvent do
       _invalid -> {:error, CancelJob.exception(reason: :invalid_delivery_identity)}
     end
   rescue
-    error -> delivery_error(error, "ERR_INTERNAL")
+    error ->
+      if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+           System.get_env("CI") == "true" do
+        IO.puts(:stderr, "TICK-144 deliver exception")
+      end
+
+      delivery_error(error, "ERR_INTERNAL")
   end
 
   def deliver(_input, _context),
@@ -620,7 +626,17 @@ defmodule Ticketing.Outbox.OutboxEvent do
            __MODULE__,
            fn -> claim_head(refs, execution, opts) end,
            Keyword.take(opts, [:tenant])
-         ) do
+         )
+         |> tap(fn
+           {:ok, _} ->
+             if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                  System.get_env("CI") == "true" do
+               IO.puts(:stderr, "TICK-144 transaction ok")
+             end
+
+           _ ->
+             :ok
+         end) do
       {:ok, {:ok, :delivered}} ->
         :ok
 
@@ -631,7 +647,25 @@ defmodule Ticketing.Outbox.OutboxEvent do
         {:error, SnoozeJob.exception(snooze_for: 30)}
 
       {:ok, {:ok, %__MODULE__{} = claimed}} ->
+        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+             System.get_env("CI") == "true" do
+          IO.puts(:stderr, "TICK-144 dispatch entered")
+        end
+
         finish_delivery(claimed, execution, opts)
+        |> tap(fn
+          {:error, _} ->
+            if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                 System.get_env("CI") == "true" do
+              IO.puts(:stderr, "TICK-144 dispatch error")
+            end
+
+          _ ->
+            if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                 System.get_env("CI") == "true" do
+              IO.puts(:stderr, "TICK-144 dispatch returned")
+            end
+        end)
 
       {:error, error} ->
         if function_exported?(Mix, :env, 0) and Mix.env() == :test and
@@ -663,6 +697,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
                  IO.puts(:stderr, "TICK-144 event read")
                end
 
+             {:ok, %__MODULE__{}} ->
+               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                    System.get_env("CI") == "true" do
+                 IO.puts(:stderr, "TICK-144 event read ok")
+               end
+
              _ ->
                :ok
            end),
@@ -676,6 +716,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
                if function_exported?(Mix, :env, 0) and Mix.env() == :test and
                     System.get_env("CI") == "true" do
                  IO.puts(:stderr, "TICK-144 cursor read")
+               end
+
+             {:ok, %OutboxStreamCursor{}} ->
+               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                    System.get_env("CI") == "true" do
+                 IO.puts(:stderr, "TICK-144 cursor read ok")
                end
 
              _ ->
@@ -726,6 +772,12 @@ defmodule Ticketing.Outbox.OutboxEvent do
         if function_exported?(Mix, :env, 0) and Mix.env() == :test and
              System.get_env("CI") == "true" do
           IO.puts(:stderr, "TICK-144 claim write")
+        end
+
+      {:ok, %__MODULE__{}} ->
+        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+             System.get_env("CI") == "true" do
+          IO.puts(:stderr, "TICK-144 claim write ok")
         end
 
       _ ->
