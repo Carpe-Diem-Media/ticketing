@@ -2,23 +2,23 @@
   "artifact_kind": "bundle_manifest",
   "bundle": {
     "bundle_id": "LOCKS-1",
-    "bundle_version": "3.0.2"
+    "bundle_version": "3.0.3"
   },
   "doc_id": "LOCKS-1",
   "files": [
     {
-      "bytes": 27769,
-      "path": "LOCKS-1_Contract_v3.0.2.json",
-      "sha256": "e9b40abef476cdfcd7b653d1fecb363968d3334cd164462dd5e163af38b5d7aa"
+      "bytes": 32599,
+      "path": "LOCKS-1_Contract_v3.0.3.json",
+      "sha256": "d0697cda8df8ec2aa256550d020ac20f95a00e32eba590a8926dd5cc201ce3c8"
     },
     {
-      "bytes": 15974,
-      "path": "LOCKS-1_Test_Gates_v3.0.2.json",
-      "sha256": "4ac49e745b850a4b4d9acc1d132481d8f0ac779f089148eb7c42493e92c69c09"
+      "bytes": 23474,
+      "path": "LOCKS-1_Test_Gates_v3.0.3.json",
+      "sha256": "b386c88014c88a6f3e797ccd493ced9cbb07c6893bff0015f81bade73e7037cb"
     }
   ],
-  "generated_at_utc": "2026-12-26T16:30:00Z",
+  "generated_at_utc": "2026-12-27T14:09:16Z",
   "schema_version": "bundle-manifest/1.0",
   "suite_schema": "CS-0@3.0.1",
-  "version": "3.0.2"
+  "version": "3.0.3"
 }

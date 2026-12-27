@@ -1,0 +1,40 @@
+{
+  "bootstrap_commit": "ba124fce8d45e116e116449280f1975c19d43bd1",
+  "candidate_preparation_base_commit": "ba124fce8d45e116e116449280f1975c19d43bd1",
+  "source_bundle_path": "contracts/TEN-1/TEN-1_bundle_v2.1.3.zip",
+  "source_zip_sha256": "23b3b3772b95e1fedf8a61815629f1e46d01d7498d8933297eec475c7aa41b39",
+  "source_zip_bytes": 153509,
+  "source_version": "2.1.3",
+  "origin_members": [
+    {
+      "source_member_path": "TEN-1_bundle_v2.1.3/TEN-1_Contract_v2.1.3.json",
+      "bytes": 72519,
+      "sha256": "dda6904bbf5b12de5c23fc9d1a1b783099085511fe8eb889995d505fb23430ec"
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.1.3/TEN-1_Test_Gates_v2.1.3.json",
+      "bytes": 79849,
+      "sha256": "3648da45b787733b50dfb3667e766355a54072175deab011faefba17c6f22ea6"
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.1.3/bundle.manifest.json",
+      "bytes": 623,
+      "sha256": "4f58b068ba2766345227f3b4e78303b10bf95295edfdf644a3344c36da2610e2"
+    }
+  ],
+  "source_members": [
+    {
+      "source_member_path": "TEN-1_bundle_v2.1.4/TEN-1_Contract_v2.1.4.json",
+      "tracked_source_path": "contract.json",
+      "bytes": 73931,
+      "sha256": "6b47647012a96ad67d7329345e5d41116962ea8e471cc45563114118f63d9604"
+    },
+    {
+      "source_member_path": "TEN-1_bundle_v2.1.4/TEN-1_Test_Gates_v2.1.4.json",
+      "tracked_source_path": "test-gates.json",
+      "bytes": 82539,
+      "sha256": "907e5a09f87112e3ac5bcdcf637cf726c5363ba4d8c6edb470f4dbc559880712"
+    }
+  ],
+  "provenance_statement": "TICK-145 owner-approved joint-2 successor derived from installed TEN-1 2.1.3; approved SHA256SUMS 5fdd60afd5f17b893421dc84124f0b7bd549e197bc438ec9094bb1c84b7a9772."
+}

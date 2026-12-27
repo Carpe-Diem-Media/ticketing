@@ -1,0 +1,14 @@
+{
+  "doc_id": "LOCKS-1",
+  "version": "3.0.3",
+  "suite_schema": "CS-0@3.0.1",
+  "generated_at_utc": "2026-12-27T14:09:16Z",
+  "release_status": "candidate",
+  "release_intent": "TICK-145 approved authority gap repair.",
+  "source_provenance": {
+    "kind": "installed-canonical-successor",
+    "path": "provenance.json",
+    "source_version": "3.0.2",
+    "source_zip_sha256": "4f0f6fcf342be5ce5ee672a2e120507b1bcecfb0181cc0617f72fe4f43685ed5"
+  }
+}

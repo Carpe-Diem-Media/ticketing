@@ -48,7 +48,7 @@ def test_atomicity_retention_and_narrow_exceptions():
     for name in ('publish_event', 'open_occurrence_sales'):
         assert any('one EventAuditEntry' in r and 'roll back' in r for r in evt['domain_actions'][name]['validation_rules'])
     assert 'outbox_event' not in evt['domain_actions']['open_occurrence_sales']
-    locks = contract('LOCKS-1', '3.0.2')['lock_primitives']['preferred'][3]['rules']
+    locks = contract('LOCKS-1', '3.0.3')['lock_primitives']['preferred'][3]['rules']
     assert locks['conflict_is']['subcode'] == 'LOCKS_OPTIMISTIC_CONFLICT'
     assert 'Only for EVT-2.publish_event and EVT-2.open_occurrence_sales' in locks['tick124_exception']
     sm = contract('SM-0', '1.3.1')
