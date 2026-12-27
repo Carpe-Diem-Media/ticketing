@@ -621,11 +621,25 @@ defmodule Ticketing.Outbox.OutboxEvent do
            fn -> claim_head(refs, execution, opts) end,
            Keyword.take(opts, [:tenant])
          ) do
-      {:ok, {:ok, :delivered}} -> :ok
-      {:ok, {:ok, :recovery_required}} -> suppress_execution()
-      {:ok, {:ok, :snooze}} -> {:error, SnoozeJob.exception(snooze_for: 30)}
-      {:ok, {:ok, %__MODULE__{} = claimed}} -> finish_delivery(claimed, execution, opts)
-      {:error, error} -> delivery_error(error, "ERR_INTERNAL")
+      {:ok, {:ok, :delivered}} ->
+        :ok
+
+      {:ok, {:ok, :recovery_required}} ->
+        suppress_execution()
+
+      {:ok, {:ok, :snooze}} ->
+        {:error, SnoozeJob.exception(snooze_for: 30)}
+
+      {:ok, {:ok, %__MODULE__{} = claimed}} ->
+        finish_delivery(claimed, execution, opts)
+
+      {:error, error} ->
+        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+             System.get_env("CI") == "true" do
+          IO.puts(:stderr, "TICK-144 transaction")
+        end
+
+        delivery_error(error, "ERR_INTERNAL")
     end
   end
 
@@ -641,12 +655,32 @@ defmodule Ticketing.Outbox.OutboxEvent do
 
   defp claim_head(refs, execution, opts) do
     with {:ok, %__MODULE__{request_id: request_id} = event} when request_id == refs.request_id <-
-           read_delivery_entry(opts),
+           read_delivery_entry(opts)
+           |> tap(fn
+             {:error, _} ->
+               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                    System.get_env("CI") == "true" do
+                 IO.puts(:stderr, "TICK-144 event read")
+               end
+
+             _ ->
+               :ok
+           end),
          {:ok, %OutboxStreamCursor{} = cursor} <-
            OutboxStreamCursor
            |> Ash.Query.filter(ordering_key_sha256 == ^event.ordering_key_sha256)
            |> Ash.Query.for_read(:read_for_outbox, %{}, opts)
-           |> Ash.read_one() do
+           |> Ash.read_one()
+           |> tap(fn
+             {:error, _} ->
+               if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+                    System.get_env("CI") == "true" do
+                 IO.puts(:stderr, "TICK-144 cursor read")
+               end
+
+             _ ->
+               :ok
+           end) do
       admit_head(event, cursor, execution, opts)
     else
       {:error, _} = error -> error
@@ -687,6 +721,16 @@ defmodule Ticketing.Outbox.OutboxEvent do
     arguments = Map.put(execution, :generation, event.claim_generation)
 
     Ash.update(event, arguments, Keyword.put(opts, :action, :claim_pending))
+    |> tap(fn
+      {:error, _} ->
+        if function_exported?(Mix, :env, 0) and Mix.env() == :test and
+             System.get_env("CI") == "true" do
+          IO.puts(:stderr, "TICK-144 claim write")
+        end
+
+      _ ->
+        :ok
+    end)
   end
 
   defp admit_head(_event, _cursor, _execution, _opts), do: {:error, :stale_delivery}
