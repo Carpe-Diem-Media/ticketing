@@ -10,10 +10,18 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
   @unique [period: :infinity, states: :incomplete, fields: [:args, :queue, :worker]]
 
-  setup do
-    :ok = Sandbox.checkout(Repo)
+  setup context do
+    committed = context[:sustained_discard] == true and System.get_env("GITHUB_ACTIONS") == "true"
+
+    if committed do
+      on_exit(fn -> Sandbox.mode(Repo, :manual) end)
+      Sandbox.mode(Repo, :auto)
+    else
+      :ok = Sandbox.checkout(Repo)
+    end
+
     conf = Config.new(Application.fetch_env!(:ticketing, Oban))
-    %{conf: conf}
+    %{conf: conf, committed: committed}
   end
 
   test "the configured wrapper fences stale acknowledgements after an equal-timestamp refetch" do
@@ -676,14 +684,23 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       :ok = stop_supervised(conf.name)
     end
 
-    @tag timeout: 40_000
+    @tag timeout: 40_000, sustained_discard: true
     test "#{route} leaves a sustained discard write failure unconfirmed at the deadline", %{
-      conf: conf
+      conf: conf,
+      committed: committed
     } do
       route = unquote(route)
-      conf = %{conf | prefix: "pg_temp"}
-      EngineEvidenceFixture.repeat_fetch_timestamp()
-      EngineEvidenceFixture.fail_discard(:sustained)
+      refs = EngineEvidenceFixture.refs()
+
+      {conf, sequence} =
+        if committed do
+          {conf, EngineEvidenceFixture.committed_discard_fault(refs)}
+        else
+          EngineEvidenceFixture.repeat_fetch_timestamp()
+          EngineEvidenceFixture.fail_discard(:sustained)
+          {%{conf | prefix: "pg_temp"}, "pg_temp.tick72_discard_attempts"}
+        end
+
       {signer, verifier} = EngineEvidenceFixture.signing_material()
       owner = self()
       first_read = :atomics.new(1, [])
@@ -709,9 +726,19 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
       )
 
       attach_ack(fn outcome -> send(owner, {:ack, self(), outcome}) end)
-      start_queue(prefix: "pg_temp")
-      assert {:ok, inserted} = insert_bound(conf)
+
+      if committed do
+        EngineEvidenceFixture.ensure_idle_queue!()
+        start_oban([])
+      else
+        start_queue(prefix: "pg_temp")
+      end
+
+      assert {:ok, inserted} = insert_refs(conf, refs)
       assert_receive {:performing, worker, execution}, 2_000
+      assert execution.id == inserted.id
+      assert execution.args == EngineEvidenceFixture.args(refs)
+      assert execution.meta["request_binding"]["request_id"] == refs.request_id
       assert_receive {:first_evidence, remaining}, 2_000
       assert remaining in 29_000..30_000
       deadline = :atomics.get(execution.meta.ack_deadline, 1)
@@ -722,12 +749,12 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
       # The trigger increments only after validating the structured, ID-bound candidate.
       assert %{rows: [[attempts]]} =
-               Repo.query!("SELECT last_value FROM pg_temp.tick72_discard_attempts")
+               Repo.query!("SELECT last_value FROM #{sequence}")
 
       assert attempts > 1
 
       assert %{state: "executing", attempt: 1, errors: [], discarded_at: nil} =
-               Repo.get!(Job, inserted.id, prefix: "pg_temp")
+               Repo.get!(Job, inserted.id, prefix: conf.prefix)
 
       refute_receive {:performing, _, _}, 50
       refute_receive {:ack, _, _}, 50
@@ -913,6 +940,10 @@ defmodule Ticketing.Outbox.SanitizingObanEngineTest do
 
   defp start_queue(opts \\ []) do
     Sandbox.mode(Repo, {:shared, self()})
+    start_oban(opts)
+  end
+
+  defp start_oban(opts) do
     opts = Keyword.put(opts, :queues, integrations: 5)
     config = Keyword.merge(Application.fetch_env!(:ticketing, Oban), opts)
     start_supervised!({Oban, config})
